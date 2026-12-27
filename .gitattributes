@@ -3,3 +3,4 @@
 *.ico binary
 ui/pdfjs/** -text linguist-vendored
 ui/mt/** -text linguist-vendored
+web/pdfjs/** -text linguist-vendored

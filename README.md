@@ -20,7 +20,7 @@ Postilla nasce per togliere questi passaggi:
 Tre principi guidano il progetto:
 
 - **Fluidità**: niente finestre di conferma inutili; tutto si salva da solo e riprendi da dove eri.
-- **Il documento è tuo**: l'originale non viene mai ritoccato mentre leggi e annoti. Documenti, note e traduzioni restano sul tuo PC; esce solo ciò che copi tu.
+- **Il documento è tuo**: l'originale non viene mai ritoccato mentre leggi e annoti. Documenti, note e traduzioni restano sul tuo dispositivo; esce solo ciò che copi tu.
 - **Dall'inizio alla fine**: i commenti di un revisore in Word diventano note, e le note tornano commenti veri in Word o PDF.
 
 Postilla non contiene un'AI e non è legata a un servizio: usi quella che preferisci.
@@ -31,16 +31,17 @@ Postilla non contiene un'AI e non è legata a un servizio: usi quella che prefer
 |---|---|
 | Windows 11 (64 bit) | Sì. Per i file Word serve Microsoft Word installato |
 | Windows 10 | Dovrebbe funzionare, ma non è stata provata |
-| iPhone e iPad | No, non ancora |
-| Mac, Linux, Android | No, mai provata |
+| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF e note. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
+| Mac, Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
 
-Oggi Postilla usa Word per Windows per mostrare i `.docx`, salva le note accanto al documento e legge il sensore di luce di Windows: tre cose che su iPhone e iPad vanno rifatte in altro modo, insieme a un'interfaccia pensata per il dito.
-Su iPhone puoi però leggere le copie Word o PDF create con **Salva con nome**, che contengono i commenti.
+Il programma per Windows è quello completo. La versione web ha la stessa interfaccia, adattata al dito, ma non apre i Word e non traduce: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 
 ## Installare
 
 1. Dalla pagina **Releases** di questa repo scarica `Postilla.exe`.
 2. Aprilo: non serve installazione. Al primo avvio Windows può avvisare che l'autore è sconosciuto, perché il file non è firmato: **Ulteriori informazioni → Esegui comunque**.
+
+Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 
 ## Uso
 
@@ -50,6 +51,18 @@ Su iPhone puoi però leggere le copie Word o PDF create con **Salva con nome**, 
 - `Alt+1/2/3`: Correggi, Non chiaro, Domanda (l'AI risponde senza toccare il testo).
 - `Ctrl+trascina`: nota su un'area, per figure, tabelle e scansioni.
 - `J`/`K` scorre le note, `R` risolve, `Canc` elimina, `Ctrl+Z` annulla. `F1` elenca tutto.
+
+## Su iPhone e iPad
+
+La versione web è una pagina che si aggiunge alla schermata Home e poi si apre anche senza rete.
+
+1. Apri in Safari **<https://animenio.github.io/Postilla/>**, tocca **Condividi → Aggiungi alla schermata Home** e usa Postilla da quell'icona. Fallo prima di aggiungere documenti: Safari e l'icona hanno archivi separati, e quello di Safari può essere svuotato dopo 7 giorni senza usarlo.
+2. **Apri un documento** e scegli un PDF. Per un file Word, prima salvalo come PDF.
+3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci.
+4. **Copia per l'AI** copia le note aperte: l'AI risponde nella chat, perché non può leggere i file del telefono.
+
+Documenti, note e versioni stanno dentro il browser del dispositivo e non vengono inviati da nessuna parte. Per questo **non si sincronizzano** e si perdono se elimini l'icona o i dati del sito: dal menu ▾ di Salva, **Esporta il progetto** crea un file `.postilla` da tenere come copia o da aprire in Postilla su un altro dispositivo.
+Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apre quello: per passare alle note arrivate dal telefono scegli l'ultima versione nel menu ▾ di Salva e premi **Torna qui**.
 
 ## Lettura
 
@@ -77,6 +90,8 @@ quelli che non esistono più restano a margine con l'avviso "Testo cambiato".
 
 ## Limiti
 
+Valgono per la versione Windows; quelli della versione web sono sopra.
+
 - I file Word si vedono come PDF prodotto dal Word installato: senza Word si aprono solo i PDF.
 - Le revisioni (modifiche proposte) presenti nel file Word non sono mostrate. I commenti si leggono solo dai `.docx`, non da `.doc`, `.rtf`, `.odt` o PDF.
 - Un commento di Word che copre più pagine è evidenziato solo nella prima.
@@ -100,9 +115,15 @@ cargo build --release
 
 L'eseguibile è `target/release/postilla.exe`. La logica è in Rust (`src/`, con [Tauri](https://tauri.app)), l'interfaccia in `ui/`.
 
+La versione web usa la stessa interfaccia, con `web/piattaforma.js` al posto della parte in Rust. Con [Node](https://nodejs.org) si prepara in `web/dist`, una cartella di file statici da pubblicare su un indirizzo `https`:
+
+```
+node web/costruisci.mjs
+```
+
 ## Componenti di altri
 
-- [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438, licenza Apache 2.0, in `ui/pdfjs/`
+- [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438, licenza Apache 2.0, in `ui/pdfjs/`; la variante per browser meno recenti è in `web/pdfjs/`
 - [Bergamot](https://github.com/mozilla/translations) 0.6.0, il traduttore di Firefox, licenza MPL 2.0, in `ui/mt/`
 
 Le licenze complete sono nelle rispettive cartelle.

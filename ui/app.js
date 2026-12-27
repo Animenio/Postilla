@@ -7,6 +7,7 @@ import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
 const { invoke } = window.__TAURI__.core;
 const win = window.__TAURI__.window.getCurrentWindow();
+const WEB = !!window.__TAURI__.web; // versione per il browser, iPhone e iPad: vedi web/piattaforma.js
 const $ = id => document.getElementById(id);
 const asset = p => new URL(`./pdfjs/${p}`, import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = asset("build/pdf.worker.min.mjs");
@@ -33,6 +34,7 @@ const viewer = new PDFViewer({
   container: box, viewer: $("viewer"), eventBus: bus, linkService: links, findController: finder,
   removePageBorders: true, annotationMode: pdfjs.AnnotationMode.ENABLE,
   annotationEditorMode: pdfjs.AnnotationEditorType.DISABLE, enableAutoLinking: false,
+  ...(WEB && matchMedia("(pointer: coarse)").matches && { maxCanvasPixels: 5242880 }), // limite di memoria dei telefoni
   imagesRightClickMinSize: 24, // fa registrare a pdf.js dove sono le figure, per non invertirle nel tema scuro
 });
 links.setViewer(viewer);
@@ -156,7 +158,7 @@ async function openMany(scelti) {
     try { // un progetto apre il suo documento, ricreandolo se manca
       const [path, v] = await invoke("open_project", { path: p });
       if (v?.posizione) S.pos[path] = v.posizione;
-      paths.push(path);
+      if (path) paths.push(path);
     } catch (e) { toast(e, { err: true }); }
   }
   if (!paths.length) return;
@@ -168,7 +170,7 @@ async function openMany(scelti) {
 let occupata = false; // una scheda si sta trascinando o rinominando: non ridisegnarla sotto le mani
 function drawTabs() {
   if (occupata) return;
-  document.body.classList.toggle("schede", S.schede.length > 0);
+  document.body.classList.toggle("schede", S.schede.length > (stretto() ? 1 : 0));
   const piu = document.createElement("button");
   piu.id = "nuova"; piu.textContent = "+"; piu.title = "Apri un altro documento"; piu.setAttribute("aria-label", piu.title);
   piu.onclick = pick;
@@ -196,7 +198,7 @@ function vaiA(path) {
 let mossa = false; // dopo un trascinamento il clic finale non apre la scheda
 function trascina(e, t) {
   mossa = false;
-  if (e.button || occupata || e.target.closest("button, input")) return;
+  if (e.button || occupata || e.pointerType === "touch" || e.target.closest("button, input")) return;
   const x0 = e.clientX;
   t.setPointerCapture(e.pointerId);
   t.onpointermove = m => {
@@ -326,11 +328,17 @@ function quando(d) {
 let giroHome = 0;
 async function drawHome() {
   const g = ++giroHome, righe = [];
+  if (WEB) { await libreria.aggiorna().catch(() => {}); if (g !== giroHome) return; }
   const lista = (id, titolo, docs) => {
     $(id).replaceChildren(...docs.map(d => {
       const w = S.pos[d.path], li = document.createElement("li"), info = w ? [`pagina ${w.p} di ${w.n}`, quando(new Date(w.t))] : [];
       const b = libreria.riga(d, info.join(" · "));
       b.onclick = () => openDoc(d.path); li.append(b); righe.push({ d, b, info });
+      if (WEB) {
+        const x = document.createElement("button");
+        x.className = "via"; x.textContent = "Elimina"; x.setAttribute("aria-label", "Elimina " + d.nome); x.onclick = () => elimina(d);
+        li.append(x);
+      }
       return li;
     }));
     $(titolo).hidden = !docs.length;
@@ -346,6 +354,18 @@ async function drawHome() {
     b.classList.toggle("manca", !esiste);
     b.querySelector("small").textContent = [...(esiste ? [info[0], note, info[1]] : ["file spostato o eliminato"]), libreria.cartella(d)].filter(Boolean).join(" · ");
   });
+}
+/** Nel browser i documenti stanno dentro Postilla: è l'unico posto da cui toglierli. */
+async function elimina(d) {
+  if (!(await window.__TAURI__.chiedi(`Eliminare «${d.nome}»?`, "Spariscono da questo dispositivo il documento, le note e tutte le versioni salvate. Non si può annullare. Gli altri dispositivi e i file che hai esportato non cambiano.", [["si", "Elimina"]]))) return;
+  try {
+    await invoke("elimina_doc", { path: d.path });
+    for (const k of ["schede", "recenti"]) S[k] = S[k].filter(x => x.path !== d.path);
+    delete S.pos[d.path]; delete S.storia[d.path];
+    if (S.bozza?.path === d.path) S.bozza = null;
+    ricorda(); drawTabs(); drawHome();
+    toast(`${d.nome} eliminato`);
+  } catch (e) { toast(e, { err: true }); }
 }
 const pick = async () => openMany(await invoke("pick_files"));
 
@@ -625,9 +645,11 @@ function render() {
     b.setAttribute("aria-label", b.title);
     b.onclick = e => { e.stopPropagation(); toggleDone(n.id); };
     c.append(b);
-    c.onclick = () => edit(n.id);
+    c.onclick = () => { mostraElenco(false); edit(n.id); };
     return c;
   }));
+  $("noteb").textContent = notes.length ? `Note · ${open}` : "Note";
+  $("elencov").hidden = !!notes.length;
   layout();
 }
 
@@ -683,7 +705,7 @@ function layout() {
   let bottom = 0;
   items.forEach((i, k) => {
     const y = Math.max(i.y, bottom);
-    i.c.style.left = right + 14 + "px"; i.c.style.top = y + "px";
+    i.c.style.left = right + 14 + "px"; i.c.style.top = y + "px"; i.c.style.order = k;
     bottom = y + hs[k] + 8;
   });
   paintActive();
@@ -716,8 +738,10 @@ function openPop(n, ripresa) {
   $("pdel").hidden = !draft.id;
   setTipo(draft.tipo);
   $("pop").hidden = false;
+  document.body.classList.add("scrive");
   layout();
-  $("txt").focus({ preventScroll: true });
+  // Sul telefono una nota già scritta si legge prima di tutto: la tastiera compare toccando il testo.
+  if (!(dito && draft.id)) $("txt").focus({ preventScroll: true });
   if (ripresa) { $("txt").setSelectionRange(ripresa.c, ripresa.c); reveal(draft.id); }
   popInView();
   keepDraft();
@@ -741,6 +765,11 @@ function keepDraft() {
 }
 $("txt").addEventListener("input", keepDraft);
 function popInView() {
+  if (stretto()) { // il riquadro è in basso: il passaggio va tenuto nella parte alta
+    const r = screenRects(draft)[0], alto = r && r.y - box.scrollTop;
+    if (r && (alto < 20 || alto > box.clientHeight * .25)) box.scrollTop = r.y - 60;
+    return;
+  }
   const b = $("pop").offsetTop + $("pop").offsetHeight + 12 - (box.scrollTop + box.clientHeight);
   if (b > 0) box.scrollTop += b;
 }
@@ -777,6 +806,7 @@ function closePop() {
   trad.mostra($("trads"), null);
   draft = null; S.bozza = null; ricorda();
   $("pop").hidden = true;
+  document.body.classList.remove("scrive");
   layout();
   box.focus({ preventScroll: true });
 }
@@ -802,7 +832,7 @@ function commit(force = false) {
   })().finally(() => { committing = null; });
 }
 async function edit(id) {
-  if (draft?.id === id || !(await commit())) return;
+  if (draft?.id === id || ((draft || committing) && !(await commit()))) return;
   const n = notes.find(n => n.id === id);
   if (!n) return;
   active = id; reveal(id); openPop(n);
@@ -814,17 +844,19 @@ async function startNew(part) {
 $("types").addEventListener("mousedown", e => e.preventDefault());
 $("types").addEventListener("click", e => { const t = e.target.dataset.t; if (t && draft) { setTipo(t); $("txt").focus(); } });
 $("pdel").onclick = () => { const id = draft?.id; closePop(); removeNote(id); };
+/** Chiude senza salvare; il testo scritto si può ancora recuperare. */
+function lascia() {
+  const d = draft, testo = $("txt").value, c = $("txt").selectionStart, path = doc.path;
+  closePop();
+  if (testo.trim() && testo.trim() !== (d[campo(d)] ?? ""))
+    toast("Testo della nota scartato", { button: "Recupera", run: async () => { if (doc?.path === path && await commit()) openPop(d, { testo, c }); } });
+}
+$("psi").onclick = () => commit(true); $("pno").onclick = lascia;
 $("txt").addEventListener("keydown", e => {
   if (e.isComposing) return;
   const s = $("txt");
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commit(true); }
-  else if (e.key === "Escape") {
-    e.preventDefault(); e.stopPropagation();
-    const d = draft, testo = s.value, c = s.selectionStart, path = doc.path;
-    closePop();
-    if (testo.trim() && testo.trim() !== (d[campo(d)] ?? ""))
-      toast("Testo della nota scartato", { button: "Recupera", run: async () => { if (doc?.path === path && await commit()) openPop(d, { testo, c }); } });
-  }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); lascia(); }
   else if (e.altKey && "123".includes(e.key)) { e.preventDefault(); setTipo(Object.keys(TIPI)[e.key - 1]); }
   else if (e.ctrlKey && e.key === "Delete" && draft.id) { e.preventDefault(); $("pdel").click(); }
   // Ctrl+C senza nulla di selezionato nella nota copia il passaggio del documento.
@@ -844,7 +876,7 @@ function finishSelection(e) {
   const sel = getSelection();
   if (!giu || e.detail > 1 || sel.isCollapsed || Math.hypot(e.clientX - giu.x, e.clientY - giu.y) < 6) return;
   if (!e.target.closest?.(".textLayer span")) return;
-  const c = document.caretPositionFromPoint(e.clientX, e.clientY);
+  const c = document.caretPositionFromPoint?.(e.clientX, e.clientY);
   if (c?.offsetNode.nodeType === 3 && e.target.contains(c.offsetNode)) sel.extend(c.offsetNode, c.offset);
 }
 let area = null, giu = null;
@@ -852,35 +884,33 @@ box.addEventListener("mousedown", async e => {
   giu = { x: e.clientX, y: e.clientY };
   if (e.button || !pdf || e.target.closest("#pop, .card") || e.offsetX > box.clientWidth + box.scrollLeft) return;
   const page = e.target.closest(".page");
-  if (e.ctrlKey && page) {
-    e.preventDefault();
-    area = { page, x: e.clientX, y: e.clientY, m: el("mark area on t-correggi") };
-  }
+  if ((e.ctrlKey || modoArea && !dito) && page) { e.preventDefault(); iniziaArea(e, page); }
   if (draft && !(await commit())) area = null;
   if (area) $("marks").append(area.m);
 }, true);
+const iniziaArea = (e, page) => { area = { page, x: e.clientX, y: e.clientY, m: el("mark area on t-correggi") }; };
 const areaRect = e => {
   const p = area.page.getBoundingClientRect(), cx = v => Math.min(p.right, Math.max(p.left, v)), cy = v => Math.min(p.bottom, Math.max(p.top, v));
   return new DOMRect(Math.min(cx(area.x), cx(e.clientX)), Math.min(cy(area.y), cy(e.clientY)), Math.abs(cx(area.x) - cx(e.clientX)), Math.abs(cy(area.y) - cy(e.clientY)));
 };
-addEventListener("mousemove", e => {
-  if (!area) return;
+const muoviArea = e => {
   const r = areaRect(e), o = box.getBoundingClientRect();
   area.m.style.cssText = `left:${r.x - o.left + box.scrollLeft}px;top:${r.y - o.top + box.scrollTop}px;width:${r.width}px;height:${r.height}px`;
-});
+};
+addEventListener("mousemove", e => { if (area) muoviArea(e); });
+function fineArea(e) {
+  const r = areaRect(e), v = viewer.getPageView(+area.page.dataset.pageNumber - 1);
+  area.m.remove(); area = null; usaArea(false);
+  if (r.width > 8 && r.height > 8) startNew({ testo: "", prima: "", dopo: "", aree: [{ pagina: v.id, rett: [toPdfRect(v, r)] }] });
+}
 addEventListener("mouseup", async e => {
   if (e.button || !pdf) return;
-  if (area) {
-    const r = areaRect(e), v = viewer.getPageView(+area.page.dataset.pageNumber - 1);
-    area.m.remove(); area = null;
-    if (r.width > 8 && r.height > 8) startNew({ testo: "", prima: "", dopo: "", aree: [{ pagina: v.id, rett: [toPdfRect(v, r)] }] });
-    return;
-  }
-  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #aspettop, #trads")) return;
+  if (area) return fineArea(e);
+  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #aspettop, #trads, #sotto, #elenco, #annota")) return;
   if (committing) await committing;
   if (draft) return;
   finishSelection(e);
-  const n = fromSelection();
+  const n = dito ? null : fromSelection(); // col dito la selezione si regola ancora: vedi "tocco"
   if (n) { getSelection().removeAllRanges(); startNew(n); return; }
   const h = box.contains(e.target) && hit(e);
   if (h) edit(h.id);
@@ -903,6 +933,92 @@ box.addEventListener("wheel", e => {
   e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1);
 }, { passive: false });
 
+// ------------------------------------------------------------ tocco
+let dito = false, modoArea = false, pronta = null, attesaSel;
+addEventListener("pointerdown", e => { dito = e.pointerType === "touch"; }, true);
+/** Telefono: note in un elenco e scrittura in basso, al posto della colonna a margine. */
+const telefono = matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)");
+const stretto = () => WEB && telefono.matches;
+function sposta(e, dove) {
+  if (dove) { if (!e.posto) e.before(e.posto = new Comment()); dove.append(e); }
+  else if (e.posto) { e.posto.replaceWith(e); e.posto = null; }
+}
+function adatta() {
+  const t = stretto(), testa = $("elenco").firstElementChild;
+  document.body.classList.toggle("stretto", t);
+  sposta($("pop"), t && document.body); sposta($("cards"), t && $("elenco"));
+  sposta($("areab"), t && $("sotto")); sposta($("ai"), t && $("sotto")); sposta($("filter"), t && testa);
+  if (t) testa.prepend($("filter"));
+  $("sotto").hidden = !t;
+  mostraElenco(false);
+  if (!t) $("pop").style.removeProperty("bottom");
+}
+function mostraElenco(si) { $("elenco").hidden = !si || !stretto(); $("noteb").setAttribute("aria-pressed", !$("elenco").hidden); }
+if (WEB) { telefono.addEventListener("change", () => { adatta(); drawTabs(); if (pdf) layout(); }); adatta(); }
+$("noteb").onclick = async () => { if (draft && !(await commit())) return; mostraElenco($("elenco").hidden); };
+$("elencox").onclick = () => mostraElenco(false);
+
+/** La selezione col dito si regola con le maniglie; diventa una nota quando si tocca Annota. */
+document.addEventListener("selectionchange", () => {
+  if (!dito || !pdf) return;
+  clearTimeout(attesaSel);
+  // Toccando il pulsante il telefono può togliere la selezione prima del clic: si aspetta un momento.
+  attesaSel = setTimeout(() => { pronta = pdf && !draft ? fromSelection() : null; $("annota").hidden = !pronta; }, getSelection().isCollapsed ? 600 : 200);
+});
+$("annota").onclick = () => {
+  const n = pronta;
+  clearTimeout(attesaSel); pronta = null; $("annota").hidden = true;
+  getSelection().removeAllRanges();
+  if (n && pdf && !draft) startNew(n);
+};
+
+function usaArea(si) {
+  modoArea = si;
+  document.body.classList.toggle("modoarea", si);
+  $("areab").setAttribute("aria-pressed", si);
+}
+$("areab").onclick = async () => {
+  if (draft && !(await commit())) return;
+  mostraElenco(false); usaArea(!modoArea);
+  if (modoArea) toast("Trascina il dito sulla figura o sulla tabella");
+};
+box.addEventListener("pointerdown", e => {
+  const page = e.target.closest(".page");
+  if (!modoArea || !dito || area || !page) return;
+  iniziaArea(e, page); $("marks").append(area.m); muoviArea(e);
+  box.setPointerCapture(e.pointerId);
+});
+box.addEventListener("pointermove", e => { if (area && dito) muoviArea(e); });
+box.addEventListener("pointerup", e => { if (area && dito) fineArea(e); });
+box.addEventListener("pointercancel", () => { if (area && dito) { area.m.remove(); area = null; } });
+
+// Due dita ingrandiscono le pagine, non tutta l'interfaccia.
+let pizzico = 0;
+const apertoDi = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+box.addEventListener("touchstart", e => { pizzico = pdf && !modoArea && e.touches.length === 2 ? apertoDi(e.touches) : 0; }, { passive: true });
+box.addEventListener("touchmove", e => {
+  if (modoArea) return e.preventDefault();
+  if (!pizzico || e.touches.length !== 2) return;
+  e.preventDefault();
+  const d = apertoDi(e.touches), f = Math.min(6 / viewer.currentScale, Math.max(.3 / viewer.currentScale, d / pizzico));
+  if (Math.abs(f - 1) < .03) return;
+  pizzico = d; fit = false;
+  viewer.updateScale({ scaleFactor: f, drawingDelay: 300, origin: [(e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2] });
+}, { passive: false });
+box.addEventListener("touchend", () => {
+  if (!pizzico) return;
+  pizzico = 0;
+  // Vicino alla larghezza dello schermo si aggancia: è il modo di tornare ad "Adatta" senza pulsanti.
+  const p = pageBox(viewer.currentPageNumber);
+  if (p && Math.abs(p.w / (box.clientWidth - 24) - 1) < .1) { fit = true; fitWidth(); }
+});
+if (WEB) for (const g of ["gesturestart", "gesturechange"]) addEventListener(g, e => e.preventDefault(), { passive: false });
+
+// Il riquadro della nota sta sopra la tastiera del telefono, che copre la pagina senza ridurla.
+const vista = window.visualViewport;
+const tastiera = () => document.documentElement.style.setProperty("--tastiera", Math.max(0, Math.round(innerHeight - vista.offsetTop - vista.height)) + "px");
+if (WEB && vista) { vista.addEventListener("resize", tastiera); vista.addEventListener("scroll", tastiera); }
+
 // ------------------------------------------------------------ tastiera
 function step(d) {
   const ids = visible().map(n => ({ id: n.id, p: n.pagina, y: screenRects(n)[0]?.y ?? 0 })).sort((a, b) => a.p - b.p || a.y - b.y).map(n => n.id);
@@ -914,7 +1030,7 @@ function step(d) {
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea");
   if (e.ctrlKey || e.metaKey) {
-    const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => trad.attiva(), p: libreria.apriLibreria, f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
+    const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => WEB || trad.attiva(), p: libreria.apriLibreria, f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
       0: () => { fit = true; fitWidth(); }, r: () => {} }[k];
     if (e.shiftKey && k === "c") { e.preventDefault(); copyForAI(); }
     else if ((k === "y" || (k === "z" && e.shiftKey)) && !typing) { e.preventDefault(); replay(false); }
@@ -951,10 +1067,11 @@ bus.on("updatefindcontrolstate", e => count(e.matchesCount));
 // ------------------------------------------------------------ AI ed esportazione
 function aiText(list) {
   const isPdf = /\.pdf$/i.test(doc.path);
+  const risposta = WEB ? "Non puoi leggere né modificare il mio file: rispondi qui, nota per nota, con il numero della nota e il testo sostitutivo o la risposta."
+    : `Se puoi scrivere sui file, dopo ogni nota aggiorna in quel JSON solo "stato" ("risolta") e "risposta" (cosa hai fatto, in una frase). Se hai un dubbio lascia "aperta" e scrivilo in "risposta".`;
   const head = `Ho revisionato questo documento e ho lasciato ${list.length === 1 ? "una nota" : list.length + " note"}.
 
-Documento: ${doc.path}
-File delle note: ${doc.path}.note.json
+Documento: ${doc.path}${WEB ? "" : `\nFile delle note: ${doc.path}.note.json`}
 
 Per ogni nota trova il passaggio citato e agisci secondo il tipo:
 - Correggi: correggi il testo.
@@ -964,7 +1081,7 @@ Modifica solo ciò che serve per la nota e mantieni formattazione, citazioni e c
     ? "Il documento è un PDF: applica le correzioni al file sorgente da cui è stato generato, se lo hai; altrimenti scrivi il testo sostitutivo nella risposta."
     : ""}
 Le citazioni vengono dalle pagine impaginate: spazi e trattini di fine riga possono differire dal file.
-${list.some(n => n.autore) ? "Alcune note sono commenti di un revisore, letti dal file Word: la mia indicazione, quando c'è, dice come gestirli e vale più del commento.\n" : ""}Se puoi scrivere sui file, dopo ogni nota aggiorna in quel JSON solo "stato" ("risolta") e "risposta" (cosa hai fatto, in una frase). Se hai un dubbio lascia "aperta" e scrivilo in "risposta".`;
+${list.some(n => n.autore) ? "Alcune note sono commenti di un revisore, letti dal file Word: la mia indicazione, quando c'è, dice come gestirli e vale più del commento.\n" : ""}${risposta}`;
   return head + "\n" + list.map(n => `
 ## ${n.id} · ${TIPI[tipoOf(n)]} · pagina ${n.pagina}${n.sezione ? ` · ${n.sezione}` : ""}
 ${n.autore && !n.aree.length && !n.testo ? "Punto del testo non indicato." : n.testo ? `Testo: «${oneLine(n.testo)}»\nContesto: …${n.prima} [[…]] ${n.dopo}…` : `Area della pagina (figura o tabella): ${n.aree.map(a => {
@@ -976,10 +1093,11 @@ ${n.autore ? `Commento di ${n.autore}: ${n.commento}${n.integrazione ? `\nMia in
 }
 const sorted = l => l.map(n => ({ n, y: screenRects(n)[0]?.y ?? 0 })).sort((a, b) => a.n.pagina - b.n.pagina || a.y - b.y).map(x => x.n);
 async function copyForAI() {
-  if (!pdf || !(await commit())) return;
+  if (!pdf || (draft && !(await commit()))) return;
   const list = sorted(notes.filter(n => n.stato !== "risolta"));
   if (!list.length) return toast("Non ci sono note aperte da copiare.");
-  await navigator.clipboard.writeText(aiText(list));
+  try { await navigator.clipboard.writeText(aiText(list)); }
+  catch { return toast("Il browser non mi ha lasciato copiare.", { err: true, button: "Copia", run: copyForAI }); }
   toast(`${list.length === 1 ? "1 nota copiata" : list.length + " note copiate"}: incolla nella chat dell'AI.`);
 }
 // Salva: una versione di documento e note, riapribile in qualsiasi momento.
@@ -1047,6 +1165,19 @@ function chiediNome() {
     r(ok);
   }; });
 }
+/** Offre un file preparato nel browser: dove serve un tocco in più, lo chiede. */
+async function offri(nome, testo, err = false) {
+  const dai = () => invoke("reveal", { path: nome }).catch(e => { toast(e, { err: true }); return true; });
+  if (await dai() && !err) return;
+  toast(testo, { err, button: "Condividi o salva", run: dai, resta: true });
+}
+async function esporta() {
+  if (!pdf || salvando || !(await commit())) return;
+  salvando = true;
+  try { await offri(await invoke("esporta_progetto", { path: doc.path, quando: locale(new Date()), posizione: where() }), "Il progetto è pronto: aprilo in Postilla su un altro dispositivo."); }
+  catch (e) { toast(e, { err: true }); }
+  finally { salvando = false; }
+}
 async function saveAs() {
   if (!pdf || salvando || !(await commit())) return;
   if (S.autore === null && !(await chiediNome())) return;
@@ -1061,9 +1192,10 @@ async function saveAs() {
     if (!inPdf) note.push(...notes.filter(n => n.word && n.stato === "risolta"));
     const missing = [...perse, ...await invoke("save_as", { path, impronta, out, autore: S.autore, ora: locale(new Date()),
       note: note.map(n => n.autore || !n.creata ? n : { ...n, creata: locale(new Date(n.creata)) }) })], n = list.length - missing.length;
-    toast(`Salvato ${out.split(/[\\/]/).pop()} con ${n === 1 ? "1 commento" : n + " commenti"}.` + (missing.length
-      ? `\n${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}. Restano nel file delle note.` : ""),
-      { err: !!missing.length, button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
+    const testo = `${WEB ? "Pronto" : "Salvato"} ${out.split(/[\\/]/).pop()} con ${n === 1 ? "1 commento" : n + " commenti"}.` + (missing.length
+      ? `\n${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}. ${WEB ? "Restano in Postilla." : "Restano nel file delle note."}` : "");
+    if (WEB) return await offri(out, testo, !!missing.length);
+    toast(testo, { err: !!missing.length, button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
   } catch (e) { toast(e, { err: true }); }
   finally { salvando = false; }
 }
@@ -1095,15 +1227,16 @@ setInterval(async () => {
 
 // ------------------------------------------------------------ varie
 let toastTimer;
-function toast(msg, { err = false, button, run } = {}) {
+function toast(msg, { err = false, button, run, resta = false } = {}) {
   $("toasttxt").textContent = typeof msg === "string" ? msg : msg?.message ?? String(msg);
   $("toast").classList.toggle("err", err);
   $("toastbtn").hidden = !button; $("toastbtn").textContent = button ?? "";
   $("toastbtn").onclick = () => { $("toast").hidden = true; run?.(); };
   $("toast").hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $("toast").hidden = true; }, err ? 12000 : 4500);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, resta ? 60000 : err ? 12000 : 4500);
 }
+$("toast").onclick = () => { $("toast").hidden = true; };
 $("open").onclick = $("open2").onclick = pick;
 $("zin").onclick = () => zoom(1.15); $("zout").onclick = () => zoom(1 / 1.15);
 $("zfit").onclick = () => { fit = true; fitWidth(); };
@@ -1131,6 +1264,25 @@ $("retry").onclick = async () => { if (await leave()) { await adesso().catch(() 
 $("quit").onclick = () => win.destroy();
 $("undo").onclick = () => replay(true); $("redo").onclick = () => replay(false);
 $("pc").onclick = libreria.apriLibreria;
+if (WEB) {
+  addEventListener("postilla-avviso", e => toast(e.detail, { err: true }));
+  // Il telefono può chiudere la pagina senza avvisare: si scrive tutto appena passa in secondo piano.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { savePos(); adesso().catch(() => {}); } });
+  $("esporta").onclick = () => { $("salvap").hidePopover(); esporta(); };
+  $("rinominab").onclick = async () => {
+    $("salvap").hidePopover();
+    const base = doc.nome.replace(/\.[^.]*$/, ""), n = prompt("Nuovo nome del documento", base)?.trim().replace(/\.pdf$/i, "");
+    if (n && n !== base) rinomina(doc.path, n);
+  };
+  $("invito").textContent = "Apri un PDF o un progetto .postilla. Documenti e note restano su questo dispositivo.";
+  $("pc").textContent = "Tutti i documenti"; $("dalpct").textContent = "Sul dispositivo";
+  $("export").textContent = "Copia PDF con i commenti…";
+  document.querySelector("#stili [data-s=windows]").textContent = "Come il dispositivo";
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) {
+    $("installa").hidden = matchMedia("(display-mode: standalone)").matches || !!navigator.standalone;
+    $("installa").textContent = "Prima di iniziare: in Safari tocca Condividi, poi «Aggiungi alla schermata Home», e usa Postilla da quell'icona. Da una pagina di Safari i documenti possono essere cancellati dopo 7 giorni senza usarla, e non passano da qui all'icona.";
+  }
+}
 
 libreria.avvia(openDoc, drawHome);
 drawHome(); drawTabs();

@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Postilla</title>
 <link rel="stylesheet" href="pdfjs/web/pdf_viewer.css">
 <link rel="stylesheet" href="style.css">
@@ -22,7 +23,8 @@
     <button id="zin" title="Ingrandisci (Ctrl++)" aria-label="Ingrandisci">+</button>
   </span>
   <span class="grow"></span>
-  <button id="trad" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
+  <button id="areab" class="doc-only solo-tocco" aria-pressed="false" title="Annota una figura o una tabella: poi trascina il dito sull'area">Area</button>
+  <button id="trad" class="solo-pc" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
   <button id="aspetto" popovertarget="aspettop" title="Stile di Postilla, tema e luminosità delle pagine">Aspetto</button>
   <button id="auto" aria-pressed="false" title="Tema e luminosità in base alla luce della stanza (A)">Auto</button>
   <button id="filter" class="doc-only" aria-pressed="false" title="Mostra o nascondi le note risolte"></button>
@@ -47,14 +49,16 @@
         <span class="grow"></span>
         <button id="pdel" title="Elimina la nota (Ctrl+Canc)">Elimina</button>
       </div>
-      <textarea id="txt" rows="3" placeholder="Cosa non va qui?"></textarea>
+      <textarea id="txt" rows="3" placeholder="Cosa non va qui?" enterkeyhint="done"></textarea>
       <div id="preply"></div>
       <div class="hint">Invio salva · Maiusc+Invio va a capo · Esc annulla</div>
+      <div class="tasti"><button id="pno">Annulla</button><button id="psi" class="primary">Salva nota</button></div>
     </div>
   </div>
   <section id="welcome">
     <h1>Postilla</h1>
-    <p>Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
+    <p id="invito">Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
+    <div id="installa" hidden></div>
     <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+P</kbd></button></div>
     <h2 id="apertit" hidden>Documenti aperti</h2><ul id="aperti" class="docs"></ul>
     <h2 id="recentt" hidden>Riprendi</h2><ul id="recent" class="docs"></ul>
@@ -62,10 +66,15 @@
   </section>
   <aside id="trads" aria-label="Traduzione" aria-live="polite"></aside>
   <div id="velo"></div>
+  <button id="annota" class="primary" hidden>Annota</button>
   <div id="busy" hidden><div class="spin"></div><span id="busytxt"></span></div>
 </main>
+<section id="elenco" aria-label="Note del documento" hidden><header><span class="grow"></span><button id="elencox">Chiudi</button></header><p id="elencov" class="hint">Ancora nessuna nota. Tieni premuto sul testo, regola la selezione e tocca Annota.</p></section>
+<nav id="sotto" aria-label="Note e azioni" hidden><button id="noteb">Note</button></nav>
 <div id="salvap" popover>
   <button id="export">Salva con nome, con i commenti nel file… <kbd>Ctrl+Maiusc+S</kbd></button>
+  <button id="esporta" class="solo-web">Esporta il progetto: documento, note e versioni…</button>
+  <button id="rinominab" class="solo-web">Rinomina il documento…</button>
   <button id="chinomeb">Il tuo nome nei commenti…</button>
   <h2>Versioni salvate</h2>
   <div id="versioni"></div>
@@ -132,12 +141,12 @@
     <dt>R</dt><dd>segna risolta o riapri</dd>
     <dt>Canc</dt><dd>elimina la nota attiva</dd>
     <dt>Ctrl + Z / Ctrl + Y</dt><dd>annulla / ripeti, anche dopo aver riaperto l'app</dd>
-    <dt>Ctrl + P</dt><dd>cerca tra i documenti del PC</dd>
+    <dt>Ctrl + P</dt><dd>cerca tra i tuoi documenti</dd>
     <dt>Ctrl + W</dt><dd>chiudi la scheda</dd>
     <dt>Ctrl + Tab</dt><dd>passa al documento successivo</dd>
     <dt>F2 o doppio clic</dt><dd>sul titolo della scheda: rinomina il file</dd>
     <dt>Trascina la scheda</dt><dd>la sposta (Ctrl + Maiusc + Pag su / giù)</dd>
-    <dt>Ctrl + T</dt><dd>traduzione della selezione</dd>
+    <dt class="solo-pc">Ctrl + T</dt><dd class="solo-pc">traduzione della selezione</dd>
     <dt>T / A</dt><dd>tema delle pagine / luce automatica</dd>
     <dt>Maiusc + T</dt><dd>stile di Postilla: bianco, grigio, nero chiaro, nero</dd>
     <dt>Ctrl + F</dt><dd>cerca</dd>
@@ -147,7 +156,7 @@
     <dt>Ctrl + Maiusc + S</dt><dd>salva con nome, con i commenti nel file</dd>
     <dt>Ctrl + H</dt><dd>torna alla pagina iniziale</dd>
   </dl>
-  <form method="dialog"><button id="trset" type="button">Lingue della traduzione…</button> <button id="chiset" type="button">Nome nei commenti…</button> <button class="primary" autofocus>Chiudi</button></form>
+  <form method="dialog"><button id="trset" type="button" class="solo-pc">Lingue della traduzione…</button> <button id="chiset" type="button">Nome nei commenti…</button> <button class="primary" autofocus>Chiudi</button></form>
 </dialog>
 <div id="toast" role="status" hidden><span id="toasttxt"></span><button id="toastbtn" hidden></button></div>
 <script type="module" src="app.js"></script>

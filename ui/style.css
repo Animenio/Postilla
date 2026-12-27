@@ -193,7 +193,7 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 [data-tema=scuro] .canvasWrapper canvas { filter: invert(.9) hue-rotate(180deg) }
 /* l'inverso esatto del filtro scuro, solo sulle figure */
 .figura { position: absolute; display: none }
-[data-tema=scuro] .figura { display: block; backdrop-filter: hue-rotate(180deg) invert(1) contrast(1.25) }
+[data-tema=scuro] .figura { display: block; -webkit-backdrop-filter: hue-rotate(180deg) invert(1) contrast(1.25); backdrop-filter: hue-rotate(180deg) invert(1) contrast(1.25) }
 [data-tema=scuro] .mark { --correggi: #a94747; --dubbio: #d4b04a; --domanda: #9cc3da; mix-blend-mode: screen } /* schiarisce la pagina, non vela il testo */
 [data-tema=scuro] .mark:is(.t-dubbio, .t-domanda) { --q: 30% }
 [data-tema=scuro] .mark.t-correggi { --q: 46% }
@@ -231,3 +231,55 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 @media (max-width: 900px) { :root { --margin: 236px } .card, #trads { width: 212px } }
 @media (max-width: 760px) { #bar { gap: 0; padding: 0 4px } #bar button { padding-inline: 7px } #pages { margin-right: 4px } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 3s } }
+
+/* ---- browser, iPhone e iPad (web/piattaforma.js) ---- */
+:root:not([data-web]) .solo-web, [data-web] .solo-pc, [data-web] #auto, [data-web] #autoinfo, [data-web] #libdirs, .solo-tocco, .tasti { display: none }
+[data-web] body { position: fixed; inset: 0; height: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--panel); -webkit-text-size-adjust: 100%; overscroll-behavior: none }
+[data-web] #main { background: var(--bg) }
+[data-web] #container { touch-action: pan-x pan-y; overscroll-behavior: contain }
+[data-web] :is(#bar, #sotto, #annota, #pop, #tabs, .card) { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
+[data-web] #txt { -webkit-user-select: text; user-select: text }
+[data-web] .docs li { display: flex; align-items: center } [data-web] .docs li button:first-child { min-width: 0; flex: 1; width: auto; margin-right: 0 }
+#welcome .docs .via { width: auto; margin: 0; padding: 8px 10px; color: var(--dim); font-size: 13px }
+.scelte { display: grid; gap: 8px } .scelte button { border-color: var(--line); padding: 10px 14px; white-space: normal } .scelte button:first-child { background: var(--accent); color: var(--su) }
+#installa { border: 1px solid var(--bordo); border-radius: var(--r); padding: 12px 14px; margin-bottom: 18px }
+#annota { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 12px 28px; border-radius: 999px; font-weight: 600; box-shadow: var(--ombra); z-index: 12 }
+.modoarea #container { touch-action: none !important; -webkit-user-select: none; user-select: none } .modoarea .textLayer { cursor: crosshair; pointer-events: none }
+#elenco { position: fixed; inset: auto 0 calc(54px + env(safe-area-inset-bottom)); max-height: 66%; overflow: auto; overscroll-behavior: contain; padding: 0 12px 12px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: var(--ombra); z-index: 15 }
+#elenco header { position: sticky; top: 0; display: flex; align-items: center; padding: 6px 0; background: var(--bg); z-index: 3 }
+#sotto { display: flex; flex: none; justify-content: space-between; gap: 6px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); z-index: 16 }
+#sotto button { min-height: 42px; margin: 0; padding: 0 16px } #sotto button:not(.primary) { border-color: var(--line) } #sotto [aria-pressed=true] { background: var(--scelto); font-weight: 600 }
+.empty #sotto { display: none }
+
+@media (pointer: coarse) {
+  .solo-tocco { display: inline-block }
+  button { min-height: 40px } .tab button, #types button { min-height: 34px }
+  .ico { min-width: 40px; display: grid; place-items: center }
+  input:not([type]), textarea, select, #page { font-size: 16px } /* sotto i 16px l'iPhone ingrandisce tutta la pagina */
+  .card .ok { min-height: 0; width: 30px; height: 30px; font-size: 15px } .card { padding-right: 46px }
+  #pop .hint, kbd, #help { display: none }
+  .tasti { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px }
+  #lum { height: 32px }
+  #toast { bottom: auto; top: calc(var(--bar) + var(--tabs, 0px) + 12px + env(safe-area-inset-top)) } /* in basso ci sono Annota e la tastiera */
+}
+
+/* telefono: elenco e scrittura in basso al posto della colonna a margine */
+.stretto { --margin: 8px }
+.stretto #viewer { padding: 8px 8px 90px }
+.stretto.scrive #viewer { padding-bottom: 75vh }
+.stretto #bar { gap: 0; padding: 0 4px } .stretto #bar button { padding-inline: 8px } .stretto #bar .ico { min-width: 34px; padding-inline: 4px }
+.stretto #open, .stretto #help { display: none } .stretto.empty #open { display: block }
+.stretto #page { width: 40px; padding: 3px 4px } .stretto #pages { margin: 0 2px }
+.stretto #cards { display: flex; flex-direction: column; gap: 8px }
+.stretto .card { position: relative; left: 0 !important; top: 0 !important; width: auto; min-height: 48px; padding-top: 12px; padding-bottom: 12px }
+.stretto #filter { display: block !important }
+.stretto #pop { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: var(--tastiera, 0px); width: auto; border-width: 1px 0 0; border-radius: 14px 14px 0 0; padding-bottom: calc(10px + max(0px, env(safe-area-inset-bottom) - var(--tastiera, 0px))); z-index: 20 }
+.stretto #txt { max-height: 22vh } .stretto #revisore { max-height: 16vh }
+.stretto #types button { flex: 1; padding-inline: 6px } .stretto #types .grow { display: none }
+
+.stretto :is(#salvap, #aspettop) { left: 8px !important; right: 8px; width: auto }
+.stretto #salvap > button { white-space: normal } .stretto .versione { flex-wrap: wrap } .stretto .versione div { flex-basis: 100% }
+.stretto #find { left: 8px; right: 8px } .stretto #q { flex: 1; width: 0 }
+.stretto #welcome { align-content: start } .stretto #welcome .azioni { flex-wrap: wrap }
+@media (max-width: 370px) { .stretto #bar button { padding-inline: 5px } .stretto #bar .ico { min-width: 28px } .stretto #page { width: 32px } .stretto #sotto button { padding-inline: 11px } }
+@media (max-height: 500px) { .stretto #txt { min-height: 42px } }
