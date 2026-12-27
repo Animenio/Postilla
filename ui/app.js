@@ -1,0 +1,1147 @@
+import "./pdfjs/build/pdf.min.mjs";
+const pdfjs = globalThis.pdfjsLib;
+const { EventBus, PDFFindController, PDFLinkService, PDFViewer } = await import("./pdfjs/web/pdf_viewer.mjs");
+import { S, ricorda, adesso } from "./stato.js";
+import * as aspetto from "./aspetto.js";
+import * as libreria from "./libreria.js";
+import * as trad from "./traduci.js";
+const { invoke } = window.__TAURI__.core;
+const win = window.__TAURI__.window.getCurrentWindow();
+const $ = id => document.getElementById(id);
+const asset = p => new URL(`./pdfjs/${p}`, import.meta.url).href;
+pdfjs.GlobalWorkerOptions.workerSrc = asset("build/pdf.worker.min.mjs");
+pdfjs.GlobalWorkerOptions.rendererSrc = asset("build/pdf.renderer.min.mjs");
+
+const TIPI = { correggi: "Correggi", dubbio: "Non chiaro", domanda: "Domanda" };
+const box = $("container");
+let doc = null;        // { path, nome, impronta, doc_mtime, note_mtime }
+let notes = [];
+let pdf = null;
+let active = null;     // id della nota attiva
+let draft = null;      // nota in scrittura nel riquadro
+let outline = [];      // titoli del documento: { p, y, t }
+let showDone = true;
+let fit = true;
+let opening = 0;
+const orphans = new Set(); // note il cui testo non si trova più nel documento
+
+// ------------------------------------------------------------ visualizzatore
+const bus = new EventBus();
+const links = new PDFLinkService({ eventBus: bus, externalLinkEnabled: false });
+const finder = new PDFFindController({ eventBus: bus, linkService: links });
+const viewer = new PDFViewer({
+  container: box, viewer: $("viewer"), eventBus: bus, linkService: links, findController: finder,
+  removePageBorders: true, annotationMode: pdfjs.AnnotationMode.ENABLE,
+  annotationEditorMode: pdfjs.AnnotationEditorType.DISABLE, enableAutoLinking: false,
+  imagesRightClickMinSize: 24, // fa registrare a pdf.js dove sono le figure, per non invertirle nel tema scuro
+});
+links.setViewer(viewer);
+
+function fitWidth() {
+  const v = viewer.getPageView(0)?.viewport;
+  if (!v) return;
+  const margin = parseFloat(getComputedStyle($("viewer")).paddingRight) + 14;
+  viewer.currentScale = Math.min(1.8, Math.max(.4, (box.clientWidth - margin) / (v.width / viewer.currentScale)));
+}
+const zoom = f => { fit = false; viewer.currentScale = Math.min(6, Math.max(.3, viewer.currentScale * f)); };
+
+let forzata = null; // posizione di una versione salvata, al posto dell'ultima
+let restore = null; // posizione da riprendere, finché le pagine non sono pronte
+bus.on("pagesinit", () => {
+  if (fit) fitWidth(); else viewer.currentScale = restore.z;
+  goTo(restore);
+});
+bus.on("pagesloaded", () => { goTo(restore); restore = null; layout(); });
+bus.on("pagerendered", () => layout());
+/** Punto di lettura: pagina e frazione di pagina, valido anche con un'altra finestra o un altro zoom. */
+function where() {
+  let i = Math.max(1, viewer.currentPageNumber - 2);
+  while (i < viewer.pagesCount && pageBox(i).y + pageBox(i).h <= box.scrollTop) i++;
+  const p = pageBox(i);
+  return { p: i, f: (box.scrollTop - p.y) / p.h, x: box.scrollLeft, fit, z: viewer.currentScale, n: viewer.pagesCount, t: Date.now() };
+}
+function goTo(w) {
+  const p = w && pageBox(Math.min(w.p, viewer.pagesCount));
+  if (p) { box.scrollTop = p.y + w.f * p.h; box.scrollLeft = w.x || 0; }
+}
+bus.on("scalechanging", () => requestAnimationFrame(layout));
+bus.on("pagechanging", e => { if (document.activeElement !== $("page")) $("page").value = e.pageNumber; });
+new ResizeObserver(() => { if (pdf) { if (fit) fitWidth(); layout(); } }).observe(box);
+
+// ------------------------------------------------------------ apertura
+async function openDoc(path, keepScroll = false) {
+  if (!path || (path === doc?.path && !keepScroll) || !(keepScroll ? await commit() : await leave())) return;
+  const turn = ++opening;
+  savePos();
+  $("busytxt").textContent = /\.pdf$/i.test(path) ? "Apro il documento…" : "Word prepara le pagine… (solo la prima volta)";
+  $("busy").hidden = false;
+  try {
+    const d = await invoke("open_doc", { path });
+    const data = await invoke("read_pdf", { path: d.path, impronta: d.impronta });
+    const next = await pdfjs.getDocument({
+      data: new Uint8Array(data), cMapUrl: asset("cmaps/"), standardFontDataUrl: asset("standard_fonts/"),
+      wasmUrl: asset("wasm/"), iccUrl: asset("iccs/"),
+    }).promise;
+    if (turn !== opening) return next.loadingTask.destroy();
+    savePos();
+    const old = pdf, qui = S.schede.findIndex(s => s.path === doc?.path);
+    if (doc?.path !== d.path) $("find").hidden = true;
+    ({ note: notes, ...doc } = d);
+    if (!S.schede.some(s => s.path === doc.path)) S.schede.splice(qui < 0 ? S.schede.length : qui + 1, 0, { path: doc.path, nome: doc.nome });
+    pdf = next; active = null; outline = []; orphans.clear();
+    restore = forzata ?? S.pos[doc.path] ?? null; forzata = null;
+    fit = restore?.fit ?? true;
+    linguaDoc = null;
+    S.aperto = doc.path;
+    document.body.classList.remove("empty");
+    viewer.setDocument(pdf); links.setDocument(pdf); finder.setDocument(pdf);
+    old?.loadingTask.destroy();
+    drawTabs();
+    $("pages").textContent = "/ " + pdf.numPages;
+    $("page").value = 1;
+    win.setTitle(doc.nome + " – Postilla");
+    remember(doc);
+    drawHist();
+    render();
+    box.focus();
+    await viewer.pagesPromise;
+    if (turn !== opening) return;
+    if (d.avviso) toast(d.avviso, { err: true });
+    else if (d.importati) toast(d.importati === 1 ? "1 commento di Word aggiunto alle note" : `${d.importati} commenti di Word aggiunti alle note`);
+    outline = await readOutline(next).catch(() => []);
+    if (turn === opening) await reanchor(next);
+    if (turn === opening) resumeDraft();
+    const first = await (await next.getPage(1)).getTextContent();
+    if (turn === opening && !first.items.some(i => i.str?.trim()))
+      toast("La prima pagina non ha testo selezionabile (scansione?). Usa Ctrl + trascina per annotare un'area.");
+  } catch (e) {
+    if (turn === opening) {
+      const m = e?.name === "PasswordException" ? "Il PDF è protetto da password: non posso aprirlo." : e;
+      toast(m, { err: true });
+    }
+  } finally {
+    if (turn === opening) $("busy").hidden = true;
+  }
+}
+
+function savePos() {
+  if (!doc || restore || !viewer.pagesCount) return;
+  S.pos[doc.path] = where();
+  ricorda();
+}
+let posTimer;
+box.addEventListener("scroll", () => { clearTimeout(posTimer); posTimer = setTimeout(savePos, 200); });
+
+/** Prima di lasciare il documento: salva la nota in corso e ricorda che la si stava scrivendo. */
+async function leave() {
+  const b = draft && { testo: $("txt").value, c: $("txt").selectionStart };
+  if (!(await commit())) return false; // la bozza resta nel riquadro e in S.bozza
+  if (b?.testo.trim()) S.bozza = { path: doc.path, id: active, ...b };
+  savePos(); ricorda();
+  return true;
+}
+/** Riapre il riquadro com'era, anche dopo una chiusura improvvisa. */
+function resumeDraft() {
+  const b = S.bozza;
+  if (!b || b.path !== doc.path || draft) return;
+  const n = b.id ? notes.find(n => n.id === b.id) : b.nota;
+  if (!n) { S.bozza = null; return; }
+  openPop(n, b);
+}
+/** Più documenti insieme: il primo si apre, gli altri aspettano nelle loro schede. */
+async function openMany(scelti) {
+  const paths = [];
+  for (const p of scelti) {
+    if (!/\.postilla$/i.test(p)) { paths.push(p); continue; }
+    try { // un progetto apre il suo documento, ricreandolo se manca
+      const [path, v] = await invoke("open_project", { path: p });
+      if (v?.posizione) S.pos[path] = v.posizione;
+      paths.push(path);
+    } catch (e) { toast(e, { err: true }); }
+  }
+  if (!paths.length) return;
+  await openDoc(paths[0]);
+  for (const path of paths.slice(1))
+    if (!S.schede.some(s => s.path === path)) S.schede.push({ path, nome: path.split(/[\\/]/).pop() });
+  ricorda(); drawTabs();
+}
+let occupata = false; // una scheda si sta trascinando o rinominando: non ridisegnarla sotto le mani
+function drawTabs() {
+  if (occupata) return;
+  document.body.classList.toggle("schede", S.schede.length > 0);
+  const piu = document.createElement("button");
+  piu.id = "nuova"; piu.textContent = "+"; piu.title = "Apri un altro documento"; piu.setAttribute("aria-label", piu.title);
+  piu.onclick = pick;
+  $("tabs").replaceChildren(...S.schede.map(s => {
+    const t = el("tab"), n = document.createElement("span"), x = document.createElement("button");
+    t.setAttribute("role", "tab"); t.setAttribute("aria-selected", s.path === doc?.path); t.title = s.path + "\nTrascina per spostarla, doppio clic per rinominare il file"; t.dataset.path = s.path;
+    n.textContent = s.nome; x.textContent = "✕"; x.title = "Chiudi (Ctrl+W)"; x.setAttribute("aria-label", "Chiudi " + s.nome);
+    t.onclick = () => { if (!occupata && !mossa) vaiA(s.path); };
+    t.onpointerdown = e => trascina(e, t);
+    t.onauxclick = e => { if (e.button === 1) closeTab(s.path); };
+    x.onclick = e => { e.stopPropagation(); closeTab(s.path); };
+    t.append(n, x);
+    return t;
+  }), piu);
+  $("tabs").querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+/** Apre la scheda; il secondo clic di un doppio clic aspetta l'apertura già cominciata. */
+let apertura = null;
+function vaiA(path) {
+  if (apertura?.path === path) return apertura.fine;
+  const io = apertura = { path };
+  return io.fine = openDoc(path).finally(() => { if (apertura === io) apertura = null; });
+}
+
+let mossa = false; // dopo un trascinamento il clic finale non apre la scheda
+function trascina(e, t) {
+  mossa = false;
+  if (e.button || occupata || e.target.closest("button, input")) return;
+  const x0 = e.clientX;
+  t.setPointerCapture(e.pointerId);
+  t.onpointermove = m => {
+    if (!mossa && Math.abs(m.clientX - x0) < 6) return;
+    if (!t.isConnected) return;
+    mossa = occupata = true;
+    t.classList.add("trascina");
+    const meta = v => { const r = v.getBoundingClientRect(); return r.left + r.width / 2; };
+    // Si spostano le vicine e non `t`: togliendola dalla pagina perderebbe il mouse.
+    const altra = v => v?.classList.contains("tab") ? v : null;
+    for (let v; (v = altra(t.previousElementSibling)) && m.clientX < meta(v);) t.after(v);
+    for (let v; (v = altra(t.nextElementSibling)) && m.clientX > meta(v);) t.before(v);
+    t.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  t.onpointerup = t.onpointercancel = () => {
+    t.onpointermove = t.onpointerup = t.onpointercancel = null;
+    if (!mossa) return;
+    const ordine = [...$("tabs").querySelectorAll(".tab")].map(v => v.dataset.path);
+    S.schede.sort((a, b) => ordine.indexOf(a.path) - ordine.indexOf(b.path));
+    occupata = false; ricorda(); drawTabs();
+  };
+}
+function spostaTab(d) {
+  const i = S.schede.findIndex(s => s.path === doc?.path), j = i + d;
+  if (i < 0 || j < 0 || j >= S.schede.length || occupata) return;
+  [S.schede[i], S.schede[j]] = [S.schede[j], S.schede[i]];
+  ricorda(); drawTabs();
+}
+
+$("tabs").addEventListener("dblclick", async e => {
+  const path = e.target.closest(".tab")?.dataset.path;
+  if (!path || occupata || e.target.closest("button, input")) return;
+  await apertura?.fine;
+  scriviNome(path);
+});
+/** Il titolo della scheda diventa un campo: Invio o un clic altrove rinomina, Esc annulla. */
+function scriviNome(path) {
+  const t = [...$("tabs").querySelectorAll(".tab")].find(t => t.dataset.path === path);
+  if (!t || occupata) return;
+  const { nome } = S.schede.find(s => s.path === path), punto = nome.lastIndexOf(".");
+  const base = punto > 0 ? nome.slice(0, punto) : nome, est = nome.slice(base.length);
+  const i = document.createElement("input");
+  i.value = base; i.spellcheck = false; i.setAttribute("aria-label", "Nuovo nome del file");
+  t.querySelector("span").replaceWith(i); i.after(est);
+  t.classList.add("rinomina"); occupata = true;
+  i.focus(); i.select();
+  let stato = "";
+  const chiudi = () => { stato = "chiuso"; occupata = false; drawTabs(); };
+  const conferma = async daInvio => {
+    if (stato) return;
+    let n = i.value.trim();
+    if (est && n.toLowerCase().endsWith(est.toLowerCase())) n = n.slice(0, -est.length);
+    if (!n || n === base) return chiudi();
+    stato = "attesa";
+    const ok = await rinomina(path, n);
+    if (ok || !daInvio) return chiudi();
+    stato = ""; i.focus(); // nome rifiutato: si corregge qui
+  };
+  i.onkeydown = e => {
+    if (e.key === "Enter") { e.preventDefault(); conferma(true); }
+    else if (e.key === "Escape") { e.stopPropagation(); if (!stato) { chiudi(); box.focus(); } }
+  };
+  // Passando a un altro programma il campo resta aperto: un nome a metà non va applicato.
+  i.onblur = () => { if (document.activeElement !== i) conferma(false); };
+}
+async function rinomina(path, nome, annulla = false) {
+  if (path === doc?.path && !(await commit())) return false;
+  while (polling) await new Promise(r => setTimeout(r, 20)); // il controllo periodico non deve vedere il file a metà
+  polling = true;
+  try {
+    const vecchio = S.schede.find(s => s.path === path)?.nome ?? path.split(/[\\/]/).pop();
+    const [nuovo, titolo, t] = await invoke("rename_doc", { path, nome });
+    for (const m of [S.pos, S.storia]) if (path in m && nuovo !== path) { m[nuovo] = m[path]; delete m[path]; }
+    for (const d of [...S.schede, ...S.recenti]) if (d.path === path) { d.path = nuovo; d.nome = titolo; }
+    if (S.bozza?.path === path) S.bozza.path = nuovo;
+    if (S.aperto === path) S.aperto = nuovo;
+    if (doc?.path === path) { doc.path = nuovo; doc.nome = titolo; doc.note_mtime = t; win.setTitle(titolo + " – Postilla"); }
+    await adesso().catch(() => {});
+    drawTabs(); drawHome();
+    libreria.aggiorna().then(drawHome).catch(() => {});
+    toast(`${annulla ? "Nome ripristinato" : "File rinominato"}: ${titolo}`, annulla ? {} : { button: "Annulla", run: () => rinomina(nuovo, vecchio.replace(/\.[^.]*$/, ""), true) });
+    return true;
+  } catch (e) { toast(e, { err: true }); return false; }
+  finally { polling = false; }
+}
+function nextTab(d) {
+  const i = S.schede.findIndex(s => s.path === doc?.path), n = S.schede.length;
+  if (n) openDoc(S.schede[i < 0 ? 0 : (i + d + n) % n].path);
+}
+async function closeTab(path) {
+  const attuale = path === doc?.path;
+  if (attuale && !(await leave())) return;
+  const i = S.schede.findIndex(s => s.path === path);
+  if (i < 0) return;
+  S.schede.splice(i, 1);
+  const vicina = S.schede[i] ?? S.schede[i - 1];
+  if (attuale && vicina) await openDoc(vicina.path);
+  if (attuale && doc?.path === path) home(); // nessun'altra scheda, o non si apre
+  ricorda(); drawTabs();
+}
+/** Pagina iniziale; le schede restano. */
+function home() {
+  opening++;
+  const old = pdf;
+  S.aperto = doc = pdf = null; notes = []; outline = []; active = null; restore = null; orphans.clear();
+  document.body.classList.add("empty");
+  viewer.setDocument(null); links.setDocument(null); finder.setDocument(null);
+  old?.loadingTask.destroy();
+  $("marks").replaceChildren(); $("cards").replaceChildren(); $("busy").hidden = true;
+  $("find").hidden = true;
+  win.setTitle("Postilla");
+  ricorda(); drawTabs(); drawHome();
+}
+
+function remember(d) {
+  S.recenti = [{ path: d.path, nome: d.nome }, ...S.recenti.filter(x => x.path !== d.path)].slice(0, 15);
+  ricorda();
+}
+const andiamoHome = async () => { if (doc && await leave()) home(); };
+/** "oggi 11:42", "ieri 9:05", "27 dic 2026, 11:42" */
+function quando(d) {
+  if (isNaN(d)) return "";
+  const ora = d.toLocaleTimeString("it", { hour: "2-digit", minute: "2-digit" }), g = x => new Date(x).setHours(0, 0, 0, 0);
+  const giorni = Math.round((g(Date.now()) - g(d)) / 864e5);
+  return giorni === 0 ? `oggi ${ora}` : giorni === 1 ? `ieri ${ora}` : `${d.toLocaleDateString("it", { day: "numeric", month: "short", year: "numeric" })}, ${ora}`;
+}
+let giroHome = 0;
+async function drawHome() {
+  const g = ++giroHome, righe = [];
+  const lista = (id, titolo, docs) => {
+    $(id).replaceChildren(...docs.map(d => {
+      const w = S.pos[d.path], li = document.createElement("li"), info = w ? [`pagina ${w.p} di ${w.n}`, quando(new Date(w.t))] : [];
+      const b = libreria.riga(d, info.join(" · "));
+      b.onclick = () => openDoc(d.path); li.append(b); righe.push({ d, b, info });
+      return li;
+    }));
+    $(titolo).hidden = !docs.length;
+  };
+  const recenti = S.recenti.filter(d => !S.schede.some(s => s.path === d.path));
+  lista("aperti", "apertit", S.schede);
+  lista("recent", "recentt", recenti);
+  lista("dalpc", "dalpct", libreria.docs.filter(d => ![...S.schede, ...S.recenti].some(r => r.path === d.path)).slice(0, 6));
+  const stato = await invoke("summary", { paths: righe.map(r => r.d.path) }).catch(() => []);
+  if (g !== giroHome) return;
+  stato.forEach(([esiste, aperte, tutte], i) => {
+    const { d, b, info } = righe[i], note = aperte ? (aperte === 1 ? "1 nota aperta" : `${aperte} note aperte`) : tutte ? "note tutte risolte" : "";
+    b.classList.toggle("manca", !esiste);
+    b.querySelector("small").textContent = [...(esiste ? [info[0], note, info[1]] : ["file spostato o eliminato"]), libreria.cartella(d)].filter(Boolean).join(" · ");
+  });
+}
+const pick = async () => openMany(await invoke("pick_files"));
+
+// ------------------------------------------------------------ testo e posizioni
+const strip = /[\p{M}\s\p{Pd}\u00AD\u2212\u200B-\u200D]/u;
+/** Testo normalizzato (come in text.rs) e, per ogni carattere, l'indice in quello di partenza. */
+function norm(s) {
+  let out = ""; const map = []; let i = 0;
+  for (const ch of s) {
+    for (let c of ch.normalize("NFKD")) {
+      if (strip.test(c)) continue;
+      if ("‘’‛".includes(c)) c = "'"; else if ("“”„".includes(c)) c = '"';
+      for (const l of c.toLowerCase()) for (let k = 0; k < l.length; k++) { out += l[k]; map.push(i); }
+    }
+    i += ch.length;
+  }
+  return { out, map };
+}
+/** A capo del PDF -> testo leggibile, ricomponendo le parole spezzate. */
+const clean = s => s.replace(/(\p{L})[-\u00AD]\n(\p{Ll})/gu, "$1$2").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
+const oneLine = s => clean(s).replace(/\s+/g, " ");
+
+/** Testo di una pagina così come è nel livello selezionabile, con i nodi da cui proviene. */
+function flat(layer) {
+  let text = ""; const nodes = [];
+  const w = document.createTreeWalker(layer, NodeFilter.SHOW_ALL);
+  for (let n; (n = w.nextNode());) {
+    if (n.nodeType === 3) { nodes.push({ n, at: text.length }); text += n.data; }
+    else if (n.nodeName === "BR") text += "\n";
+  }
+  return { text, nodes };
+}
+
+function mergeRects(rs) {
+  const out = [];
+  for (const r of rs) {
+    const l = out.at(-1), h = r[3] - r[1];
+    if (l) {
+      const over = Math.min(l[3], r[3]) - Math.max(l[1], r[1]);
+      if (over > .5 * Math.min(h, l[3] - l[1]) && r[0] - l[2] < 1.5 * h && l[0] - r[2] < 1.5 * h) {
+        l[0] = Math.min(l[0], r[0]); l[1] = Math.min(l[1], r[1]); l[2] = Math.max(l[2], r[2]); l[3] = Math.max(l[3], r[3]);
+        continue;
+      }
+    }
+    out.push([...r]);
+  }
+  return out;
+}
+
+const toView = (v, r) => [...v.convertToViewportPoint(r[0], r[1]), ...v.convertToViewportPoint(r[2], r[3])];
+function toPdfRect(view, r) {
+  const o = view.div.getBoundingClientRect();
+  const [a, b] = view.viewport.convertToPdfPoint(r.left - o.left, r.top - o.top);
+  const [c, d] = view.viewport.convertToPdfPoint(r.right - o.left, r.bottom - o.top);
+  return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)].map(v => Math.round(v * 10) / 10);
+}
+
+/** Trasforma la selezione corrente in una nota nuova, anche se attraversa più pagine. */
+function fromSelection() {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return null;
+  const range = sel.getRangeAt(0);
+  const aree = []; let testo = "", prima = "", dopo = "", grezzo = "", cp = "", cd = "";
+  for (const div of $("viewer").querySelectorAll(".page")) {
+    if (!range.intersectsNode(div)) continue;
+    const layer = div.querySelector(".textLayer");
+    if (!layer) continue;
+    const view = viewer.getPageView(+div.dataset.pageNumber - 1);
+    const { text, nodes } = flat(layer);
+    let from = -1, to = -1; const rects = [];
+    for (const { n, at } of nodes) {
+      if (!range.intersectsNode(n)) continue;
+      const a = n === range.startContainer ? range.startOffset : 0;
+      const b = n === range.endContainer ? range.endOffset : n.length;
+      if (a >= b || !n.data.slice(a, b).trim()) continue;
+      if (from < 0) from = at + a;
+      to = at + b;
+      const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b);
+      for (const q of r.getClientRects()) if (q.width > .5) rects.push(toPdfRect(view, q));
+    }
+    if (from < 0) continue;
+    if (!aree.length) { prima = oneLine(text.slice(Math.max(0, from - 80), from)); cp = text.slice(Math.max(0, from - 900), from); }
+    dopo = oneLine(text.slice(to, to + 80)); cd = text.slice(to, to + 900);
+    grezzo += (grezzo && "\n") + text.slice(from, to);
+    testo += (testo && "\n") + clean(text.slice(from, to));
+    aree.push({ pagina: view.id, rett: mergeRects(rects) });
+  }
+  return aree.length && testo ? { testo, prima, dopo, aree, contesto: { prima: cp, testo: grezzo, dopo: cd } } : null;
+}
+
+async function readOutline(d) {
+  const out = [];
+  const walk = async items => {
+    for (const it of items || []) {
+      const dest = typeof it.dest === "string" ? await d.getDestination(it.dest) : it.dest;
+      if (Array.isArray(dest) && dest[0]) {
+        const p = typeof dest[0] === "object" ? await d.getPageIndex(dest[0]).catch(() => -1) : dest[0];
+        const y = dest[1]?.name === "XYZ" ? dest[3] : dest[1]?.name === "FitH" ? dest[2] : null;
+        if (p >= 0) out.push({ p: p + 1, y: y ?? 1e6, t: it.title.trim() });
+      }
+      await walk(it.items);
+    }
+  };
+  await walk(await d.getOutline());
+  return out;
+}
+function sectionOf(a) {
+  const y = Math.max(...a.rett.map(r => r[3]));
+  return outline.filter(o => o.p < a.pagina || (o.p === a.pagina && o.y >= y - 4)).at(-1)?.t ?? "";
+}
+
+const misura = document.createElement("canvas").getContext("2d");
+/** Se il documento è cambiato, ritrova nel nuovo testo i passaggi annotati. */
+async function reanchor(d) {
+  const stale = notes.filter(n => n.testo && n.impronta !== doc.impronta);
+  if (!stale.length) return;
+  const cache = new Map();
+  const page = async p => {
+    if (!cache.has(p)) {
+      const { items: tutti, styles } = await (await d.getPage(p)).getTextContent(), items = tutti.filter(i => i.str !== undefined);
+      let raw = ""; const at = [];
+      for (const it of items) { at.push(raw.length); raw += it.str + (it.hasEOL ? "\n" : ""); }
+      cache.set(p, { items, at, styles, ...norm(raw) });
+    }
+    return cache.get(p);
+  };
+  const patches = [];
+  for (const n of stale) {
+    let q = norm(n.testo).out; const pre = norm(n.prima).out, post = norm(n.dopo).out;
+    const order = Array.from({ length: d.numPages }, (_, i) => i + 1)
+      .sort((a, b) => Math.abs(a - n.pagina) - Math.abs(b - n.pagina));
+    let best = null;
+    const cerca = async (q, pre, post) => {
+    best = null;
+    for (const p of q ? order : []) {
+      const t = await page(p);
+      for (let i = t.out.indexOf(q); i >= 0; i = t.out.indexOf(q, i + 1)) {
+        let s = 0;
+        while (s < pre.length && t.out[i - 1 - s] === pre[pre.length - 1 - s]) s++;
+        let e = 0;
+        while (e < post.length && t.out[i + q.length + e] === post[e]) e++;
+        if (!best || s + e > best.score) best = { p, i, t, score: s + e };
+      }
+      if (best && (best.score >= 20 || q.length >= 40)) break;
+    }
+    return best;
+    };
+    await cerca(q, pre, post);
+    if (!best && n.autore && q.length >= 24) {
+      // Un passaggio lungo di Word può contenere rimandi o cambi di pagina: si segna dall'inizio alla fine riconoscibili.
+      for (const k of [60, 30, 18]) if (q.length > k && await cerca(q.slice(0, k), pre, "")) {
+        const coda = best.t.out.indexOf(q.slice(-18), best.i), fine = coda + 18 - best.i;
+        let uguali = k; // se prosegue nella pagina dopo, si segna fin dove il testo coincide
+        while (uguali < q.length && best.t.out[best.i + uguali] === q[uguali]) uguali++;
+        q = coda > 0 && fine <= q.length * 1.3 + 40 ? best.t.out.slice(best.i, best.i + fine) : q.slice(0, uguali);
+        break;
+      }
+    }
+    // Un frammento breve senza contesto uguale non è una prova: meglio dirlo che indicare il punto sbagliato.
+    if (!best || (q.length < 12 && best.score < 6)) { orphans.add(n.id); continue; }
+    const { t, i, p } = best, from = t.map[i], to = t.map[i + q.length - 1] + 1, rects = [];
+    t.items.forEach((it, k) => {
+      const a = Math.max(0, from - t.at[k]), b = Math.min(it.str.length, to - t.at[k]);
+      if (a >= b || !it.str.trim()) return;
+      const [, , , , x, y] = it.transform, h = it.height;
+      // Le lettere non sono larghe uguali: si misura quanto occupa davvero ciò che precede.
+      misura.font = `100px ${t.styles[it.fontName]?.fontFamily ?? "sans-serif"}`;
+      const largo = k => it.width * misura.measureText(it.str.slice(0, k)).width / (misura.measureText(it.str).width || 1);
+      rects.push([x + largo(a), y - .22 * h, x + largo(b), y + .88 * h].map(v => Math.round(v * 10) / 10));
+    });
+    const area = { pagina: p, rett: mergeRects(rects) };
+    patches.push([n.id, { aree: [area], pagina: p, impronta: doc.impronta, sezione: sectionOf(area) }]);
+  }
+  if (patches.length && d === pdf) await write("patch_notes", { modifiche: patches }); else render();
+}
+
+// ------------------------------------------------------------ salvataggio
+async function write(cmd, args) {
+  const path = doc.path;
+  try {
+    const r = await invoke(cmd, { path, ...args });
+    if (doc?.path === path) { notes = r.note; doc.note_mtime = r.note_mtime; render(); }
+    return r;
+  } catch (e) {
+    toast(e, { err: true });
+    return null;
+  }
+}
+async function addNote(n) {
+  const before = new Set(notes.map(x => x.id));
+  const r = await write("add_note", { nota: n });
+  const nuova = r?.note.find(x => !before.has(x.id));
+  if (nuova) record({ k: "add", n: nuova });
+  return nuova?.id;
+}
+async function editNote(id, dopo) {
+  const old = notes.find(n => n.id === id);
+  if (!old) return null;
+  const prima = Object.fromEntries(Object.keys(dopo).map(k => [k, old[k] ?? ""]));
+  const r = await write("patch_notes", { modifiche: [[id, dopo]] });
+  if (r) record({ k: "mod", id, prima, dopo });
+  return r;
+}
+async function removeNote(id) {
+  const old = notes.find(n => n.id === id);
+  if (!old || !(await write("delete_note", { id }))) return;
+  if (active === id) { active = null; paintActive(); }
+  record({ k: "del", n: old });
+  toast("Nota eliminata", { button: "Annulla", run: () => replay(true) });
+}
+
+// Storia per documento: resta disponibile anche dopo aver chiuso l'app.
+const storia = () => S.storia[doc.path] ??= { u: [], r: [] };
+const COSA = { add: "nuova nota", del: "nota eliminata", mod: "modifica alla nota" };
+function record(op) {
+  const h = storia();
+  h.u.push(op); h.r = [];
+  if (h.u.length > 100) h.u.shift();
+  ricorda(); drawHist();
+}
+function drawHist() {
+  const h = storia();
+  for (const [id, l, nome, tasto] of [["undo", h.u, "Annulla", "Ctrl+Z"], ["redo", h.r, "Ripeti", "Ctrl+Y"]]) {
+    $(id).disabled = !l.length;
+    $(id).title = l.length ? `${nome}: ${COSA[l.at(-1).k]} (${tasto})` : `${nome} (${tasto})`;
+  }
+}
+let replaying = false;
+async function replay(back) {
+  if (!doc || replaying) return;
+  const h = storia(), from = back ? h.u : h.r, to = back ? h.r : h.u, op = from.at(-1);
+  if (!op) return toast(back ? "Niente da annullare" : "Niente da ripetere");
+  replaying = true;
+  try {
+    const c = notes.find(n => n.id === (op.id ?? op.n.id));
+    let ok = true, id = op.id ?? op.n.id;
+    if (op.k === "mod") {
+      if (!c) { from.pop(); return toast("Quella nota non esiste più"); }
+      ok = await write("patch_notes", { modifiche: [[op.id, back ? op.prima : op.dopo]] });
+    } else if ((op.k === "add") === back) {
+      if (c) { op.n = c; ok = await write("delete_note", { id }); }
+      id = null;
+    } else if (!c) ok = await write("add_note", { nota: op.n });
+    if (!ok) return;
+    from.pop(); to.push(op);
+    active = id; if (id) reveal(id);
+    paintActive();
+    toast(`${back ? "Annullato" : "Ripetuto"}: ${COSA[op.k]}`);
+  } finally { replaying = false; ricorda(); drawHist(); }
+}
+const toggleDone = id => {
+  const n = notes.find(n => n.id === id);
+  return n && editNote(id, { stato: n.stato === "risolta" ? "aperta" : "risolta" });
+};
+
+// ------------------------------------------------------------ disegno di evidenziazioni e margine
+const el = (cls, text) => { const e = document.createElement("div"); e.className = cls; if (text != null) e.textContent = text; return e; };
+const visible = () => notes.filter(n => showDone || n.stato !== "risolta");
+const tipoOf = n => TIPI[n.tipo] ? n.tipo : "correggi";
+
+function render() {
+  const open = notes.filter(n => n.stato !== "risolta").length, done = notes.length - open;
+  $("filter").textContent = `${open} ${open === 1 ? "aperta" : "aperte"} · ${done} ${done === 1 ? "risolta" : "risolte"}`;
+  $("filter").setAttribute("aria-pressed", !showDone);
+  $("cards").replaceChildren(...visible().map(n => {
+    const c = el(`card t-${tipoOf(n)} ${n.stato === "risolta" ? "risolta" : ""}`);
+    c.dataset.id = n.id;
+    if (n.autore) c.append(el("aut", n.autore));
+    if (tipoOf(n) !== "correggi") c.append(el("tipo", TIPI[tipoOf(n)]));
+    c.append(el("com", n.commento));
+    if (n.integrazione) c.append(el("mia", n.integrazione));
+    if (n.risposta) c.append(el("ris", n.risposta));
+    if (orphans.has(n.id)) c.append(el("warn", `${n.aree.length ? "Testo cambiato" : "Punto non trovato nelle pagine"}: «${n.testo.slice(0, 60)}»`));
+    else if (n.autore && !n.testo) c.append(el("warn", "Word non indica il punto di questo commento"));
+    const b = document.createElement("button");
+    b.className = "ok"; b.textContent = "✓"; b.title = n.stato === "risolta" ? "Riapri (R)" : "Segna risolta (R)";
+    b.setAttribute("aria-label", b.title);
+    b.onclick = e => { e.stopPropagation(); toggleDone(n.id); };
+    c.append(b);
+    c.onclick = () => edit(n.id);
+    return c;
+  }));
+  layout();
+}
+
+const pageBox = p => {
+  const v = viewer.getPageView(p - 1);
+  return v && { v, x: v.div.offsetLeft, y: v.div.offsetTop, w: v.div.offsetWidth, h: v.div.offsetHeight };
+};
+function screenRects(n) {
+  return n.aree.flatMap(a => {
+    const p = pageBox(a.pagina);
+    return p ? a.rett.map(r => {
+      const [x1, y1, x2, y2] = toView(p.v.viewport, r);
+      return { x: p.x + Math.min(x1, x2), y: p.y + Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+    }) : [];
+  });
+}
+function drawMarks(n, extra = "") {
+  return screenRects(n).map(r => {
+    const m = el(`mark t-${tipoOf(n)} ${n.testo ? "" : "area"} ${n.stato === "risolta" ? "risolta" : ""} ${extra}`);
+    if (n.id) m.dataset.id = n.id;
+    m.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    return m;
+  });
+}
+/** Le figure tornano ai colori originali nel tema scuro. Una scansione a tutta pagina resta invertita. */
+function figure() {
+  const out = [];
+  for (const v of viewer.getCachedPageViews()) {
+    const c = v.imageCoordinates, p = c?.length && pageBox(v.id);
+    for (let i = 0; p && i < c.length; i += 6) {
+      const xs = [c[i], c[i + 2], c[i + 4], c[i + 2] + c[i + 4] - c[i]], ys = [c[i + 1], c[i + 3], c[i + 5], c[i + 3] + c[i + 5] - c[i + 1]];
+      const x = Math.max(0, Math.min(...xs)), y = Math.max(0, Math.min(...ys)), w = Math.min(1, Math.max(...xs)) - x, h = Math.min(1, Math.max(...ys)) - y;
+      if (w * h > .6 || w * p.w < 24 || h * p.h < 24) continue;
+      const f = el("figura");
+      f.style.cssText = `left:${p.x + x * p.w}px;top:${p.y + y * p.h}px;width:${w * p.w}px;height:${h * p.h}px`;
+      out.push(f);
+    }
+  }
+  return out;
+}
+function layout() {
+  if (!pdf || !viewer.pagesCount) return;
+  const vis = visible();
+  const marks = vis.filter(n => !orphans.has(n.id) && n.id !== draft?.id).flatMap(n => drawMarks(n));
+  if (draft) marks.push(...drawMarks(draft, "on"));
+  $("marks").replaceChildren(...figure(), ...marks);
+  const items = vis.map(n => {
+    const r = screenRects(n)[0], p = pageBox(n.pagina);
+    return { c: $("cards").querySelector(`[data-id="${CSS.escape(n.id)}"]`), y: r?.y ?? p?.y ?? 0, x: r?.x ?? 0 };
+  }).sort((a, b) => a.y - b.y || a.x - b.x);
+  const right = Math.max(0, ...Array.from({ length: Math.min(viewer.pagesCount, 1) }, () => { const p = pageBox(viewer.currentPageNumber); return p ? p.x + p.w : 0; }));
+  const hs = items.map(i => i.c.offsetHeight);
+  let bottom = 0;
+  items.forEach((i, k) => {
+    const y = Math.max(i.y, bottom);
+    i.c.style.left = right + 14 + "px"; i.c.style.top = y + "px";
+    bottom = y + hs[k] + 8;
+  });
+  paintActive();
+  if (draft) placePop();
+  placeTrads();
+}
+function paintActive() {
+  for (const e of document.querySelectorAll("#cards .card, #marks .mark[data-id]"))
+    e.classList.toggle("on", e.dataset.id === (draft?.id ?? active));
+}
+function reveal(id) {
+  const n = notes.find(n => n.id === id);
+  if (!n) return;
+  const r = screenRects(n)[0], y = r?.y ?? pageBox(n.pagina)?.y;
+  if (y != null && (y < box.scrollTop + 40 || y > box.scrollTop + box.clientHeight - 260))
+    box.scrollTop = Math.max(0, y - box.clientHeight * .3);
+}
+
+// ------------------------------------------------------------ scrittura della nota
+/** Il commento di un revisore non si riscrive: accanto si aggiunge la propria indicazione. */
+const campo = n => n.autore ? "integrazione" : "commento";
+function openPop(n, ripresa) {
+  const { contesto, ...nota } = n;
+  draft = { tipo: "correggi", stato: "aperta", commento: "", ...nota };
+  $("txt").value = ripresa?.testo ?? draft[campo(draft)] ?? "";
+  $("revisore").hidden = !draft.autore;
+  if (draft.autore) { const b = document.createElement("b"); b.textContent = draft.autore; $("revisore").replaceChildren(b, draft.commento); }
+  $("txt").placeholder = draft.autore ? "La tua risposta, o come gestirlo (facoltativo)" : "Cosa non va qui?";
+  $("preply").textContent = draft.risposta || "";
+  $("pdel").hidden = !draft.id;
+  setTipo(draft.tipo);
+  $("pop").hidden = false;
+  layout();
+  $("txt").focus({ preventScroll: true });
+  if (ripresa) { $("txt").setSelectionRange(ripresa.c, ripresa.c); reveal(draft.id); }
+  popInView();
+  keepDraft();
+  dove = contesto ?? draft;
+  trad.mostra($("trads"), dove, docLang, placeTrads);
+}
+let dove = null, linguaDoc = null;
+trad.suCambio(() => { layout(); if (draft) trad.mostra($("trads"), dove, docLang, placeTrads); });
+/** Lingua del documento, dalle prime pagine: serve quando la selezione è troppo breve per capirlo. */
+const docLang = () => linguaDoc ??= (async () => {
+  let t = "";
+  for (let p = 1; p <= Math.min(5, pdf.numPages) && t.length < 4000; p++) t += (await (await pdf.getPage(p)).getTextContent()).items.map(i => i.str ?? "").join(" ") + " ";
+  return invoke("detect_lang", { testo: t.slice(0, 6000) });
+})();
+/** Copia continua della nota in scrittura: sopravvive anche a un blocco del PC. */
+function keepDraft() {
+  if (!draft) return;
+  const testo = $("txt").value;
+  S.bozza = testo.trim() ? { path: doc.path, id: draft.id, nota: draft, testo, c: $("txt").selectionStart } : null;
+  ricorda();
+}
+$("txt").addEventListener("input", keepDraft);
+function popInView() {
+  const b = $("pop").offsetTop + $("pop").offsetHeight + 12 - (box.scrollTop + box.clientHeight);
+  if (b > 0) box.scrollTop += b;
+}
+function setTipo(t) {
+  draft.tipo = t;
+  for (const b of document.querySelectorAll("#types [data-t]")) b.setAttribute("aria-pressed", b.dataset.t === t);
+  for (const m of document.querySelectorAll("#marks .mark.on")) m.className = m.className.replace(/t-\w+/, "t-" + t);
+}
+function placePop() {
+  const rs = screenRects(draft), l = rs.at(-1);
+  const p = l ?? { x: 20, y: pageBox(draft.pagina || 1)?.y ?? 0, h: 20, w: 0 };
+  // Con la traduzione attiva la nota lascia libera la colonna di destra.
+  const max = box.scrollLeft + (S.trad.on ? colonna() : box.clientWidth) - $("pop").offsetWidth - 12;
+  $("pop").style.left = Math.max(box.scrollLeft + 8, Math.min(p.x, max)) + "px";
+  $("pop").style.top = p.y + p.h + 8 + "px";
+}
+/** Bordo sinistro della colonna delle note, sempre dentro la finestra. */
+function colonna() {
+  const p = pageBox(viewer.currentPageNumber), w = innerWidth <= 900 ? 212 : 286;
+  return Math.min((p ? p.x + p.w + 14 : Infinity) - box.scrollLeft, box.clientWidth - w - 8);
+}
+/** La traduzione sta in cima alla colonna; scende in fondo solo se coprirebbe il testo selezionato. */
+function placeTrads() {
+  const t = $("trads");
+  if (!t.firstChild || !draft) return;
+  const x = colonna();
+  t.style.left = x + "px";
+  t.classList.remove("basso");
+  const a = t.offsetTop + box.scrollTop, b = a + t.offsetHeight;
+  t.classList.toggle("basso", screenRects(draft).some(r => r.x + r.w - box.scrollLeft > x && r.y < b && r.y + r.h > a));
+}
+box.addEventListener("scroll", placeTrads, { passive: true });
+function closePop() {
+  trad.mostra($("trads"), null);
+  draft = null; S.bozza = null; ricorda();
+  $("pop").hidden = true;
+  layout();
+  box.focus({ preventScroll: true });
+}
+/** Chiude il riquadro salvando ciò che c'è. `force`: salva anche una nota nuova senza testo. */
+let committing = null;
+function commit(force = false) {
+  return committing ??= (async () => {
+    if (!draft) return true;
+    const d = draft, commento = $("txt").value.trim();
+    if (d.id) {
+      const old = notes.find(n => n.id === d.id), m = {};
+      if (old && commento !== (old[campo(old)] ?? "")) m[campo(old)] = commento;
+      if (old && d.tipo !== old.tipo) m.tipo = d.tipo;
+      if (Object.keys(m).length && !(await editNote(d.id, m))) return false;
+      active = d.id;
+    } else if (commento || force) {
+      const id = await addNote({ ...d, commento });
+      if (!id) return false; // il testo resta nel riquadro: non si perde nulla
+      active = id;
+    }
+    if (draft === d) closePop();
+    return true;
+  })().finally(() => { committing = null; });
+}
+async function edit(id) {
+  if (draft?.id === id || !(await commit())) return;
+  const n = notes.find(n => n.id === id);
+  if (!n) return;
+  active = id; reveal(id); openPop(n);
+}
+async function startNew(part) {
+  openPop({ ...part, pagina: part.aree[0].pagina, sezione: sectionOf(part.aree[0]), impronta: doc.impronta, creata: new Date().toISOString() });
+}
+
+$("types").addEventListener("mousedown", e => e.preventDefault());
+$("types").addEventListener("click", e => { const t = e.target.dataset.t; if (t && draft) { setTipo(t); $("txt").focus(); } });
+$("pdel").onclick = () => { const id = draft?.id; closePop(); removeNote(id); };
+$("txt").addEventListener("keydown", e => {
+  if (e.isComposing) return;
+  const s = $("txt");
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commit(true); }
+  else if (e.key === "Escape") {
+    e.preventDefault(); e.stopPropagation();
+    const d = draft, testo = s.value, c = s.selectionStart, path = doc.path;
+    closePop();
+    if (testo.trim() && testo.trim() !== (d[campo(d)] ?? ""))
+      toast("Testo della nota scartato", { button: "Recupera", run: async () => { if (doc?.path === path && await commit()) openPop(d, { testo, c }); } });
+  }
+  else if (e.altKey && "123".includes(e.key)) { e.preventDefault(); setTipo(Object.keys(TIPI)[e.key - 1]); }
+  else if (e.ctrlKey && e.key === "Delete" && draft.id) { e.preventDefault(); $("pdel").click(); }
+  // Ctrl+C senza nulla di selezionato nella nota copia il passaggio del documento.
+  else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "c" && s.selectionStart === s.selectionEnd && draft.testo) {
+    e.preventDefault(); navigator.clipboard.writeText(draft.testo); toast("Testo copiato");
+  }
+});
+
+// ------------------------------------------------------------ mouse
+const hit = e => {
+  const o = box.getBoundingClientRect(), x = e.clientX - o.left + box.scrollLeft, y = e.clientY - o.top + box.scrollTop;
+  return visible().filter(n => !orphans.has(n.id) && screenRects(n).some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
+    .sort((a, b) => a.testo.length - b.testo.length)[0];
+};
+/** Dopo un trascinamento la selezione finisce dove si rilascia il mouse, anche se l'ultimo movimento è andato perso. */
+function finishSelection(e) {
+  const sel = getSelection();
+  if (!giu || e.detail > 1 || sel.isCollapsed || Math.hypot(e.clientX - giu.x, e.clientY - giu.y) < 6) return;
+  if (!e.target.closest?.(".textLayer span")) return;
+  const c = document.caretPositionFromPoint(e.clientX, e.clientY);
+  if (c?.offsetNode.nodeType === 3 && e.target.contains(c.offsetNode)) sel.extend(c.offsetNode, c.offset);
+}
+let area = null, giu = null;
+box.addEventListener("mousedown", async e => {
+  giu = { x: e.clientX, y: e.clientY };
+  if (e.button || !pdf || e.target.closest("#pop, .card") || e.offsetX > box.clientWidth + box.scrollLeft) return;
+  const page = e.target.closest(".page");
+  if (e.ctrlKey && page) {
+    e.preventDefault();
+    area = { page, x: e.clientX, y: e.clientY, m: el("mark area on t-correggi") };
+  }
+  if (draft && !(await commit())) area = null;
+  if (area) $("marks").append(area.m);
+}, true);
+const areaRect = e => {
+  const p = area.page.getBoundingClientRect(), cx = v => Math.min(p.right, Math.max(p.left, v)), cy = v => Math.min(p.bottom, Math.max(p.top, v));
+  return new DOMRect(Math.min(cx(area.x), cx(e.clientX)), Math.min(cy(area.y), cy(e.clientY)), Math.abs(cx(area.x) - cx(e.clientX)), Math.abs(cy(area.y) - cy(e.clientY)));
+};
+addEventListener("mousemove", e => {
+  if (!area) return;
+  const r = areaRect(e), o = box.getBoundingClientRect();
+  area.m.style.cssText = `left:${r.x - o.left + box.scrollLeft}px;top:${r.y - o.top + box.scrollTop}px;width:${r.width}px;height:${r.height}px`;
+});
+addEventListener("mouseup", async e => {
+  if (e.button || !pdf) return;
+  if (area) {
+    const r = areaRect(e), v = viewer.getPageView(+area.page.dataset.pageNumber - 1);
+    area.m.remove(); area = null;
+    if (r.width > 8 && r.height > 8) startNew({ testo: "", prima: "", dopo: "", aree: [{ pagina: v.id, rett: [toPdfRect(v, r)] }] });
+    return;
+  }
+  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #aspettop, #trads")) return;
+  if (committing) await committing;
+  if (draft) return;
+  finishSelection(e);
+  const n = fromSelection();
+  if (n) { getSelection().removeAllRanges(); startNew(n); return; }
+  const h = box.contains(e.target) && hit(e);
+  if (h) edit(h.id);
+});
+// Passando sopra un'evidenziazione si illumina la sua nota a margine.
+let hoverId = null, raf = 0;
+box.addEventListener("mousemove", e => {
+  if (raf || e.buttons || !notes.length) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    const id = e.target.closest?.(".card")?.dataset.id ?? hit(e)?.id ?? null;
+    if (id === hoverId) return;
+    hoverId = id;
+    for (const c of document.querySelectorAll("#cards .card, #marks .mark[data-id]"))
+      c.classList.toggle("on", c.dataset.id === (draft?.id ?? active) || c.dataset.id === id);
+  });
+});
+box.addEventListener("wheel", e => {
+  if (!e.ctrlKey || !pdf) return;
+  e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1);
+}, { passive: false });
+
+// ------------------------------------------------------------ tastiera
+function step(d) {
+  const ids = visible().map(n => ({ id: n.id, p: n.pagina, y: screenRects(n)[0]?.y ?? 0 })).sort((a, b) => a.p - b.p || a.y - b.y).map(n => n.id);
+  if (!ids.length) return;
+  const i = ids.indexOf(active);
+  active = ids[i < 0 ? (d > 0 ? 0 : ids.length - 1) : (i + d + ids.length) % ids.length];
+  reveal(active); paintActive();
+}
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea");
+  if (e.ctrlKey || e.metaKey) {
+    const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => trad.attiva(), p: libreria.apriLibreria, f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
+      0: () => { fit = true; fitWidth(); }, r: () => {} }[k];
+    if (e.shiftKey && k === "c") { e.preventDefault(); copyForAI(); }
+    else if ((k === "y" || (k === "z" && e.shiftKey)) && !typing) { e.preventDefault(); replay(false); }
+    else if (k === "z" && !typing) { e.preventDefault(); replay(true); }
+    else if (f && (pdf || "opr".includes(k) || ["tab", "pageup", "pagedown"].includes(k))) { e.preventDefault(); f(); }
+    return;
+  }
+  if (k === "f2" && doc && !occupata) { e.preventDefault(); return scriviNome(doc.path); }
+  if (k === "f5" || k === "f3" || k === "f7") return e.preventDefault();
+  if (k === "f1") { e.preventDefault(); return $("keys").showModal(); }
+  if (k === "escape" && !$("find").hidden) return closeFind();
+  if (typing || e.altKey || document.querySelector("dialog[open]")) return;
+  if (k === "t") return e.shiftKey ? aspetto.prossimoStile() : aspetto.prossimoTema();
+  if (k === "a") return aspetto.usaAuto(!S.auto);
+  if (!pdf) return;
+  if (k === "j") step(1);
+  else if (k === "k") step(-1);
+  else if (k === "r" && active) toggleDone(active);
+  else if (k === "delete" && active) removeNote(active);
+  else if (k === "enter" && active && e.target === box) { e.preventDefault(); edit(active); }
+});
+
+// ------------------------------------------------------------ ricerca
+const find = (type, prev = false) => bus.dispatch("find", { source: window, type, query: $("q").value, caseSensitive: false, entireWord: false, highlightAll: true, findPrevious: prev, matchDiacritics: false });
+function openFind() { $("find").hidden = false; $("q").select(); $("q").focus(); if ($("q").value) find(""); }
+function closeFind() { $("find").hidden = true; bus.dispatch("findbarclose", { source: window }); box.focus(); }
+$("q").oninput = () => find("");
+$("q").onkeydown = e => { if (e.key === "Enter") find("again", e.shiftKey); };
+$("qnext").onclick = () => find("again"); $("qprev").onclick = () => find("again", true); $("qclose").onclick = closeFind;
+const count = m => { $("qn").textContent = $("q").value ? `${m?.current || 0}/${m?.total || 0}` : ""; };
+bus.on("updatefindmatchescount", e => count(e.matchesCount));
+bus.on("updatefindcontrolstate", e => count(e.matchesCount));
+
+// ------------------------------------------------------------ AI ed esportazione
+function aiText(list) {
+  const isPdf = /\.pdf$/i.test(doc.path);
+  const head = `Ho revisionato questo documento e ho lasciato ${list.length === 1 ? "una nota" : list.length + " note"}.
+
+Documento: ${doc.path}
+File delle note: ${doc.path}.note.json
+
+Per ogni nota trova il passaggio citato e agisci secondo il tipo:
+- Correggi: correggi il testo.
+- Non chiaro: il passaggio non si capisce, riscrivilo oppure spiegami il problema se non puoi risolverlo da solo.
+- Domanda: rispondi soltanto, senza modificare il testo.
+Modifica solo ciò che serve per la nota e mantieni formattazione, citazioni e campi del documento. ${isPdf
+    ? "Il documento è un PDF: applica le correzioni al file sorgente da cui è stato generato, se lo hai; altrimenti scrivi il testo sostitutivo nella risposta."
+    : ""}
+Le citazioni vengono dalle pagine impaginate: spazi e trattini di fine riga possono differire dal file.
+${list.some(n => n.autore) ? "Alcune note sono commenti di un revisore, letti dal file Word: la mia indicazione, quando c'è, dice come gestirli e vale più del commento.\n" : ""}Se puoi scrivere sui file, dopo ogni nota aggiorna in quel JSON solo "stato" ("risolta") e "risposta" (cosa hai fatto, in una frase). Se hai un dubbio lascia "aperta" e scrivilo in "risposta".`;
+  return head + "\n" + list.map(n => `
+## ${n.id} · ${TIPI[tipoOf(n)]} · pagina ${n.pagina}${n.sezione ? ` · ${n.sezione}` : ""}
+${n.autore && !n.aree.length && !n.testo ? "Punto del testo non indicato." : n.testo ? `Testo: «${oneLine(n.testo)}»\nContesto: …${n.prima} [[…]] ${n.dopo}…` : `Area della pagina (figura o tabella): ${n.aree.map(a => {
+    const v = viewer.getPageView(a.pagina - 1).viewport.clone({ scale: 1 }), q = toView(v, a.rett[0]);
+    const pc = (x, m) => Math.round(100 * x / m);
+    return `da ${pc(Math.min(q[1], q[3]), v.height)}% a ${pc(Math.max(q[1], q[3]), v.height)}% dell'altezza, da ${pc(Math.min(q[0], q[2]), v.width)}% a ${pc(Math.max(q[0], q[2]), v.width)}% della larghezza`;
+  }).join("; ")}`}
+${n.autore ? `Commento di ${n.autore}: ${n.commento}${n.integrazione ? `\nMia indicazione: ${n.integrazione}` : ""}` : `Nota: ${n.commento || "(solo evidenziato, senza commento)"}`}${n.risposta ? `\nRisposta precedente: ${n.risposta}` : ""}`).join("\n") + "\n";
+}
+const sorted = l => l.map(n => ({ n, y: screenRects(n)[0]?.y ?? 0 })).sort((a, b) => a.n.pagina - b.n.pagina || a.y - b.y).map(x => x.n);
+async function copyForAI() {
+  if (!pdf || !(await commit())) return;
+  const list = sorted(notes.filter(n => n.stato !== "risolta"));
+  if (!list.length) return toast("Non ci sono note aperte da copiare.");
+  await navigator.clipboard.writeText(aiText(list));
+  toast(`${list.length === 1 ? "1 nota copiata" : list.length + " note copiate"}: incolla nella chat dell'AI.`);
+}
+// Salva: una versione di documento e note, riapribile in qualsiasi momento.
+async function salva() {
+  if (!pdf || !(await commit())) return;
+  try {
+    const [n, nuova] = await invoke("save_version", { path: doc.path, quando: locale(new Date()), posizione: where() });
+    toast(nuova ? `Salvata la versione ${n}` : `Già salvato: nulla è cambiato dalla versione ${n}`, { button: "Versioni", run: () => $("salvap").showPopover() });
+  } catch (e) { toast(e, { err: true }); }
+}
+$("salvap").addEventListener("beforetoggle", e => {
+  if (e.newState !== "open") return;
+  const r = $("salva").getBoundingClientRect();
+  $("salvap").style.left = r.left + "px"; $("salvap").style.top = r.bottom + 6 + "px";
+  versioni();
+});
+async function versioni() {
+  const path = doc.path, nota = t => $("versioni").replaceChildren(el("nota", t));
+  let l;
+  try { l = await invoke("versions", { path }); } catch (e) { return nota(String(e)); }
+  if (doc?.path !== path) return;
+  if (!l.length) return nota("Ancora nessuna. Premi Salva per tenere una copia di documento e note a cui tornare.");
+  $("versioni").replaceChildren(...l.map((v, i) => {
+    const r = el("versione"), t = el(""), s = document.createElement("small");
+    t.textContent = `Versione ${v.n} · ${quando(new Date(v.quando))}`;
+    s.textContent = [v.motivo, v.totale ? `${v.totale === 1 ? "1 nota" : v.totale + " note"}, ${v.aperte} da risolvere` : "nessuna nota", i && v.impronta !== l[i - 1].impronta ? "documento modificato" : ""].filter(Boolean).join(" · ");
+    t.append(s);
+    const b = (nome, titolo, f) => { const b = document.createElement("button"); b.textContent = nome; b.title = titolo; b.onclick = () => { $("salvap").hidePopover(); f(v); }; return b; };
+    r.append(t, b("Apri copia", "La apre in un'altra scheda, come file a parte", apriVersione), b("Torna qui", "Riporta documento e note a questa versione", tornaA));
+    return r;
+  }).reverse());
+}
+async function apriVersione(v) {
+  try {
+    const [path, { posizione }] = await invoke("copy_version", { path: doc.path, n: v.n });
+    if (posizione) S.pos[path] = posizione;
+    await openDoc(path);
+  } catch (e) { toast(e, { err: true }); }
+}
+async function tornaA(v) {
+  $("torna").querySelector("h2").textContent = `Tornare alla versione ${v.n} (${quando(new Date(v.quando))})?`;
+  $("torna").returnValue = ""; $("torna").showModal();
+  if (!(await new Promise(r => { $("torna").onclose = () => r($("torna").returnValue === "ok"); })) || !(await commit())) return;
+  while (polling) await new Promise(r => setTimeout(r, 20));
+  polling = true;
+  const { path } = doc;
+  try {
+    const r = await invoke("restore_version", { path, n: v.n, quando: locale(new Date()), posizione: where() });
+    delete S.storia[path]; // la storia di Annulla riguardava le note di prima
+    forzata = r.posizione; active = null;
+    await openDoc(path, true);
+    toast(`Sei tornato alla versione ${v.n}`);
+  } catch (e) { toast(e, { err: true }); }
+  finally { polling = false; }
+}
+let salvando = false;
+/** Word mostra l'ora scritta nel file così com'è: serve quella locale. */
+const locale = d => isNaN(d) ? "" : new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+/** Chiede il nome la prima volta; poi si cambia dal menu di Salva. */
+function chiediNome() {
+  $("chinome").value = S.autore ?? ""; $("chi").returnValue = ""; $("chi").showModal(); $("chinome").select();
+  return new Promise(r => { $("chi").onclose = () => {
+    const ok = $("chi").returnValue === "ok";
+    if (ok) { S.autore = $("chinome").value.trim(); ricorda(); }
+    r(ok);
+  }; });
+}
+async function saveAs() {
+  if (!pdf || salvando || !(await commit())) return;
+  if (S.autore === null && !(await chiediNome())) return;
+  salvando = true;
+  const { path, impronta } = doc, list = sorted(notes.filter(n => n.stato !== "risolta")), persi = [...orphans].filter(id => list.some(n => n.id === id));
+  try {
+    const out = await invoke("ask_save", { path });
+    if (!out) return;
+    // In un PDF conta la posizione: le note il cui testo non si trova più finirebbero nel punto sbagliato.
+    const inPdf = /\.pdf$/i.test(out), perse = inPdf ? persi : [], note = list.filter(n => !perse.includes(n.id));
+    // Nel Word restano i commenti del revisore: quelli che hai risolto risultano risolti anche lì.
+    if (!inPdf) note.push(...notes.filter(n => n.word && n.stato === "risolta"));
+    const missing = [...perse, ...await invoke("save_as", { path, impronta, out, autore: S.autore, ora: locale(new Date()),
+      note: note.map(n => n.autore || !n.creata ? n : { ...n, creata: locale(new Date(n.creata)) }) })], n = list.length - missing.length;
+    toast(`Salvato ${out.split(/[\\/]/).pop()} con ${n === 1 ? "1 commento" : n + " commenti"}.` + (missing.length
+      ? `\n${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}. Restano nel file delle note.` : ""),
+      { err: !!missing.length, button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
+  } catch (e) { toast(e, { err: true }); }
+  finally { salvando = false; }
+}
+
+// ------------------------------------------------------------ modifiche fatte da altri (AI, Word)
+let polling = false;
+setInterval(async () => {
+  if (!doc || polling || !$("busy").hidden) return;
+  polling = true;
+  const d = doc;
+  try {
+    const [dm, nm] = await invoke("stat", { path: d.path });
+    if (doc !== d || committing) return;
+    if (nm !== d.note_mtime) {
+      const r = await invoke("load_notes", { path: d.path }).catch(() => null); // scrittura a metà: riprova
+      if (r && doc === d) {
+        const was = new Map(notes.map(n => [n.id, n.stato]));
+        const done = r.note.filter(n => n.stato === "risolta" && was.get(n.id) === "aperta").length;
+        notes = r.note; d.note_mtime = r.note_mtime; render();
+        if (done) toast(done === 1 ? "1 nota risolta" : `${done} note risolte`);
+      }
+    }
+    if (dm && dm !== d.doc_mtime && !draft) {
+      if (d.seen === dm) await openDoc(d.path, true); // fermo da un giro: la scrittura è finita
+      d.seen = dm;
+    }
+  } finally { polling = false; }
+}, 1500);
+
+// ------------------------------------------------------------ varie
+let toastTimer;
+function toast(msg, { err = false, button, run } = {}) {
+  $("toasttxt").textContent = typeof msg === "string" ? msg : msg?.message ?? String(msg);
+  $("toast").classList.toggle("err", err);
+  $("toastbtn").hidden = !button; $("toastbtn").textContent = button ?? "";
+  $("toastbtn").onclick = () => { $("toast").hidden = true; run?.(); };
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, err ? 12000 : 4500);
+}
+$("open").onclick = $("open2").onclick = pick;
+$("zin").onclick = () => zoom(1.15); $("zout").onclick = () => zoom(1 / 1.15);
+$("zfit").onclick = () => { fit = true; fitWidth(); };
+$("filter").onclick = () => { showDone = !showDone; render(); };
+$("ai").onclick = copyForAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("chinomeb").onclick = () => { $("salvap").hidePopover(); chiediNome(); };
+$("salva").onclick = salva; $("casa").onclick = andiamoHome; $("chiset").onclick = chiediNome; $("help").onclick = () => $("keys").showModal();
+$("page").onfocus = e => e.target.select();
+$("page").onkeydown = e => {
+  if (e.key !== "Enter") return;
+  const p = +e.target.value;
+  if (p >= 1 && p <= viewer.pagesCount) viewer.currentPageNumber = p;
+  box.focus();
+};
+addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
+window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {
+  document.body.classList.toggle("drop", p.type === "enter" || p.type === "over");
+  if (p.type === "drop") openMany(p.paths);
+});
+win.onCloseRequested(async e => {
+  const ok = await leave();
+  await adesso().catch(() => {});
+  if (!ok) { e.preventDefault(); $("nosave").showModal(); }
+});
+$("retry").onclick = async () => { if (await leave()) { await adesso().catch(() => {}); win.destroy(); } };
+$("quit").onclick = () => win.destroy();
+$("undo").onclick = () => replay(true); $("redo").onclick = () => replay(false);
+$("pc").onclick = libreria.apriLibreria;
+
+libreria.avvia(openDoc, drawHome);
+drawHome(); drawTabs();
+libreria.aggiorna().then(drawHome).catch(() => {});
+const daAprire = await invoke("startup_file");
+if (daAprire) openMany([daAprire]);
+else if (S.aperto) {
+  const w = S.pos[S.aperto];
+  await openDoc(S.aperto);
+  if (doc && w?.p > 1) toast(`Ripreso da pagina ${w.p}`, { button: "Vai all'inizio", run: () => { box.scrollTop = 0; } });
+  else if (!doc) { S.aperto = null; ricorda(); }
+}
+// Documenti aperti da Esplora file mentre Postilla è già aperta.
+setInterval(async () => { const r = await invoke("requests").catch(() => []); if (r.length) openMany(r); }, 600);

@@ -1,0 +1,3 @@
+bergamot-translator.js e bergamot-translator.wasm: Bergamot Translator v0.6.0, Mozilla
+https://github.com/mozilla/translations - Mozilla Public License 2.0 (http://mozilla.org/MPL/2.0/)
+File non modificati. I modelli di traduzione si scaricano a parte dai server di Mozilla.

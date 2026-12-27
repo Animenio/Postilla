@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Postilla</title>
+<link rel="stylesheet" href="pdfjs/web/pdf_viewer.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="empty">
+<nav id="tabs" role="tablist" aria-label="Documenti aperti"></nav>
+<header id="bar">
+  <button id="casa" class="doc-only" title="Torna alla pagina iniziale: documenti aperti e recenti (Ctrl+H)">Home</button>
+  <button id="open" title="Apri uno o più documenti (Ctrl+O)">Apri</button>
+  <span class="doc-only salva"><button id="salva" title="Salva una versione di documento e note (Ctrl+S)">Salva</button><button id="salvam" popovertarget="salvap" title="Versioni salvate e Salva con nome" aria-label="Versioni salvate e Salva con nome"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg></button></span>
+  <button id="undo" class="doc-only ico" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+  <button id="redo" class="doc-only ico" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+  <span class="grow"></span>
+  <span class="group doc-only">
+    <input id="page" inputmode="numeric" aria-label="Pagina"><span id="pages"></span>
+    <button id="zout" title="Riduci (Ctrl+−)" aria-label="Riduci">−</button>
+    <button id="zfit" title="Adatta alla larghezza (Ctrl+0)">Adatta</button>
+    <button id="zin" title="Ingrandisci (Ctrl++)" aria-label="Ingrandisci">+</button>
+  </span>
+  <span class="grow"></span>
+  <button id="trad" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
+  <button id="aspetto" popovertarget="aspettop" title="Stile di Postilla, tema e luminosità delle pagine">Aspetto</button>
+  <button id="auto" aria-pressed="false" title="Tema e luminosità in base alla luce della stanza (A)">Auto</button>
+  <button id="filter" class="doc-only" aria-pressed="false" title="Mostra o nascondi le note risolte"></button>
+  <button id="ai" class="primary doc-only" title="Copia le note aperte, pronte da incollare all'AI (Ctrl+Shift+C)">Copia per l'AI</button>
+  <button id="help" title="Scorciatoie (F1)" aria-label="Scorciatoie">?</button>
+</header>
+<div id="find" hidden>
+  <input id="q" placeholder="Cerca nel documento" aria-label="Cerca"><span id="qn"></span>
+  <button id="qprev" aria-label="Precedente">↑</button><button id="qnext" aria-label="Successivo">↓</button>
+  <button id="qclose" aria-label="Chiudi">✕</button>
+</div>
+<main id="main">
+  <div id="container" tabindex="-1">
+    <div id="viewer" class="pdfViewer"></div>
+    <div id="overlay"><div id="marks"></div><div id="cards"></div></div>
+    <div id="pop" role="dialog" aria-label="Nota" hidden>
+      <div id="revisore" hidden></div>
+      <div id="types" role="group" aria-label="Tipo di nota">
+        <button data-t="correggi" title="Alt+1">Correggi</button>
+        <button data-t="dubbio" title="Alt+2">Non chiaro</button>
+        <button data-t="domanda" title="Alt+3">Domanda</button>
+        <span class="grow"></span>
+        <button id="pdel" title="Elimina la nota (Ctrl+Canc)">Elimina</button>
+      </div>
+      <textarea id="txt" rows="3" placeholder="Cosa non va qui?"></textarea>
+      <div id="preply"></div>
+      <div class="hint">Invio salva · Maiusc+Invio va a capo · Esc annulla</div>
+    </div>
+  </div>
+  <section id="welcome">
+    <h1>Postilla</h1>
+    <p>Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
+    <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+P</kbd></button></div>
+    <h2 id="apertit" hidden>Documenti aperti</h2><ul id="aperti" class="docs"></ul>
+    <h2 id="recentt" hidden>Riprendi</h2><ul id="recent" class="docs"></ul>
+    <h2 id="dalpct" hidden>Dal tuo PC</h2><ul id="dalpc" class="docs"></ul>
+  </section>
+  <aside id="trads" aria-label="Traduzione" aria-live="polite"></aside>
+  <div id="velo"></div>
+  <div id="busy" hidden><div class="spin"></div><span id="busytxt"></span></div>
+</main>
+<div id="salvap" popover>
+  <button id="export">Salva con nome, con i commenti nel file… <kbd>Ctrl+Maiusc+S</kbd></button>
+  <button id="chinomeb">Il tuo nome nei commenti…</button>
+  <h2>Versioni salvate</h2>
+  <div id="versioni"></div>
+</div>
+<div id="aspettop" popover>
+  <h2>Stile di Postilla</h2>
+  <div id="stili" role="group" aria-label="Stile di Postilla">
+    <button data-s="bianco"><i></i>Bianco</button><button data-s="grigio"><i></i>Grigio</button><button data-s="antracite"><i></i>Nero chiaro</button><button data-s="nero"><i></i>Nero</button>
+    <button data-s="windows">Come Windows</button>
+  </div>
+  <h2>Pagine del documento</h2>
+  <div id="temi" role="group" aria-label="Tema delle pagine">
+    <button data-t="chiaro">Chiaro</button><button data-t="grigio">Grigio</button><button data-t="scuro">Scuro</button>
+  </div>
+  <label for="lum">Luminosità <span id="lumv"></span></label>
+  <input id="lum" type="range" min="30" max="100">
+  <div class="hint" id="autoinfo"></div>
+</div>
+<dialog id="lib">
+  <div id="ricerca">
+    <input id="libq" placeholder="Nome o cartella del documento" aria-label="Cerca un documento" autocomplete="off" spellcheck="false">
+    <div id="liblist" class="docs"></div>
+    <div class="piede"><span id="libn"></span><button id="libdirs">Cartelle…</button></div>
+  </div>
+  <div id="consenso" hidden>
+    <h2>Trovare i documenti sul PC</h2>
+    <p>Con il tuo consenso Postilla cerca i PDF e i Word in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.</p>
+    <div id="dirs"></div>
+    <button id="diradd">Aggiungi una cartella…</button>
+    <div class="piede"><button id="libno"></button><button id="libok" class="primary"></button></div>
+  </div>
+</dialog>
+<dialog id="tradset">
+  <h2>Traduzione</h2>
+  <p>Seleziona una parola o un passaggio: in alto a destra compare tradotta, secondo il senso che ha in quella frase. Traduce il motore di Firefox, sul tuo PC; da Mozilla si scaricano solo l'elenco delle lingue e i modelli.</p>
+  <label>Traduci in <select id="tra"></select></label>
+  <label>Lingua del documento <select id="trda"></select></label>
+  <div id="trerr" class="warn"></div>
+  <form method="dialog"><button class="primary">Fatto</button></form>
+</dialog>
+<dialog id="torna">
+  <h2></h2>
+  <p>Documento e note tornano com'erano in quel momento. Lo stato di adesso viene prima salvato come nuova versione, quindi puoi sempre riaverlo.</p>
+  <form method="dialog" class="piede"><button>Annulla</button><button value="ok" class="primary">Torna a questa versione</button></form>
+</dialog>
+<dialog id="chi">
+  <h2>Il tuo nome nei commenti</h2>
+  <p>Nei file che salvi, i commenti e le risposte porteranno questo nome. Se lo lasci vuoto useranno «Revisione».</p>
+  <form method="dialog"><input id="chinome" aria-label="Il tuo nome" placeholder="Revisione" autocomplete="off" spellcheck="false" maxlength="80">
+  <div class="piede"><span></span><button value="ok" class="primary">Conferma</button></div></form>
+</dialog>
+<dialog id="nosave">
+  <h2>La nota non è stata salvata</h2>
+  <p>Non riesco a scrivere il file delle note. Se chiudi, il testo resta come bozza e lo ritrovi riaprendo questo documento.</p>
+  <form method="dialog" class="piede"><button>Torna al documento</button><button id="quit">Chiudi lo stesso</button><button id="retry" class="primary">Riprova</button></form>
+</dialog>
+<dialog id="keys">
+  <h2>Scorciatoie</h2>
+  <dl>
+    <dt>Seleziona testo</dt><dd>apre la nota: scrivi e premi Invio</dd>
+    <dt>Ctrl + trascina</dt><dd>nota su un'area (figure, tabelle, scansioni)</dd>
+    <dt>Alt + 1 / 2 / 3</dt><dd>Correggi / Non chiaro / Domanda</dd>
+    <dt>J / K</dt><dd>nota successiva / precedente</dd>
+    <dt>R</dt><dd>segna risolta o riapri</dd>
+    <dt>Canc</dt><dd>elimina la nota attiva</dd>
+    <dt>Ctrl + Z / Ctrl + Y</dt><dd>annulla / ripeti, anche dopo aver riaperto l'app</dd>
+    <dt>Ctrl + P</dt><dd>cerca tra i documenti del PC</dd>
+    <dt>Ctrl + W</dt><dd>chiudi la scheda</dd>
+    <dt>Ctrl + Tab</dt><dd>passa al documento successivo</dd>
+    <dt>F2 o doppio clic</dt><dd>sul titolo della scheda: rinomina il file</dd>
+    <dt>Trascina la scheda</dt><dd>la sposta (Ctrl + Maiusc + Pag su / giù)</dd>
+    <dt>Ctrl + T</dt><dd>traduzione della selezione</dd>
+    <dt>T / A</dt><dd>tema delle pagine / luce automatica</dd>
+    <dt>Maiusc + T</dt><dd>stile di Postilla: bianco, grigio, nero chiaro, nero</dd>
+    <dt>Ctrl + F</dt><dd>cerca</dd>
+    <dt>Ctrl + rotella</dt><dd>zoom</dd>
+    <dt>Ctrl + Maiusc + C</dt><dd>copia le note per l'AI</dd>
+    <dt>Ctrl + S</dt><dd>salva una versione di documento e note</dd>
+    <dt>Ctrl + Maiusc + S</dt><dd>salva con nome, con i commenti nel file</dd>
+    <dt>Ctrl + H</dt><dd>torna alla pagina iniziale</dd>
+  </dl>
+  <form method="dialog"><button id="trset" type="button">Lingue della traduzione…</button> <button id="chiset" type="button">Nome nei commenti…</button> <button class="primary" autofocus>Chiudi</button></form>
+</dialog>
+<div id="toast" role="status" hidden><span id="toasttxt"></span><button id="toastbtn" hidden></button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

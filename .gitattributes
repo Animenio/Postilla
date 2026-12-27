@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+ui/pdfjs/** -text linguist-vendored
+ui/mt/** -text linguist-vendored
