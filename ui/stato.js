@@ -13,7 +13,7 @@ export function adesso() {
   clearTimeout(timer);
   // Si tengono posizione e storia dei 60 documenti più recenti.
   const vecchi = Object.entries(S.pos).sort((a, b) => b[1].t - a[1].t).slice(60);
-  for (const [p] of vecchi) { delete S.pos[p]; delete S.storia[p]; }
+  for (const [p] of vecchi) { delete S.pos[p]; delete S.storia[p]; delete S.storiaRicerca?.[p]; }
   const stato = JSON.parse(JSON.stringify(S));
   return coda = coda.catch(() => {}).then(() => invoke("save_state", { stato }));
 }

@@ -6,12 +6,13 @@
 
   // ---------------------------------------------------------------- archivio
   // doc: nome -> { nome, impronta, mtime }        byte: impronta -> ArrayBuffer (una copia sola)
-  // note: nome -> { file, mtime }                 versioni: nome -> [{ n, quando, impronta, …, file }]
-  const NEGOZI = ["doc", "byte", "note", "versioni", "app"];
+  // note: nome -> { file, mtime }                 versioni: nome -> [{ n, quando, impronta, …, file, ricerca? }]
+  // ricerca: nome -> evidenze della Modalità Ricerca (come ricerca.rs)
+  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca"];
   let base;
   const apriBase = () => base ??= new Promise((ok, ko) => {
-    const r = indexedDB.open("postilla", 1);
-    r.onupgradeneeded = () => { for (const n of NEGOZI) r.result.createObjectStore(n); };
+    const r = indexedDB.open("postilla", 2);
+    r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); base = null; }; ok(r.result); };
     r.onerror = () => { base = null; ko(Error("Questo browser non permette di conservare i documenti (navigazione privata?).")); };
   });
@@ -75,10 +76,10 @@
   // ---------------------------------------------------------------- versioni (come project.rs)
   const testoNote = f => JSON.stringify([f.note, f.ultimo]);
   async function salvaIn(t, path, quando, posizione, motivo) {
-    const d = await t.leggi("doc", path), file = (await t.leggi("note", path))?.file ?? vuoto(), v = await t.leggi("versioni", path) ?? [], u = v.at(-1);
-    if (u && u.impronta === d.impronta && testoNote(u.file) === testoNote(file)) return [u.n, false];
+    const d = await t.leggi("doc", path), file = (await t.leggi("note", path))?.file ?? vuoto(), v = await t.leggi("versioni", path) ?? [], u = v.at(-1), ricerca = await t.leggi("ricerca", path);
+    if (u && u.impronta === d.impronta && testoNote(u.file) === testoNote(file) && testoRicerca(u.ricerca) === testoRicerca(ricerca)) return [u.n, false];
     const n = (u?.n ?? 0) + 1;
-    v.push({ n, quando, impronta: d.impronta, aperte: file.note.filter(n => n.stato !== "risolta").length, totale: file.note.length, posizione, motivo, file });
+    v.push({ n, quando, impronta: d.impronta, aperte: file.note.filter(n => n.stato !== "risolta").length, totale: file.note.length, posizione, motivo, file, ...ricerca && { ricerca } });
     await t.scrivi("versioni", path, v);
     return [n, true];
   }
@@ -88,9 +89,12 @@
     if (d?.impronta !== v.impronta) await t.scrivi("doc", path, { nome: path, impronta: v.impronta, mtime });
     if (prima || v.file.note.length)
       await t.scrivi("note", path, { file: { ...v.file, documento: path, ultimo: Math.max(v.file.ultimo, prima?.ultimo ?? 0) }, mtime });
+    if (v.ricerca) await t.scrivi("ricerca", path, v.ricerca); // una versione senza evidenze non cancella quelle raccolte dopo
   }
   const trova = (l, n) => { const v = l?.find(v => v.n === n); if (!v) throw Error("Questa versione non esiste più"); return v; };
-  const scheda = ({ file, ...v }) => v;
+  const scheda = ({ file, ricerca, ...v }) => v;
+  /** Le evidenze a confronto: Windows scrive i campi in un altro ordine, e non è una differenza. */
+  const testoRicerca = r => JSON.stringify(r, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
   /** Toglie i contenuti che nessun documento e nessuna versione usa più. */
   async function pulisci(t) {
     const usati = new Set([...(await t.tutti("doc")).map(d => d.impronta), ...(await t.tutti("versioni")).flat().map(v => v.impronta)]);
@@ -132,7 +136,7 @@
       voci.set(new TextDecoder().decode(new Uint8Array(buf, q + 46, l)), { metodo, c, peso, at });
       q += 46 + l + v.getUint16(q + 30, true) + v.getUint16(q + 32, true);
     }
-    return async nome => {
+    return Object.assign(async nome => {
       const e = voci.get(nome);
       if (!e) throw Error(`manca ${nome}`);
       const da = e.at + 30 + v.getUint16(e.at + 26, true) + v.getUint16(e.at + 28, true);
@@ -142,7 +146,7 @@
       else dati = dati.slice();
       if (crc(dati) !== e.c) throw Error("il file è danneggiato");
       return dati;
-    };
+    }, { ha: nome => voci.has(nome) });
   }
   const json = b => JSON.parse(new TextDecoder().decode(b));
 
@@ -212,14 +216,15 @@
           if (impronta(b) !== v.impronta) throw Error("il documento salvato è danneggiato");
           dati.set(v.impronta, b.buffer);
         }
-        versioni.push({ ...v, file: { ...vuoto(), ...json(await voce(`note/${v.n}.json`)) } });
+        const ricerca = voce.ha(`ricerca/${v.n}.json`) ? json(await voce(`ricerca/${v.n}.json`)) : null;
+        versioni.push({ ...v, ...ricerca && { ricerca }, file: { ...vuoto(), ...json(await voce(`note/${v.n}.json`)) } });
       }
       if (!versioni.length) throw Error("è vuoto");
     } catch (e) { throw Error(`Non riesco ad aprire ${nome}: ${e.message}`); }
     navigator.storage?.persist?.().catch(() => {});
     const u = versioni.at(-1);
-    const qui = await legge(async t => ({ d: await t.leggi("doc", doc), n: (await t.leggi("note", doc))?.file ?? vuoto() }));
-    const uguale = qui.d?.impronta === u.impronta && testoNote(qui.n) === testoNote(u.file);
+    const qui = await legge(async t => ({ d: await t.leggi("doc", doc), n: (await t.leggi("note", doc))?.file ?? vuoto(), r: await t.leggi("ricerca", doc) }));
+    const uguale = qui.d?.impronta === u.impronta && testoNote(qui.n) === testoNote(u.file) && (!u.ricerca || testoRicerca(qui.r) === testoRicerca(u.ricerca));
     if (uguale) return [doc, null];
     const scelta = !qui.d ? "nuovo" : await chiedi(`«${doc}» c'è già`, "Puoi passare allo stato salvato nel progetto (quello di adesso resta tra le versioni) oppure tenere due documenti separati.", [["usa", "Passa a quello del progetto"], ["nuovo", "Tienili separati"]]);
     if (!scelta) return [null, null];
@@ -366,14 +371,37 @@
       if (!d) throw Error("Questo documento non è più sul dispositivo.");
       if (p !== path) {
         if ((await t.chiavi("doc")).some(k => k !== path && k.toLowerCase() === p.toLowerCase())) throw Error(`Esiste già ${p}: scegli un altro nome.`);
-        const v = await t.leggi("versioni", path);
-        for (const s of ["doc", "note", "versioni"]) await t.togli(s, path);
+        const v = await t.leggi("versioni", path), r = await t.leggi("ricerca", path);
+        for (const s of ["doc", "note", "versioni", "ricerca"]) await t.togli(s, path);
+        if (r) await t.scrivi("ricerca", p, r);
         await t.scrivi("doc", p, { ...d, nome: p });
         if (n) await t.scrivi("note", p, { ...n, file: { ...n.file, documento: p } });
         if (v) await t.scrivi("versioni", p, v);
       }
       return [p, p, n?.mtime ?? 0];
     }),
+    async load_research({ path, impronta }) {
+      const { d, r } = await legge(async t => ({ d: await t.leggi("doc", path), r: await t.leggi("ricerca", path) }));
+      if (d?.impronta !== impronta) throw Error("Il documento è cambiato nel frattempo: aprilo di nuovo e riprova.");
+      const h = await crypto.subtle.digest("SHA-256", await comandi.read_pdf({ impronta }));
+      return { dati: r ?? {}, sha256: [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join(""), pagine: null };
+    },
+    read_research: ({ path }) => legge(async t => await t.leggi("ricerca", path) ?? {}),
+    /** `cambi`: raccolta -> id -> campi; un valore nullo toglie. Come ricerca::update. */
+    save_research: ({ path, cambi }) => scrive(async t => {
+      if (!(await t.leggi("doc", path))) throw Error("Questo documento non è più sul dispositivo.");
+      const f = await t.leggi("ricerca", path) ?? {}, unisci = (a, da) => { for (const [k, v] of Object.entries(da)) if (v === null) delete a[k]; else a[k] = v; };
+      for (const [nome, voci] of Object.entries(cambi)) {
+        const tutte = f[nome] ??= {};
+        if (nome === "documento") unisci(tutte, voci);
+        else for (const [id, m] of Object.entries(voci)) if (m === null) delete tutte[id]; else if (tutte[id]) unisci(tutte[id], m); else tutte[id] = m;
+      }
+      f.formato = 1;
+      await t.scrivi("ricerca", path, f);
+      return f;
+    }),
+    ask_save_text: ({ nome }) => nome,
+    write_text: ({ out, testo }) => { pronti.clear(); pronti.set(out, new File([testo], out, { type: /csv$/.test(out) ? "text/csv" : "text/plain" })); },
     ask_save: ({ path }) => `${spezza(path)[0]}.commentato.pdf`,
     async save_as({ impronta, out, note, autore }) {
       const chi = autore?.trim() || "Revisione";
@@ -384,14 +412,14 @@
     reveal: ({ path }) => consegna(path),
 
     // Solo nel browser
-    elimina_doc: ({ path }) => scrive(async t => { for (const s of ["doc", "note", "versioni"]) await t.togli(s, path); await pulisci(t); }),
+    elimina_doc: ({ path }) => scrive(async t => { for (const s of ["doc", "note", "versioni", "ricerca"]) await t.togli(s, path); await pulisci(t); }),
     /** Documento, note e versioni in un file: per passare a un altro dispositivo e come copia di sicurezza. */
     async esporta_progetto({ path, quando, posizione }) {
       await scrive(t => salvaIn(t, path, quando, posizione, ""));
       const voci = await legge(async t => {
         const v = await t.leggi("versioni", path), testo = x => new TextEncoder().encode(JSON.stringify(x, null, 2)), out = [];
         for (const k of new Set(v.map(v => v.impronta))) out.push([`documenti/${k}`, new Uint8Array(await t.leggi("byte", k))]);
-        for (const x of v) out.push([`note/${x.n}.json`, testo({ ...x.file, istruzioni: "" })]);
+        for (const x of v) { out.push([`note/${x.n}.json`, testo({ ...x.file, istruzioni: "" })]); if (x.ricerca) out.push([`ricerca/${x.n}.json`, testo(x.ricerca)]); }
         return [...out, ["indice.json", testo({ formato: FORMATO, documento: path, versioni: v.map(scheda) })]];
       });
       const nome = path + ".postilla";

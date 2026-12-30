@@ -8,6 +8,7 @@ mod edit;
 mod export;
 mod library;
 mod project;
+mod ricerca;
 mod store;
 mod text;
 mod translate;
@@ -56,6 +57,10 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Res<T> + Send + 'static
 #[derive(Serialize)]
 struct Doc { path: PathBuf, nome: String, impronta: String, doc_mtime: u64, note_mtime: u64, note: Vec<Note>, importati: usize, avviso: Option<String> }
 
+/// Evidenze di un documento, con le impronte SHA-256 del file e, per un Word, delle pagine che se ne vedono.
+#[derive(Serialize)]
+struct Ricerca { dati: Value, sha256: String, pagine: Option<String> }
+
 #[derive(Serialize)]
 struct Notes { note: Vec<Note>, note_mtime: u64 }
 
@@ -81,7 +86,7 @@ async fn pick_files() -> Vec<PathBuf> {
 
 #[tauri::command]
 async fn open_doc(app: AppHandle, path: PathBuf) -> Res<Doc> {
-    let cache = cache(&app)?;
+    let (cache, fermi) = (cache(&app)?, data(&app, PAGINE)?);
     blocking(move || {
         let kind = ext(&path);
         if !supported(&path) {
@@ -92,6 +97,7 @@ async fn open_doc(app: AppHandle, path: PathBuf) -> Res<Doc> {
         let bytes = fs::read(&path).map_err(|e| format!("Non riesco ad aprire {}: {e}", path.display()))?;
         let impronta = word::fingerprint(&bytes);
         if kind != "pdf" {
+            let _ = ricerca::scongela(&cache, &fermi, &impronta); // se non riesce, lo riconverte Word
             word::to_pdf(&path, &bytes, &impronta, &cache)?;
         }
         // I commenti già nel file Word diventano note; un problema qui non impedisce di leggere.
@@ -123,6 +129,54 @@ async fn read_pdf(app: AppHandle, path: PathBuf, impronta: String) -> Res<Respon
     blocking(move || {
         let p = if ext(&path) == "pdf" { path } else { word::cached_pdf(&cache, &impronta) };
         fs::read(&p).map(Response::new).map_err(|e| e.to_string())
+    }).await
+}
+
+/// Dove restano le pagine dei Word su cui si sono raccolte evidenze.
+const PAGINE: &str = "ricerca-pagine";
+
+#[tauri::command]
+async fn load_research(app: AppHandle, path: PathBuf, impronta: String) -> Res<Ricerca> {
+    let cache = cache(&app)?;
+    blocking(move || {
+        let bytes = fs::read(&path).map_err(|e| format!("Non riesco ad aprire {}: {e}", path.display()))?;
+        if word::fingerprint(&bytes) != impronta { return Err("Il documento è cambiato nel frattempo: aprilo di nuovo e riprova.".into()) }
+        let pagine = if ext(&path) == "pdf" { None } else {
+            Some(ricerca::sha256(&fs::read(word::cached_pdf(&cache, &impronta)).map_err(|e| e.to_string())?))
+        };
+        Ok(Ricerca { dati: ricerca::load(&path)?, sha256: ricerca::sha256(&bytes), pagine })
+    }).await
+}
+
+/// `cambi`: raccolta -> id -> campi. Restituisce tutti i dati aggiornati.
+#[tauri::command]
+async fn save_research(app: AppHandle, path: PathBuf, impronta: String, cambi: Map<String, Value>) -> Res<Value> {
+    let (cache, fermi) = (cache(&app)?, data(&app, PAGINE)?);
+    blocking(move || {
+        if ext(&path) != "pdf" { ricerca::congela(&cache, &fermi, &impronta)? }
+        ricerca::update(&path, cambi)
+    }).await
+}
+
+/// Le evidenze di un documento non aperto, per un'esportazione che ne riunisce più di uno.
+#[tauri::command]
+async fn read_research(path: PathBuf) -> Res<Value> {
+    blocking(move || ricerca::load(&path)).await
+}
+
+/// Chiede dove scrivere un'esportazione di testo; `None` se si annulla.
+#[tauri::command]
+async fn ask_save_text(window: tauri::WebviewWindow, path: PathBuf, nome: String, titolo: String) -> Option<PathBuf> {
+    let e = ext(Path::new(&nome));
+    rfd::AsyncFileDialog::new().set_parent(&window).set_title(titolo).set_directory(path.parent()?).set_file_name(&nome)
+        .add_filter(e.to_uppercase(), &[&*e]).save_file().await.map(|f| f.path().to_path_buf())
+}
+
+#[tauri::command]
+async fn write_text(out: PathBuf, testo: String) -> Res<()> {
+    blocking(move || {
+        if !matches!(&*ext(&out), "csv" | "txt") { return Err("Si esporta solo come .csv o .txt.".into()) }
+        appstate::write_atomic(&out, testo.as_bytes()).map_err(|e| format!("Esportazione NON riuscita: se il file è aperto in un altro programma, per esempio Excel, chiudilo e riprova. ({e})"))
     }).await
 }
 
@@ -471,6 +525,7 @@ fn main() {
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
+            load_research, save_research, read_research, ask_save_text, write_text,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie
         ])
         .run(tauri::generate_context!())

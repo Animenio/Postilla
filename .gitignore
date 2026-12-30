@@ -3,6 +3,7 @@ gen/schemas/
 
 # documenti e note di chi usa il programma
 *.note.json
+*.ricerca.json
 *.postilla
 *.docx
 *.doc

@@ -12,7 +12,7 @@
 <header id="bar">
   <button id="casa" class="doc-only" title="Torna alla pagina iniziale: documenti aperti e recenti (Ctrl+H)">Home</button>
   <button id="open" title="Apri uno o più documenti (Ctrl+O)">Apri</button>
-  <span class="doc-only salva"><button id="salva" title="Salva una versione di documento e note (Ctrl+S)">Salva</button><button id="salvam" popovertarget="salvap" title="Salva con nome, stampa e versioni salvate" aria-label="Salva con nome, stampa e versioni salvate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg></button></span>
+  <span class="doc-only salva"><button id="salva" title="Salva una versione di documento, note ed evidenze (Ctrl+S)">Salva</button><button id="salvam" popovertarget="salvap" title="Salva con nome, stampa e versioni salvate" aria-label="Salva con nome, stampa e versioni salvate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg></button></span>
   <button id="undo" class="doc-only ico" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
   <button id="redo" class="doc-only ico" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
   <span class="grow"></span>
@@ -24,7 +24,10 @@
   </span>
   <span class="grow"></span>
   <button id="areab" class="doc-only solo-tocco" aria-pressed="false" title="Annota una figura o una tabella: poi trascina il dito sull'area">Area</button>
-  <button id="modb" class="doc-only" aria-pressed="false" title="Modifica il testo del documento (E)">Modifica</button>
+  <span id="modi" class="doc-only" role="group" aria-label="Modalità">
+    <button data-m="lettura" aria-pressed="false" title="Leggi e seleziona senza annotare">Lettura</button><button data-m="revisione" aria-pressed="true" title="Ogni selezione diventa una nota">Revisione</button><button id="modb" data-m="modifica" aria-pressed="false" title="Modifica il testo del documento (E)">Modifica</button><button data-m="ricerca" aria-pressed="false" title="Ogni selezione diventa un'evidenza con categoria, pagina e righe (C)">Ricerca</button>
+  </span>
+  <select id="modo" class="doc-only" aria-label="Modalità"><option value="lettura">Lettura</option><option value="revisione">Revisione</option><option value="modifica">Modifica</option><option value="ricerca">Ricerca</option></select>
   <button id="trad" class="solo-pc" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
   <button id="filter" class="doc-only" aria-pressed="false" title="Mostra o nascondi le note risolte"></button>
   <button id="ai" class="primary doc-only">Applica</button>
@@ -54,6 +57,22 @@
       <div class="hint">Invio salva · Maiusc+Invio va a capo · Esc annulla</div>
       <div class="tasti"><button id="pno">Annulla</button><button id="psi" class="primary">Salva nota</button></div>
     </div>
+    <div id="codifica" role="dialog" aria-label="Evidenza" hidden>
+      <div id="codcat" role="group" aria-label="Categoria"></div>
+      <div id="codcorpo" hidden>
+        <textarea id="codpar" rows="2" placeholder="Parafrasi (facoltativa)" aria-label="Parafrasi" enterkeyhint="done"></textarea>
+        <details id="codaltro"><summary>Altri campi</summary>
+          <label>Interpretazione <textarea id="codint" rows="2"></textarea></label>
+          <label>Note <textarea id="codnote" rows="1"></textarea></label>
+          <label>Attribuzione <input id="codatt" placeholder="Autori, oppure la fonte citata" autocomplete="off"></label>
+          <label>Sezione <input id="codsez" autocomplete="off"></label>
+          <label>Sottosezione <input id="codsot" autocomplete="off"></label>
+        </details>
+        <div class="piede"><span id="codove"></span><button id="codel" title="Elimina l'evidenza (Ctrl+Canc)">Elimina</button></div>
+        <div class="hint">Invio salva · Maiusc+Invio va a capo · Esc annulla</div>
+        <div class="tasti"><button id="codno">Annulla</button><button id="codsi" class="primary">Salva evidenza</button></div>
+      </div>
+    </div>
     <div id="contorno" hidden></div>
     <div id="riscrivi" role="dialog" aria-label="Modifica il testo" hidden>
       <textarea id="nuovotesto" rows="1" aria-label="Testo del paragrafo" spellcheck="true" enterkeyhint="done"></textarea>
@@ -75,6 +94,12 @@
     <h2 id="recentt" hidden>Riprendi</h2><ul id="recent" class="docs"></ul>
     <h2 id="dalpct" hidden>Dal tuo PC</h2><ul id="dalpc" class="docs"></ul>
   </section>
+  <aside id="ricercap" aria-label="Evidenze del documento" hidden>
+    <header><b id="rtot" role="status"></b><span class="grow"></span><button id="rimpo" title="Schema di codifica e codice del ricercatore">Categorie</button><button id="resporta" class="primary">Esporta</button><button id="rchiudi" aria-label="Chiudi">✕</button></header>
+    <div id="rfiltri"><input id="rq" placeholder="Cerca nelle evidenze" aria-label="Cerca nelle evidenze" autocomplete="off" spellcheck="false" hidden><div id="rconta" role="group" aria-label="Evidenze per categoria"></div></div>
+    <div id="rlista"></div>
+    <footer><label>Numeri di riga <select id="rrighe"><option value="nessuno">Nascosti</option><option value="pagina">Per pagina</option><option value="documento">Tutto il documento</option></select></label><span class="grow"></span><button id="rdoc" title="Titolo, autori, anno, DOI e rivista">Dati</button></footer>
+  </aside>
   <aside id="trads" aria-label="Traduzione" aria-live="polite"></aside>
   <div id="velo"></div>
   <button id="annota" class="primary" hidden>Annota</button>
@@ -195,9 +220,48 @@
   <div id="trerr" class="warn"></div>
   <form method="dialog"><button class="primary">Fatto</button></form>
 </dialog>
+<dialog id="rschema" aria-labelledby="rst">
+  <h2 id="rst">Categorie</h2>
+  <form id="rsform">
+    <label class="riga">Codice del ricercatore <input id="rchi" placeholder="Per esempio R1" autocomplete="off" spellcheck="false" maxlength="40"></label>
+    <div id="rcat"></div>
+    <button id="rcagg" type="button" class="bordo">Aggiungi una categoria</button>
+    <p id="rserr" class="warn" role="alert"></p>
+    <p id="rsv"></p>
+    <p>Le evidenze già raccolte conservano la versione dello schema con cui sono state codificate.</p>
+    <div class="piede"><span></span><button id="rsno" type="button">Annulla</button><button class="primary">Salva lo schema</button></div>
+  </form>
+</dialog>
+<dialog id="rbib" aria-labelledby="rbt0">
+  <h2 id="rbt0">Dati del documento</h2>
+  <p>Postilla compila solo ciò che riesce a verificare nel file. Controlla e completa il resto.</p>
+  <form id="rbform">
+    <label class="riga">Titolo <textarea id="rbt" rows="2"></textarea></label>
+    <label class="riga">Autori <textarea id="rba" rows="1"></textarea></label>
+    <label class="riga">Anno <input id="rby" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <label class="riga">DOI <input id="rbd" autocomplete="off" spellcheck="false"></label>
+    <label class="riga">Rivista <input id="rbr" autocomplete="off"></label>
+    <dl id="rbinfo"></dl>
+    <div class="piede"><span></span><button id="rbno" type="button">Annulla</button><button class="primary">Salva i dati</button></div>
+  </form>
+</dialog>
+<dialog id="resp" aria-labelledby="respt">
+  <h2 id="respt">Esporta le evidenze</h2>
+  <p>Un file CSV con una riga per passaggio: provenienza, citazione, categoria e ciò che hai scritto.</p>
+  <div class="scelta" role="radiogroup" aria-label="Quali documenti">
+    <label><input type="radio" name="rcosa" value="uno" checked><span>Questo documento</span></label>
+    <label id="rtutti"><input type="radio" name="rcosa" value="tutti"><span id="rtuttin"></span></label>
+  </div>
+  <h3>Separatore</h3>
+  <div class="scelta" role="radiogroup" aria-label="Separatore">
+    <label><input type="radio" name="rsep" value=";"><span>Punto e virgola<small>Per Excel in italiano</small></span></label>
+    <label><input type="radio" name="rsep" value=","><span>Virgola<small>Per Excel in inglese, R, Python e SPSS</small></span></label>
+  </div>
+  <div class="piede"><button id="resprighe" class="bordo" title="Il testo estratto, con pagina e numero di ogni riga">Testo numerato…</button><button id="respno">Annulla</button><button id="respsi" class="primary">Esporta CSV</button></div>
+</dialog>
 <dialog id="torna">
   <h2></h2>
-  <p>Documento e note tornano com'erano in quel momento. Lo stato di adesso viene prima salvato come nuova versione, quindi puoi sempre riaverlo.</p>
+  <p>Documento, note ed evidenze tornano com'erano in quel momento. Lo stato di adesso viene prima salvato come nuova versione, quindi puoi sempre riaverlo.</p>
   <form method="dialog" class="piede"><button>Annulla</button><button value="ok" class="primary">Torna a questa versione</button></form>
 </dialog>
 <dialog id="chi">
@@ -234,11 +298,14 @@
   <dl>
     <dt>Seleziona testo</dt><dd>apre la nota: scrivi e premi Invio</dd>
     <dt>E</dt><dd>modifica il testo: clicca un paragrafo, scrivi e premi Invio</dd>
+    <dt>C</dt><dd>modalità Ricerca: ogni selezione diventa un'evidenza</dd>
+    <dt>Alt + lettera</dt><dd>in Ricerca: salva subito il passaggio in quella categoria</dd>
+    <dt>Alt + E</dt><dd>in Ricerca: nuova evidenza con tutti i campi</dd>
     <dt>Ctrl + trascina</dt><dd>nota su un'area (figure, tabelle, scansioni)</dd>
     <dt>Alt + 1 / 2 / 3</dt><dd>Correggi / Non chiaro / Domanda</dd>
-    <dt>J / K</dt><dd>nota successiva / precedente</dd>
+    <dt>J / K</dt><dd>nota o evidenza successiva / precedente</dd>
     <dt>R</dt><dd>segna risolta o riapri</dd>
-    <dt>Canc</dt><dd>elimina la nota attiva</dd>
+    <dt>Canc</dt><dd>elimina la nota o l'evidenza attiva</dd>
     <dt>Ctrl + Z / Ctrl + Y</dt><dd>annulla / ripeti, anche dopo aver riaperto l'app</dd>
     <dt>Ctrl + P</dt><dd>stampa il documento</dd>
     <dt>Ctrl + K</dt><dd>cerca tra i tuoi documenti</dd>
@@ -253,7 +320,7 @@
     <dt>Ctrl + rotella</dt><dd>zoom</dd>
     <dt>Ctrl + Maiusc + C</dt><dd>copia le note per l'AI</dd>
     <dt>Ctrl + ,</dt><dd>impostazioni</dd>
-    <dt>Ctrl + S</dt><dd>salva una versione di documento e note</dd>
+    <dt>Ctrl + S</dt><dd>salva una versione di documento, note ed evidenze</dd>
     <dt>Ctrl + Maiusc + S</dt><dd>salva con nome, con i commenti nel file</dd>
     <dt>Ctrl + H</dt><dd>torna alla pagina iniziale</dd>
   </dl>

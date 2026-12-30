@@ -53,6 +53,24 @@ Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-ip
 - `Ctrl+trascina`: nota su un'area, per figure, tabelle e scansioni.
 - `J`/`K` scorre le note, `R` risolve, `Canc` elimina, `Ctrl+Z` annulla. `F1` elenca tutto.
 
+Nella barra scegli che cosa succede quando selezioni: **Lettura** non annota nulla, **Revisione** apre una nota, **Modifica** (`E`) cambia il testo, **Ricerca** (`C`) raccoglie evidenze.
+
+## Modalità Ricerca
+
+![Un documento in modalità Ricerca: passaggi colorati per categoria, numeri di riga a margine e pannello delle evidenze](docs/ricerca.png)
+
+Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, continua a leggere**. Le evidenze sono separate dalle note di revisione.
+
+- **Cattura rapida**: seleziona e premi `Alt` + la lettera della categoria, per esempio `Alt+G` per Research Gap. È già salvata, con file, pagina, righe, sezione e citazione originale.
+- **Con parafrasi e note**: seleziona e clicca la categoria, o premi `Alt+E`. `Invio` salva, `Esc` rinuncia.
+- `Ctrl+Z` annulla, `J`/`K` scorre le evidenze, `Canc` elimina. Un clic sul passaggio colorato lo riapre per correggerlo o cambiargli categoria: la citazione non cambia mai.
+- **Categorie**: nomi, colori, scorciatoie, codici e definizioni si cambiano. Le evidenze già raccolte ricordano con quale versione dello schema sono state codificate.
+- **Numeri di riga**: a margine, per pagina o per tutto il documento. Non dipendono da zoom, finestra o schermo. Se le righe non sono certe, Postilla lo scrive.
+- **Dati**: titolo, autori, anno, DOI e rivista. Postilla riempie solo ciò che può verificare nel file.
+- **Esporta**: un CSV per Excel, R, Python o SPSS, del documento o di tutti quelli aperti nelle schede, e il testo numerato per controllare ogni citazione.
+
+Tutto si salva da solo in `NomeDocumento.pdf.ricerca.json`, accanto al documento: se sposti il documento, sposta anche quello. Colonne del CSV, metodo delle righe, limiti e verifiche sono in [docs/ricerca.md](docs/ricerca.md).
+
 ## Modificare il testo
 
 ![Un paragrafo aperto in modifica](docs/modifica.png)
@@ -138,10 +156,11 @@ Servono [Rust](https://rustup.rs) e i Build Tools di Visual Studio (C++).
 
 ```
 cargo test
+node --test "test/*.test.mjs"
 cargo build --release
 ```
 
-L'eseguibile è `target/release/postilla.exe`. La logica è in Rust (`src/`, con [Tauri](https://tauri.app)), l'interfaccia in `ui/`.
+L'eseguibile è `target/release/postilla.exe`. La logica è in Rust (`src/`, con [Tauri](https://tauri.app)), l'interfaccia in `ui/`; i test dell'interfaccia (`test/`) richiedono [Node](https://nodejs.org).
 
 La versione web usa la stessa interfaccia, con `web/piattaforma.js` al posto della parte in Rust. Con [Node](https://nodejs.org) si prepara in `web/dist`, una cartella di file statici da pubblicare su un indirizzo `https`:
 

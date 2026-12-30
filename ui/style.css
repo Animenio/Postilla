@@ -51,7 +51,9 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 #filter { color: var(--dim) }
 #ai { margin: 0 8px 0 8px; font-variant-numeric: tabular-nums }
 #bar button[aria-pressed=true]:not(#filter) { background: var(--scelto); color: var(--suscelto); border-color: var(--line); font-weight: 700 }
-.empty .doc-only { display: none }
+.empty .doc-only { display: none !important }
+#modi { display: flex; border: var(--b); margin: 0 6px } #modi button { border: 0; padding: 4px 10px } #modi button + button { border-left: var(--b) }
+#modo { display: none; min-width: 0; padding: 3px 6px; margin: 0 6px }
 
 /* schede dei documenti aperti */
 #tabs { display: none; align-items: end; gap: 4px; padding: 7px 12px 0; background: var(--striscia); color: var(--surstriscia); border-bottom: var(--b); overflow-x: auto; scrollbar-width: none; flex: none; user-select: none }
@@ -231,6 +233,46 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 #diradd { border-color: var(--line); margin-top: 6px }
 #consenso .piede { margin-top: 16px }
 
+/* ---- modalità Ricerca */
+.ricerca { --margin: 16px }
+.ricerca #container { right: 344px }
+.ricerca :is(#cards, #filter, #ai) { display: none !important }
+#ricercap { position: absolute; top: 0; right: 0; bottom: 0; width: 344px; display: flex; flex-direction: column; background: var(--bg); border-left: var(--b); z-index: 4 }
+.empty #ricercap { display: none }
+#ricercap > header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--panel); border-bottom: var(--b) }
+#rtot { font-size: 13.5px; font-weight: 800; white-space: nowrap } #ricercap > header button { padding-inline: 8px } #rimpo, #rdoc, .bordo { border-color: var(--line) }
+#rchiudi { display: none }
+#rfiltri { padding: 10px 12px 0 } #rq { width: 100%; padding: 5px 10px; margin-bottom: 8px }
+#rconta { display: flex; flex-wrap: wrap; gap: 5px } #rconta button { padding: 0 7px; font-size: 12.5px; border-color: var(--line); background: var(--panel) }
+#rconta b { margin-left: 5px; font-variant-numeric: tabular-nums }
+:is(#rconta, #codcat) button::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1.5px solid var(--line); background: var(--c) }
+:is(#rconta, #codcat) button[aria-pressed=true] { background: var(--c); color: #000; font-weight: 700 }
+#rlista { flex: 1; overflow: auto; padding: 10px 12px 14px; overscroll-behavior: contain } #rlista .hint { font-size: 14px }
+.evi { position: relative; background: var(--panel); border: var(--b); padding: 8px 10px 9px 22px; margin-bottom: 8px; cursor: pointer; overflow-wrap: anywhere; content-visibility: auto; contain-intrinsic-size: auto 90px }
+.evi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 11px; background: var(--c); border-right: var(--b) }
+.evi:hover { background: color-mix(in srgb, var(--c) 14%, var(--panel)) } .evi.on { box-shadow: var(--ombrina) }
+.evi header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 12.5px } .evi header span { color: var(--dim); font-variant-numeric: tabular-nums }
+.evi p { margin: 4px 0 0 } .evi .cit { color: var(--dim); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden } .evi.on .cit { -webkit-line-clamp: none }
+.evi .par { font-weight: 600; white-space: pre-wrap } .evi .warn { font-size: 12.5px; color: var(--ink) }
+.evi .azioni { display: flex; gap: 6px; margin-top: 9px } .evi .bordo { padding: 1px 9px; font-size: 13px } .evi .warn + .bordo { margin-top: 6px }
+#ricercap > footer { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-top: var(--b); font-size: 13px } #rrighe { min-width: 0; padding: 2px 4px }
+.nriga { position: absolute; transform: translateX(-100%); line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; color: #4c4c55; translate: 0 -50%; user-select: none } [data-tema=scuro] .nriga { color: #c3c4cc }
+.lampo { position: absolute; border: 3px solid var(--blu); pointer-events: none; animation: lampo 1.4s ease-out forwards } @keyframes lampo { 0%, 45% { opacity: 1 } to { opacity: 0 } }
+#codifica { position: absolute; width: max-content; max-width: min(540px, calc(100% - 24px)); background: var(--panel); border: 3px solid var(--line); padding: 8px; box-shadow: 6px 6px 0 var(--dura); z-index: 10 }
+#codifica.scheda { width: min(540px, calc(100% - 24px)); padding: 12px }
+#codcat { display: flex; flex-wrap: wrap; gap: 4px } #codcat button { padding: 2px 8px; font-size: 13px; border-color: color-mix(in srgb, var(--line) 30%, transparent) } #codcat button[aria-pressed=true] { border-color: var(--line) } #codcat [aria-pressed=true] kbd { color: #000 }
+#codcorpo { margin-top: 10px } #codcorpo :is(textarea, input), #rsform textarea, #rbform :is(textarea, input) { display: block; width: 100%; padding: 7px 10px; resize: vertical; field-sizing: content; max-height: 34vh }
+#codpar { min-height: 52px } #codaltro { margin-top: 8px } summary { cursor: pointer; font-weight: 600; font-size: 13px; width: max-content } #codaltro label { display: block; margin-top: 8px; font-size: 13px; font-weight: 600 } #codaltro :is(textarea, input) { font-weight: 500 }
+#codcorpo .piede { margin-top: 8px; font-size: 13px } #codel { padding: 1px 8px }
+#rschema { width: min(640px, 94vw) } #rcat { display: grid; gap: 6px; margin-bottom: 12px }
+.cat { display: grid; grid-template-columns: 38px 1fr auto auto; align-items: center; gap: 4px 8px } .cat input[type=color] { width: 38px; height: 32px; padding: 0; border: var(--b); background: none; cursor: pointer }
+.cat .nome { padding: 5px 9px; min-width: 0 } .cat .alt { font-size: 13px; color: var(--dim); white-space: nowrap } .cat .alt input { width: 32px; padding: 5px 0; text-align: center; font-weight: 700; margin-left: 4px }
+.cat details { grid-column: 2 / -1 } .cat details[open] { padding-bottom: 8px } .cat details > :not(summary) { width: 100%; margin-top: 6px; padding: 5px 9px } .cat summary { color: var(--dim); font-weight: 500 }
+#rschema p { margin: 10px 0 0 } #rschema .piede, #rbib .piede { margin-top: 18px }
+label.riga { display: block; margin-bottom: 12px; font-weight: 600 } label.riga > :is(input, textarea) { font-weight: 500; margin-top: 3px } #rchi { width: 100%; padding: 7px 10px }
+#rbib { width: min(580px, 94vw) } #rbinfo { font-size: 12.5px; margin: 16px 0 0 } #rbinfo dd { overflow-wrap: anywhere }
+#resp h3 { margin: 18px 0 8px; font-size: 15px } .scelta { display: grid; gap: 8px } .scelta label { display: flex; align-items: flex-start; gap: 10px } .scelta input { flex: none; margin: 4px 0 0 } .scelta small { display: block; color: var(--dim) } #resp .piede { margin-top: 20px }
+
 /* temi delle pagine */
 [data-tema=grigio] { --page-bg-color: #c6c6c6 }
 [data-tema=scuro] { --page-bg-color: #1a1a1a }
@@ -242,7 +284,7 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 [data-tema=scuro] .mark { --correggi: #d2402f; --dubbio: #b89600; --domanda: #2f8fd0; mix-blend-mode: screen } /* schiarisce la pagina, non vela il testo */
 [data-tema=scuro] .mark:is(.t-dubbio, .t-domanda) { --q: 42% }
 [data-tema=scuro] .mark.t-correggi { --q: 46% }
-[data-tema=scuro] .mark.on { --q: 64% }
+[data-tema=scuro] .mark[data-ev] { --q: 46% } [data-tema=scuro] .mark.on { --q: 64% }
 [data-tema=scuro] .mark.on.t-correggi { --q: 72% }
 .textLayerImages { display: none }
 #velo { position: absolute; inset: 0; background: #000; opacity: var(--velo, 0); pointer-events: none; z-index: 3; transition: opacity .6s }
@@ -272,9 +314,10 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .versione button { border-color: var(--line); padding: 1px 9px; font-size: 13px }
 #versioni .nota { color: var(--dim); padding: 4px 12px 8px }
 
+@media (max-width: 1260px) { #modi { display: none } #modo { display: block } } /* poco posto: le quattro modalità in un menu */
 @media (max-width: 1010px) { .group button, #filter { display: none !important } }
 @media (max-width: 960px) { .invito { margin: -14px 0 0 40px } }
-@media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } }
+@media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } .ricerca #container { right: 270px } #ricercap { width: 270px } #ricercap > header { flex-wrap: wrap } }
 @media (max-width: 760px) { #bar { gap: 0; padding: 0 4px } #bar button { padding-inline: 7px } #pages { margin-right: 4px } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 6s } }
 
@@ -284,8 +327,8 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 [data-web] body { position: fixed; inset: 0; height: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--panel); -webkit-text-size-adjust: 100%; overscroll-behavior: none }
 [data-web] #main { background: var(--bg) }
 [data-web] #container { touch-action: pan-x pan-y; overscroll-behavior: contain }
-[data-web] :is(#bar, #sotto, #annota, #pop, #tabs, .card) { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
-[data-web] :is(#txt, #nuovotesto) { -webkit-user-select: text; user-select: text }
+[data-web] :is(#bar, #sotto, #annota, #pop, #tabs, .card, #codifica) { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
+[data-web] :is(#txt, #nuovotesto, #codcorpo textarea, #codcorpo input) { -webkit-user-select: text; user-select: text }
 [data-web] .docs li { display: flex; align-items: center } [data-web] .docs li button:first-child { min-width: 0; flex: 1; width: auto; margin-right: 0 }
 #welcome .docs .via { width: auto; margin: 0; padding: 8px 10px; color: var(--dim); font-size: 13px }
 .scelte { display: grid; gap: 8px } .scelte button { border-color: var(--line); padding: 10px 14px; white-space: normal } .scelte button:first-child { background: var(--accent); color: var(--su) }
@@ -304,7 +347,7 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
   .ico { min-width: 40px; display: grid; place-items: center }
   input:not([type]), textarea, select, #page { font-size: 16px } /* sotto i 16px l'iPhone ingrandisce tutta la pagina */
   .card .ok { min-height: 0; width: 30px; height: 30px; font-size: 15px } .card { padding-right: 46px }
-  #pop .hint, kbd, #help { display: none }
+  :is(#pop, #codcorpo) .hint, kbd, #help { display: none }
   .tasti { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px }
   #lum { height: 32px }
   #toast { bottom: auto; top: calc(var(--bar) + var(--tabs, 0px) + 12px + env(safe-area-inset-top)) } /* in basso ci sono Annota e la tastiera */
@@ -324,6 +367,10 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .stretto #txt { max-height: 22vh } .stretto #nuovotesto { max-height: 34vh; font-size: 16px !important } .stretto #revisore { max-height: 16vh }
 .stretto #types button { flex: 1; padding-inline: 6px } .stretto #types .grow { display: none }
 
+.stretto #modi { display: none } .stretto #modo { display: block; margin: 0 }
+.stretto.ricerca #container { right: 0 } .stretto.ricerca { --margin: 8px }
+.stretto #ricercap { position: fixed; inset: auto 0 calc(54px + env(safe-area-inset-bottom)); width: auto; max-height: 72%; border-left: 0; border-top: 3px solid var(--line); z-index: 15 } .stretto #ricercap:not(.aperto) { display: none } .stretto #rchiudi { display: block }
+.stretto #codifica, .stretto #codifica.scheda { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: var(--tastiera, 0px); width: auto; max-width: none; max-height: 70vh; overflow: auto; border-width: 3px 0 0; box-shadow: none; padding-bottom: calc(10px + max(0px, env(safe-area-inset-bottom) - var(--tastiera, 0px))); z-index: 20 }
 .stretto #salvap { left: 8px !important; right: 8px; width: auto }
 .stretto #salvap > button { white-space: normal } .stretto .versione { flex-wrap: wrap } .stretto .versione div { flex-basis: 100% }
 .stretto #impo { width: 100vw; height: 100dvh; max-height: none; border-width: 0; box-shadow: none; padding-top: env(safe-area-inset-top) } .stretto #impo[open] { grid-template: auto auto 1fr / 1fr }
