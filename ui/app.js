@@ -5,6 +5,8 @@ import { S, ricorda, adesso } from "./stato.js";
 import * as aspetto from "./aspetto.js";
 import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
+import { perDocumento } from "./margini.js";
+import * as modifica from "./modifica.js";
 const { invoke } = window.__TAURI__.core;
 const win = window.__TAURI__.window.getCurrentWindow();
 const WEB = !!window.__TAURI__.web; // versione per il browser, iPhone e iPad: vedi web/piattaforma.js
@@ -18,6 +20,7 @@ const box = $("container");
 let doc = null;        // { path, nome, impronta, doc_mtime, note_mtime }
 let notes = [];
 let pdf = null;
+let margini = null;    // pagina -> pezzi di testo che sono intestazione, piè di pagina o numero
 let active = null;     // id della nota attiva
 let draft = null;      // nota in scrittura nel riquadro
 let outline = [];      // titoli del documento: { p, y, t }
@@ -55,6 +58,10 @@ bus.on("pagesinit", () => {
 });
 bus.on("pagesloaded", () => { goTo(restore); restore = null; layout(); });
 bus.on("pagerendered", () => layout());
+bus.on("textlayerrendered", async ({ source }) => {
+  const divs = source.textLayer?.highlighter?.textDivs ?? [], m = margini;
+  for (const i of await m?.(source.id) ?? []) divs[i]?.classList.add("margine");
+});
 /** Punto di lettura: pagina e frazione di pagina, valido anche con un'altra finestra o un altro zoom. */
 function where() {
   let i = Math.max(1, viewer.currentPageNumber - 2);
@@ -88,9 +95,10 @@ async function openDoc(path, keepScroll = false) {
     savePos();
     const old = pdf, qui = S.schede.findIndex(s => s.path === doc?.path);
     if (doc?.path !== d.path) $("find").hidden = true;
+    modifica.cambiato(doc?.path !== d.path);
     ({ note: notes, ...doc } = d);
     if (!S.schede.some(s => s.path === doc.path)) S.schede.splice(qui < 0 ? S.schede.length : qui + 1, 0, { path: doc.path, nome: doc.nome });
-    pdf = next; active = null; outline = []; orphans.clear();
+    pdf = next; margini = perDocumento(next); active = null; outline = []; orphans.clear();
     restore = forzata ?? S.pos[doc.path] ?? null; forzata = null;
     fit = restore?.fit ?? true;
     linguaDoc = null;
@@ -388,10 +396,10 @@ function norm(s) {
 const clean = s => s.replace(/(\p{L})[-\u00AD]\n(\p{Ll})/gu, "$1$2").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
 const oneLine = s => clean(s).replace(/\s+/g, " ");
 
-/** Testo di una pagina così come è nel livello selezionabile, con i nodi da cui proviene. */
-function flat(layer) {
+/** Testo di una pagina così come è nel livello selezionabile, con i nodi da cui proviene. `salta`: senza intestazione e piè di pagina. */
+function flat(layer, salta) {
   let text = ""; const nodes = [];
-  const w = document.createTreeWalker(layer, NodeFilter.SHOW_ALL);
+  const w = document.createTreeWalker(layer, NodeFilter.SHOW_ALL, n => salta && n.classList?.contains("margine") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   for (let n; (n = w.nextNode());) {
     if (n.nodeType === 3) { nodes.push({ n, at: text.length }); text += n.data; }
     else if (n.nodeName === "BR") text += "\n";
@@ -423,18 +431,22 @@ function toPdfRect(view, r) {
   return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)].map(v => Math.round(v * 10) / 10);
 }
 
-/** Trasforma la selezione corrente in una nota nuova, anche se attraversa più pagine. */
+/** Trasforma la selezione corrente in una nota nuova, anche se attraversa più pagine.
+    Intestazioni, piè di pagina e numeri restano fuori, a meno che non sia selezionato solo quello. */
 function fromSelection() {
   const sel = getSelection();
   if (!sel.rangeCount || sel.isCollapsed) return null;
   const range = sel.getRangeAt(0);
+  return passaggio(range, true) ?? passaggio(range, false);
+}
+function passaggio(range, salta) {
   const aree = []; let testo = "", prima = "", dopo = "", grezzo = "", cp = "", cd = "";
   for (const div of $("viewer").querySelectorAll(".page")) {
     if (!range.intersectsNode(div)) continue;
     const layer = div.querySelector(".textLayer");
     if (!layer) continue;
     const view = viewer.getPageView(+div.dataset.pageNumber - 1);
-    const { text, nodes } = flat(layer);
+    const { text, nodes } = flat(layer, salta);
     let from = -1, to = -1; const rects = [];
     for (const { n, at } of nodes) {
       if (!range.intersectsNode(n)) continue;
@@ -483,14 +495,17 @@ async function reanchor(d) {
   const stale = notes.filter(n => n.testo && n.impronta !== doc.impronta);
   if (!stale.length) return;
   const cache = new Map();
+  let intere = false; // con intestazioni e piè di pagina: servono alle note scritte prima che venissero tolti
   const page = async p => {
-    if (!cache.has(p)) {
-      const { items: tutti, styles } = await (await d.getPage(p)).getTextContent(), items = tutti.filter(i => i.str !== undefined);
+    const k = p + "/" + intere;
+    if (!cache.has(k)) {
+      const { items: tutti, styles } = await (await d.getPage(p)).getTextContent({ includeMarkedContent: true }), salta = intere ? new Set() : await margini(p);
+      const items = tutti.filter(i => i.str !== undefined).filter((_, i) => !salta.has(i));
       let raw = ""; const at = [];
       for (const it of items) { at.push(raw.length); raw += it.str + (it.hasEOL ? "\n" : ""); }
-      cache.set(p, { items, at, styles, ...norm(raw) });
+      cache.set(k, { items, at, styles, ...norm(raw) });
     }
-    return cache.get(p);
+    return cache.get(k);
   };
   const patches = [];
   for (const n of stale) {
@@ -513,7 +528,8 @@ async function reanchor(d) {
     }
     return best;
     };
-    await cerca(q, pre, post);
+    intere = false; await cerca(q, pre, post);
+    if (!best) { intere = true; await cerca(q, pre, post); intere = false; }
     if (!best && n.autore && q.length >= 24) {
       // Un passaggio lungo di Word può contenere rimandi o cambi di pagina: si segna dall'inizio alla fine riconoscibili.
       for (const k of [60, 30, 18]) if (q.length > k && await cerca(q.slice(0, k), pre, "")) {
@@ -579,7 +595,7 @@ async function removeNote(id) {
 
 // Storia per documento: resta disponibile anche dopo aver chiuso l'app.
 const storia = () => S.storia[doc.path] ??= { u: [], r: [] };
-const COSA = { add: "nuova nota", del: "nota eliminata", mod: "modifica alla nota" };
+const COSA = { add: "nuova nota", del: "nota eliminata", mod: "modifica alla nota", testo: "modifica al testo" };
 function record(op) {
   const h = storia();
   h.u.push(op); h.r = [];
@@ -600,6 +616,13 @@ async function replay(back) {
   if (!op) return toast(back ? "Niente da annullare" : "Niente da ripetere");
   replaying = true;
   try {
+    if (op.k === "testo") {
+      const fatto = await modifica.ripristina(back ? op.da : op.a); // se il file è bloccato va in errore qui: il passaggio resta e si può riprovare
+      from.pop();
+      if (!fatto) return toast("Questa modifica è di prima dell'ultima chiusura: per tornare indietro usa le versioni.", { button: "Versioni", run: () => $("salvap").showPopover() });
+      to.push(op);
+      return toast(`${back ? "Annullata" : "Ripetuta"}: ${COSA.testo}`);
+    }
     const c = notes.find(n => n.id === (op.id ?? op.n.id));
     let ok = true, id = op.id ?? op.n.id;
     if (op.k === "mod") {
@@ -614,7 +637,8 @@ async function replay(back) {
     active = id; if (id) reveal(id);
     paintActive();
     toast(`${back ? "Annullato" : "Ripetuto"}: ${COSA[op.k]}`);
-  } finally { replaying = false; ricorda(); drawHist(); }
+  } catch (e) { toast(e, { err: true }); }
+  finally { replaying = false; ricorda(); drawHist(); }
 }
 const toggleDone = id => {
   const n = notes.find(n => n.id === id);
@@ -705,11 +729,12 @@ function layout() {
   let bottom = 0;
   items.forEach((i, k) => {
     const y = Math.max(i.y, bottom);
-    i.c.style.left = right + 14 + "px"; i.c.style.top = y + "px"; i.c.style.order = k;
-    bottom = y + hs[k] + 8;
+    i.c.style.left = right + 16 + "px"; i.c.style.top = y + "px"; i.c.style.order = k;
+    bottom = y + hs[k] + 12;
   });
   paintActive();
   if (draft) placePop();
+  modifica.colloca();
   placeTrads();
 }
 function paintActive() {
@@ -813,6 +838,7 @@ function closePop() {
 /** Chiude il riquadro salvando ciò che c'è. `force`: salva anche una nota nuova senza testo. */
 let committing = null;
 function commit(force = false) {
+  if (modifica.inCorso()) return modifica.applica();
   return committing ??= (async () => {
     if (!draft) return true;
     const d = draft, commento = $("txt").value.trim();
@@ -871,18 +897,44 @@ const hit = e => {
   return visible().filter(n => !orphans.has(n.id) && screenRects(n).some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
     .sort((a, b) => a.testo.length - b.testo.length)[0];
 };
+/** Rilasciando nel bianco si arriva in fondo (o all'inizio) della riga accanto: altrimenti si perdono le ultime lettere. */
+function fineRiga(e, sel) {
+  const pagina = box.contains(e.target) && [...$("viewer").querySelectorAll(".page")].find(p => { const r = p.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom; });
+  if (!pagina || !sel.anchorNode) return;
+  const x = e.clientX, y = e.clientY, giuLungo = y >= giu.y;
+  const inizio = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode, da = inizio.getBoundingClientRect();
+  const pezzi = [...pagina.querySelectorAll(`.textLayer span${inizio.closest(".margine") ? "" : ":not(.margine)"}`)].filter(s => s.firstChild?.nodeType === 3 && s.textContent.trim())
+    .map(s => ({ s, r: s.getBoundingClientRect() })).filter(p => p.r.width);
+  // Nelle pagine a colonne si resta nella colonna da cui si è partiti.
+  const colonna = pezzi.filter(p => p.r.left < da.right && p.r.right > da.left);
+  for (const gruppo of [colonna, pezzi]) {
+    let riga = gruppo.filter(p => y >= p.r.top - 1 && y <= p.r.bottom + 1), dopo = null;
+    if (!riga.length) { // tra due righe: in basso si chiude quella sopra, in alto si parte da quella sotto
+      riga = gruppo.filter(p => giuLungo ? p.r.bottom < y : p.r.top > y); dopo = giuLungo;
+      const orlo = giuLungo ? Math.max(...riga.map(p => p.r.bottom)) : Math.min(...riga.map(p => p.r.top));
+      riga = riga.filter(p => Math.abs((giuLungo ? p.r.bottom : p.r.top) - orlo) < p.r.height / 2);
+    }
+    if (!riga.length) continue;
+    const dist = p => dopo === null ? Math.max(p.r.left - x, x - p.r.right, 0) : dopo ? -p.r.right : p.r.left;
+    const { s, r } = riga.reduce((a, b) => dist(b) < dist(a) ? b : a), n = s.firstChild;
+    sel.extend(n, dopo ?? x > (r.left + r.right) / 2 ? n.length : 0);
+    return;
+  }
+}
 /** Dopo un trascinamento la selezione finisce dove si rilascia il mouse, anche se l'ultimo movimento è andato perso. */
 function finishSelection(e) {
   const sel = getSelection();
   if (!giu || e.detail > 1 || sel.isCollapsed || Math.hypot(e.clientX - giu.x, e.clientY - giu.y) < 6) return;
-  if (!e.target.closest?.(".textLayer span")) return;
+  if (!e.target.closest?.(".textLayer span")) return fineRiga(e, sel);
   const c = document.caretPositionFromPoint?.(e.clientX, e.clientY);
   if (c?.offsetNode.nodeType === 3 && e.target.contains(c.offsetNode)) sel.extend(c.offsetNode, c.offset);
 }
 let area = null, giu = null;
 box.addEventListener("mousedown", async e => {
   giu = { x: e.clientX, y: e.clientY };
-  if (e.button || !pdf || e.target.closest("#pop, .card") || e.offsetX > box.clientWidth + box.scrollLeft) return;
+  $("viewer").classList.toggle("solomargine", !!e.target.closest(".margine"));
+  if (e.button || !pdf || e.target.closest("#pop, .card, #riscrivi") || e.offsetX > box.clientWidth + box.scrollLeft) return;
+  if (modifica.inCorso()) { giu = null; e.preventDefault(); return modifica.applica(); } // un clic fuori salva
   const page = e.target.closest(".page");
   if ((e.ctrlKey || modoArea && !dito) && page) { e.preventDefault(); iniziaArea(e, page); }
   if (draft && !(await commit())) area = null;
@@ -906,7 +958,8 @@ function fineArea(e) {
 addEventListener("mouseup", async e => {
   if (e.button || !pdf) return;
   if (area) return fineArea(e);
-  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #aspettop, #trads, #sotto, #elenco, #annota")) return;
+  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #aspettop, #trads, #sotto, #elenco, #annota, #riscrivi")) return;
+  if (modifica.attiva()) { if (giu && box.contains(e.target)) modifica.tocca(giu, { x: e.clientX, y: e.clientY }); return; }
   if (committing) await committing;
   if (draft) return;
   finishSelection(e);
@@ -947,7 +1000,7 @@ function adatta() {
   const t = stretto(), testa = $("elenco").firstElementChild;
   document.body.classList.toggle("stretto", t);
   sposta($("pop"), t && document.body); sposta($("cards"), t && $("elenco"));
-  sposta($("areab"), t && $("sotto")); sposta($("ai"), t && $("sotto")); sposta($("filter"), t && testa);
+  sposta($("areab"), t && $("sotto")); sposta($("modb"), t && $("sotto")); sposta($("riscrivi"), t && document.body); sposta($("ai"), t && $("sotto")); sposta($("filter"), t && testa);
   if (t) testa.prepend($("filter"));
   $("sotto").hidden = !t;
   mostraElenco(false);
@@ -960,7 +1013,7 @@ $("elencox").onclick = () => mostraElenco(false);
 
 /** La selezione col dito si regola con le maniglie; diventa una nota quando si tocca Annota. */
 document.addEventListener("selectionchange", () => {
-  if (!dito || !pdf) return;
+  if (!dito || !pdf || modifica.attiva()) return;
   clearTimeout(attesaSel);
   // Toccando il pulsante il telefono può togliere la selezione prima del clic: si aspetta un momento.
   attesaSel = setTimeout(() => { pronta = pdf && !draft ? fromSelection() : null; $("annota").hidden = !pronta; }, getSelection().isCollapsed ? 600 : 200);
@@ -1046,6 +1099,8 @@ addEventListener("keydown", e => {
   if (k === "t") return e.shiftKey ? aspetto.prossimoStile() : aspetto.prossimoTema();
   if (k === "a") return aspetto.usaAuto(!S.auto);
   if (!pdf) return;
+  if (k === "e") return modifica.usa(!modifica.attiva());
+  if (k === "escape" && modifica.attiva()) return modifica.usa(false);
   if (k === "j") step(1);
   else if (k === "k") step(-1);
   else if (k === "r" && active) toggleDone(active);
@@ -1178,13 +1233,47 @@ async function esporta() {
   catch (e) { toast(e, { err: true }); }
   finally { salvando = false; }
 }
-async function saveAs() {
+/** Sceglie che cosa salvare e in quale cloud del PC; poi nome e cartella si confermano nella finestra di Windows. */
+async function salvaNelCloud() {
+  if (!pdf || salvando) return;
+  let l;
+  try { l = await invoke("cloud_folders"); } catch (e) { return toast(e, { err: true }); }
+  const gia = l.find(c => dentro(doc.path, c.cartella));
+  $("nuvinfo").textContent = !l.length ? "Su questo PC non trovo cartelle di un cloud. Installa il programma del tuo, per esempio «Google Drive per computer», accedi lì e riapri questa finestra."
+    : gia ? `Questo documento è già nella cartella di ${gia.nome}, con le sue note e le versioni.` : "";
+  $("nuvinfo").hidden = !$("nuvinfo").textContent;
+  $("nuvole").replaceChildren(...[...l, null].map(c => {
+    const b = document.createElement("button");
+    b.textContent = c ? c.nome : "Un'altra cartella…";
+    if (c) { const s = document.createElement("small"); s.textContent = c.cartella; b.append(s); }
+    b.onclick = () => { $("nuvola").close(); document.querySelector("#nuvcosa :checked").value === "progetto" ? salvaProgetto(c) : saveAs(c); };
+    return b;
+  }));
+  $("nuvola").showModal();
+}
+const dentro = (file, cartella) => file.toLowerCase().startsWith(cartella.toLowerCase().replace(/\\*$/, "\\"));
+/** Postilla sa solo di aver scritto il file: del caricamento risponde il programma del cloud. */
+const caricamento = (out, cloud) => cloud && dentro(out, cloud.cartella) ? `\nÈ nella cartella di ${cloud.nome}: lo carica il suo programma.` : "";
+async function salvaProgetto(cloud) {
+  if (!pdf || salvando || !(await commit())) return;
+  salvando = true;
+  const { path } = doc;
+  try {
+    const out = await invoke("ask_save", { path, cartella: cloud?.cartella, progetto: true });
+    if (!out) return;
+    await invoke("save_project", { path, out, quando: locale(new Date()), posizione: where() });
+    toast(`Salvato ${out.split(/[\\/]/).pop()} con documento, note e versioni.` + caricamento(out, cloud), { button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
+  } catch (e) { toast(e, { err: true }); }
+  finally { salvando = false; }
+}
+/** `cloud`: la cartella da cui parte la finestra di Windows, al posto di quella del documento. */
+async function saveAs(cloud) {
   if (!pdf || salvando || !(await commit())) return;
   if (S.autore === null && !(await chiediNome())) return;
   salvando = true;
   const { path, impronta } = doc, list = sorted(notes.filter(n => n.stato !== "risolta")), persi = [...orphans].filter(id => list.some(n => n.id === id));
   try {
-    const out = await invoke("ask_save", { path });
+    const out = await invoke("ask_save", { path, cartella: cloud?.cartella });
     if (!out) return;
     // In un PDF conta la posizione: le note il cui testo non si trova più finirebbero nel punto sbagliato.
     const inPdf = /\.pdf$/i.test(out), perse = inPdf ? persi : [], note = list.filter(n => !perse.includes(n.id));
@@ -1193,7 +1282,7 @@ async function saveAs() {
     const missing = [...perse, ...await invoke("save_as", { path, impronta, out, autore: S.autore, ora: locale(new Date()),
       note: note.map(n => n.autore || !n.creata ? n : { ...n, creata: locale(new Date(n.creata)) }) })], n = list.length - missing.length;
     const testo = `${WEB ? "Pronto" : "Salvato"} ${out.split(/[\\/]/).pop()} con ${n === 1 ? "1 commento" : n + " commenti"}.` + (missing.length
-      ? `\n${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}. ${WEB ? "Restano in Postilla." : "Restano nel file delle note."}` : "");
+      ? `\n${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}. ${WEB ? "Restano in Postilla." : "Restano nel file delle note."}` : "") + caricamento(out, cloud);
     if (WEB) return await offri(out, testo, !!missing.length);
     toast(testo, { err: !!missing.length, button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
   } catch (e) { toast(e, { err: true }); }
@@ -1218,12 +1307,16 @@ setInterval(async () => {
         if (done) toast(done === 1 ? "1 nota risolta" : `${done} note risolte`);
       }
     }
-    if (dm && dm !== d.doc_mtime && !draft) {
+    if (dm && dm !== d.doc_mtime && !draft && !modifica.inCorso() && !replaying) {
       if (d.seen === dm) await openDoc(d.path, true); // fermo da un giro: la scrittura è finita
       d.seen = dm;
     }
   } finally { polling = false; }
 }, 1500);
+
+modifica.avvia({ box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
+  /** Dopo una modifica: stessa pagina, stesso punto, note riagganciate. */
+  riapri: async path => { while (polling) await new Promise(r => setTimeout(r, 20)); polling = true; try { active = null; await openDoc(path, true); } finally { polling = false; } } });
 
 // ------------------------------------------------------------ varie
 let toastTimer;
@@ -1241,8 +1334,9 @@ $("open").onclick = $("open2").onclick = pick;
 $("zin").onclick = () => zoom(1.15); $("zout").onclick = () => zoom(1 / 1.15);
 $("zfit").onclick = () => { fit = true; fitWidth(); };
 $("filter").onclick = () => { showDone = !showDone; render(); };
-$("ai").onclick = copyForAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("chinomeb").onclick = () => { $("salvap").hidePopover(); chiediNome(); };
+$("ai").onclick = copyForAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("nuvolab").onclick = () => { $("salvap").hidePopover(); salvaNelCloud(); }; $("chinomeb").onclick = () => { $("salvap").hidePopover(); chiediNome(); };
 $("salva").onclick = salva; $("casa").onclick = andiamoHome; $("chiset").onclick = chiediNome; $("help").onclick = () => $("keys").showModal();
+$("sugg").onclick = $("sugg2").onclick = () => invoke("suggerisci").catch(e => toast(e, { err: true }));
 $("page").onfocus = e => e.target.select();
 $("page").onkeydown = e => {
   if (e.key !== "Enter") return;

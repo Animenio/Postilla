@@ -36,15 +36,15 @@ fn risposta(n: &Note) -> String {
     [campo(n, "integrazione"), n.risposta.trim()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join("\n")
 }
 
-/// Nome proposto: `Tesi.docx` -> `Tesi.commentato.docx`, senza indicare un file esistente.
+/// Nome proposto in `dir`: `Tesi.docx` -> `Tesi.commentato.docx`, senza indicare un file esistente.
 /// Nei formati in cui non si possono scrivere commenti (.doc, .rtf, .odt) si propone un PDF.
-pub fn suggested(doc: &Path) -> PathBuf {
+pub fn suggested(doc: &Path, dir: &Path) -> PathBuf {
     let stem = doc.file_stem().unwrap_or_default().to_string_lossy();
     let ext = if ext(doc) == "docx" { "docx" } else { "pdf" };
     (1..)
         .map(|i| match i {
-            1 => doc.with_file_name(format!("{stem}.commentato.{ext}")),
-            _ => doc.with_file_name(format!("{stem}.commentato ({i}).{ext}")),
+            1 => dir.join(format!("{stem}.commentato.{ext}")),
+            _ => dir.join(format!("{stem}.commentato ({i}).{ext}")),
         })
         .find(|p| !p.exists())
         .unwrap()
@@ -473,8 +473,8 @@ mod tests {
         let (a, b) = (d.join("Tesi.docx"), d.join("Nuova.docx"));
         let bytes = make("<w:p><w:r><w:t>uno due tre</w:t></w:r></w:p>");
         fs::write(&a, &bytes).unwrap();
-        assert_eq!(suggested(&a), d.join("Tesi.commentato.docx"));
-        assert_eq!(suggested(&d.join("Vecchia.doc")), d.join("Vecchia.commentato.pdf"));
+        assert_eq!(suggested(&a, &d), d.join("Tesi.commentato.docx"));
+        assert_eq!(suggested(&d.join("Vecchia.doc"), &d), d.join("Vecchia.commentato.pdf"));
         assert!(save_as(&a, &a, &d.join("TESI.DOCX"), &[], F).is_err());
         assert!(save_as(&a, &a, &d.join("x.txt"), &[], F).is_err());
         assert!(save_as(&a, &a, &b, &[note("n1", "due")], F).unwrap().is_empty());

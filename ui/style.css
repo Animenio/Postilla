@@ -1,190 +1,221 @@
-/* Neri, grigi e bianco; il colore è solo dei tre tipi di nota. */
+/* Neo-brutalismo: bordi neri netti, ombre dure, blu, giallo e bianco come l'icona.
+   Il carattere sta nella cornice; intorno alle pagine resta calmo, perché qui si legge a lungo. */
+@font-face { font-family: Archivo; src: url(font/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
+@font-face { font-family: Archivo; src: url(font/archivo-ext.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0 }
 :root {
   color-scheme: light;
-  --bg: #f3f3f3; --panel: #fff; --campo: #f6f6f6; --ink: #141414; --dim: #666; --line: #e1e1e1; --bordo: #c9c9c9;
-  --accent: #141414; --su: #fff; --ombra: 0 1px 2px #0000000a, 0 12px 32px #0000001f;
-  --correggi: #8c2f2f; --dubbio: #dcb53f; --domanda: #93bdd6;
-  --tocco: color-mix(in srgb, var(--ink) 7%, transparent); --scelto: color-mix(in srgb, var(--ink) 12%, transparent);
-  --margin: 316px; --bar: 48px; --r: 8px;
-  accent-color: var(--accent); scrollbar-color: var(--bordo) transparent;
+  --blu: #2140ff; --giallo: #ffe500;
+  --bg: #ecedf2; --panel: #fff; --campo: #fff; --ink: #000; --dim: #4c4c55; --line: #000; --bordo: #000;
+  --striscia: var(--giallo); --surstriscia: #000; /* la fascia delle schede e la pagina iniziale */
+  --accent: var(--blu); --su: #fff; --dura: #000;
+  --correggi: #ff5a47; --dubbio: #ffd400; --domanda: #6cc4ff;
+  --b: 2px solid var(--line); --ombra: 5px 5px 0 var(--dura); --ombrina: 3px 3px 0 var(--dura);
+  --tocco: color-mix(in srgb, var(--ink) 9%, transparent); --scelto: var(--giallo); --suscelto: #000;
+  --margin: 324px; --bar: 52px;
+  accent-color: var(--blu); scrollbar-color: var(--dim) transparent;
 }
 /* stili del programma: bianco è quello qui sopra */
-[data-stile=grigio] { --bg: #b4b4b4; --panel: #cfcfcf; --campo: #dcdcdc; --dim: #484848; --line: #a2a2a2; --bordo: #858585; --ombra: 0 1px 2px #0000001a, 0 12px 32px #00000038; --domanda: #6fa3c2; --dubbio: #cfa32a }
-[data-stile=antracite], [data-stile=nero] { color-scheme: dark; --ink: #ececec; --accent: #f2f2f2; --su: #111; --ombra: 0 12px 32px #000000a6; --correggi: #a94747; --dubbio: #d4b04a; --domanda: #9cc3da }
-[data-stile=antracite] { --bg: #2b2b2b; --panel: #383838; --campo: #2f2f2f; --dim: #b3b3b3; --line: #4a4a4a; --bordo: #686868; --ombra: 0 12px 32px #00000073 }
-[data-stile=nero] { --bg: #0f0f0f; --panel: #181818; --campo: #101010; --dim: #9b9b9b; --line: #2c2c2c; --bordo: #444 }
+[data-stile=grigio] { --bg: #a9abb3; --panel: #cfd0d6; --campo: #e2e3e8; --dim: #3a3a42; --striscia: #8f929c; --blu: #1c36d6 }
+[data-stile=antracite], [data-stile=nero] { color-scheme: dark; --ink: #fff; --blu: #5c74ff; --su: #000; --line: #f2f2f2; --bordo: #f2f2f2; --surstriscia: #fff }
+[data-stile=antracite] { --bg: #2a2b31; --panel: #38393f; --campo: #2a2b31; --dim: #c3c4cc; --striscia: #1f2025; --dura: #0c0c0f }
+[data-stile=nero] { --bg: #0c0c0e; --panel: #17171a; --campo: #0c0c0e; --dim: #a9aab3; --striscia: #000; --dura: #3b3c45 }
 * { box-sizing: border-box }
 html, body { height: 100%; margin: 0 }
-body { display: flex; flex-direction: column; font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden }
+body { display: flex; flex-direction: column; font: 500 14px/1.45 Archivo, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow: hidden }
 [hidden] { display: none !important }
 .grow { flex: 1 }
 button, input, textarea { font: inherit; color: inherit }
-button { background: transparent; border: 1px solid transparent; border-radius: var(--r); padding: 5px 11px; cursor: pointer; white-space: nowrap; transition: background .12s }
+button { background: transparent; border: 2px solid transparent; border-radius: 0; padding: 4px 11px; cursor: pointer; white-space: nowrap }
 button:hover { background: var(--tocco) }
 button:disabled { opacity: .3; cursor: default; background: none }
-button.primary { background: var(--accent); color: var(--su); font-weight: 600 }
-button.primary:hover { background: color-mix(in srgb, var(--accent) 82%, var(--bg)) }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
-::selection { background: color-mix(in srgb, var(--ink) 24%, transparent) }
+/* i pulsanti in rilievo si abbassano sulla loro ombra quando si premono */
+button.primary { background: var(--accent); color: var(--su); border-color: var(--line); font-weight: 700; box-shadow: var(--ombrina); transition: translate .06s, box-shadow .06s }
+button.primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)) }
+button.primary:active { translate: 3px 3px; box-shadow: none }
+:focus-visible { outline: 3px solid var(--blu); outline-offset: 2px }
+::selection { background: var(--giallo); color: #000 }
 kbd { font: inherit; font-size: 12px; color: var(--dim); margin-left: 6px }
-small { font-size: 12px }
-svg { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
-input:not([type]), textarea, select { background: var(--campo); border: 1px solid var(--line); border-radius: var(--r) }
-input:not([type]):focus, textarea:focus, select:focus { outline: none; border-color: var(--dim) }
+small { font-size: 12.5px }
+svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter }
+input:not([type]), textarea, select { background: var(--campo); border: var(--b); border-radius: 0 }
+input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(--blu); outline-offset: -1px }
 
 /* barra */
-#bar { display: flex; align-items: center; gap: 2px; height: var(--bar); flex: none; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 5 }
-.ico { padding: 7px }
-.salva { display: flex } .salva button:first-child { padding-right: 5px; border-radius: var(--r) 0 0 var(--r) } .salva button:last-child { padding: 5px 6px; border-radius: 0 var(--r) var(--r) 0 }
-#salvam svg { width: 12px; height: 12px }
-.group { display: flex; align-items: center; gap: 2px; color: var(--dim); white-space: nowrap }
-#page { width: 44px; text-align: right; background: transparent; border-color: transparent; border-radius: 6px; padding: 3px 6px; color: var(--ink) }
-#page:hover, #page:focus { background: var(--campo); border-color: var(--line) }
-#pages { margin: 0 12px 0 4px }
+#bar { display: flex; align-items: center; gap: 2px; height: var(--bar); flex: none; padding: 0 12px; background: var(--panel); border-bottom: var(--b); z-index: 5 }
+.ico { padding: 6px }
+.salva { display: flex } .salva button:first-child { padding-right: 5px } .salva button:last-child { padding: 4px 6px }
+#salvam svg { width: 12px; height: 12px; stroke-width: 3 }
+.group { display: flex; align-items: center; gap: 2px; white-space: nowrap }
+#page { width: 48px; text-align: right; padding: 3px 7px; font-weight: 700 }
+#pages { margin: 0 12px 0 6px; color: var(--dim) }
 #filter { color: var(--dim) }
-#ai { margin: 0 4px 0 6px }
-#bar button[aria-pressed=true]:not(#filter), #temi [aria-pressed=true] { background: var(--scelto); font-weight: 600 }
+#ai { margin: 0 8px 0 8px }
+#bar button[aria-pressed=true]:not(#filter) { background: var(--scelto); color: var(--suscelto); border-color: var(--line); font-weight: 700 }
 .empty .doc-only { display: none }
 
 /* schede dei documenti aperti */
-#tabs { display: none; align-items: end; gap: 2px; padding: 6px 8px 0; background: var(--bg); overflow-x: auto; scrollbar-width: none; flex: none; user-select: none }
-.schede #tabs { display: flex } .schede { --tabs: 38px }
-.tab { display: flex; align-items: center; min-width: 90px; max-width: 260px; height: 32px; padding: 0 4px 0 12px; border-radius: var(--r) var(--r) 0 0; color: var(--dim); cursor: pointer; flex: 0 1 auto }
+#tabs { display: none; align-items: end; gap: 4px; padding: 7px 12px 0; background: var(--striscia); color: var(--surstriscia); border-bottom: var(--b); overflow-x: auto; scrollbar-width: none; flex: none; user-select: none }
+.schede #tabs { display: flex } .schede { --tabs: 42px }
+.tab { display: flex; align-items: center; min-width: 90px; max-width: 260px; height: 33px; padding: 0 4px 0 12px; border: 2px solid transparent; border-bottom: 0; cursor: pointer; flex: 0 1 auto }
 .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.tab:hover { background: var(--tocco) }
-.tab[aria-selected=true] { background: var(--panel); color: var(--ink); flex-shrink: 0 }
-.tab.trascina { cursor: grabbing; background: var(--bordo); color: var(--ink) }
-.tab input { width: 190px; height: 24px; border-color: var(--dim); border-radius: 4px; padding: 0 6px; user-select: text }
+.tab:hover { background: color-mix(in srgb, currentColor 12%, transparent) }
+.tab[aria-selected=true] { position: relative; top: 2px; background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 700; flex-shrink: 0 }
+.tab.trascina { cursor: grabbing; background: var(--blu); color: var(--su) }
+.tab input { width: 190px; height: 24px; padding: 0 6px; user-select: text; color: var(--ink) }
 .tab.rinomina { max-width: none; flex-shrink: 0 }
-.tab button { padding: 0 6px; margin-left: 6px; font-size: 11px; line-height: 20px; border-radius: 5px; color: var(--dim) }
-.tab button:hover { color: var(--ink); background: var(--scelto) }
-#nuova { padding: 2px 10px; font-size: 17px; line-height: 24px; margin-bottom: 2px; color: var(--dim) }
+.tab button { padding: 0 5px; margin-left: 6px; font-size: 11px; font-weight: 700; line-height: 18px }
+.tab button:hover { color: var(--su); background: var(--accent) }
+#nuova { padding: 0 9px; font-size: 19px; font-weight: 700; line-height: 25px; margin-bottom: 3px }
 
 /* pagine */
 #main { position: relative; flex: 1; min-height: 0 }
 #container { position: absolute; inset: 0; overflow: auto; outline: none }
 .empty #container { visibility: hidden }
-#viewer { padding: 14px var(--margin) 40px 14px; width: max-content; min-width: 100% }
-#viewer.removePageBorders .page { margin: 0 auto 12px; box-shadow: 0 0 0 1px #0000000f }
+#viewer { padding: 16px var(--margin) 40px 16px; width: max-content; min-width: 100% }
+#viewer.removePageBorders .page { margin: 0 auto 16px; box-shadow: 0 0 0 2px #000 }
+:is([data-stile=nero], [data-stile=antracite]) #viewer.removePageBorders .page { box-shadow: 0 0 0 2px var(--dim) }
 .annotationLayer, .annotationLayer * { pointer-events: none !important }
-.textLayer { cursor: text; --highlight-bg-color: #0000002b; --highlight-selected-bg-color: #0006 }
+.textLayer { cursor: text; font-weight: 400; line-height: 1; /* il peso dell'app falserebbe le misure di pdf.js */ --highlight-bg-color: #0000002b; --highlight-selected-bg-color: #0006 }
 .textLayer .highlight { --highlight-bg-color: #0000002b; --highlight-selected-bg-color: #0006 }
-.textLayer ::selection { background: #0000003d; color: transparent }
+.textLayer ::selection { background: #2140ff4d; color: transparent }
 [data-tema=scuro] .textLayer .highlight { --highlight-bg-color: #ffffff38; --highlight-selected-bg-color: #ffffff7a }
-[data-tema=scuro] .textLayer ::selection { background: #ffffff42 }
+[data-tema=scuro] .textLayer ::selection { background: #8494ff73 }
+.textLayer .margine::selection, [data-tema=scuro] .textLayer .margine::selection { background: transparent } /* non entra nella nota */
+.solomargine .textLayer .margine::selection { background: #2140ff4d } [data-tema=scuro] .solomargine .textLayer .margine::selection { background: #8494ff73 }
 #overlay { position: absolute; top: 0; left: 0; width: 0; height: 0 }
 #marks, #marks * { pointer-events: none }
-.t-correggi, [data-t=correggi] { --c: var(--correggi); --suc: #fff } .t-dubbio, [data-t=dubbio] { --c: var(--dubbio); --suc: #141414 } .t-domanda, [data-t=domanda] { --c: var(--domanda); --suc: #141414 }
-.mark { --correggi: #8c2f2f; --dubbio: #dcb53f; --domanda: #93bdd6; --q: 34%; position: absolute; background: color-mix(in srgb, var(--c) var(--q), transparent); border-bottom: 2px solid var(--c); mix-blend-mode: multiply; border-radius: 2px 2px 0 0 }
-.mark:is(.t-dubbio, .t-domanda) { --q: 46% }
-.mark.on, .mark.on:is(.t-dubbio, .t-domanda) { --q: 72% } .mark.on.t-correggi { --q: 52% }
-.mark.risolta { --q: 12% !important; border-color: #0000 }
-.mark.on.risolta { --q: 26% !important }
-.mark.area { --q: 12% !important; border: 2px solid var(--c); border-radius: 4px }
+.t-correggi, [data-t=correggi] { --c: var(--correggi); --suc: #000 } .t-dubbio, [data-t=dubbio] { --c: var(--dubbio); --suc: #000 } .t-domanda, [data-t=domanda] { --c: var(--domanda); --suc: #000 }
+.mark { --q: 38%; position: absolute; background: color-mix(in srgb, var(--c) var(--q), transparent); border-bottom: 2px solid var(--c); mix-blend-mode: multiply }
+.mark:is(.t-dubbio, .t-domanda) { --q: 52% }
+.mark.on, .mark.on:is(.t-dubbio, .t-domanda) { --q: 88% } .mark.on.t-correggi { --q: 66% }
+.mark.risolta { --q: 14% !important; border-color: #0000 }
+.mark.on.risolta { --q: 30% !important }
+.mark.area { --q: 14% !important; border: 3px solid var(--c) }
 .mark.area.risolta { border-color: color-mix(in srgb, var(--c) 35%, transparent) }
 
 /* note a margine */
-.card { position: absolute; width: 286px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 9px 36px 9px 14px; cursor: pointer; overflow-wrap: anywhere; transition: border-color .12s }
-.card::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 4px; background: var(--c); border-radius: var(--r) 0 0 var(--r) }
-.card.risolta::before { opacity: .4 }
-.card:hover { border-color: var(--bordo) }
-.card.on { border-color: var(--ink); box-shadow: var(--ombra); z-index: 2 }
+.card { position: absolute; width: 286px; background: var(--panel); border: var(--b); padding: 9px 38px 10px 22px; cursor: pointer; overflow-wrap: anywhere }
+.card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 11px; background: var(--c); border-right: var(--b) }
+.card.risolta { border-color: color-mix(in srgb, var(--line) 38%, var(--bg)) }
+.card.risolta::before { opacity: .35 }
+.card:hover { background: color-mix(in srgb, var(--c) 14%, var(--panel)) }
+.card.on { border-color: var(--line); box-shadow: var(--ombra); z-index: 2 }
 .card .com { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden }
 .card.on .com { -webkit-line-clamp: none }
 .card .com:empty::before { content: "Solo evidenziato"; color: var(--dim) }
-.card .ris { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--dim); white-space: pre-wrap }
-.card .aut, .card .tipo { font-size: 12px; color: var(--dim); margin-bottom: 1px }
-.card .aut { font-weight: 600 }
-.card .mia { margin-top: 7px; padding-left: 9px; border-left: 2px solid var(--ink); white-space: pre-wrap }
-.card.risolta { background: transparent }
+.card .ris { margin-top: 8px; padding-top: 8px; border-top: var(--b); color: var(--dim); white-space: pre-wrap }
+.card .aut, .card .tipo { font-size: 12.5px; color: var(--dim); margin-bottom: 1px }
+.card .aut { font-weight: 700; color: var(--ink) }
+.card .mia { margin-top: 7px; padding-left: 9px; border-left: 4px solid var(--blu); white-space: pre-wrap }
+.card.risolta:not(.on) { background: transparent }
 .card.risolta .mia, .card.risolta .aut, .card.risolta .tipo { display: none }
 .card.risolta .com { color: var(--dim); -webkit-line-clamp: 1 }
-.card .ok { position: absolute; top: 8px; right: 8px; width: 21px; height: 21px; padding: 0; border: 1px solid var(--bordo); border-radius: 50%; color: transparent; font-size: 12px; line-height: 1 }
-.card .ok:hover { color: var(--ink); border-color: var(--ink) }
-.card.risolta .ok { background: var(--dim); border-color: var(--dim); color: var(--panel) }
-.warn { font-weight: 600 }
-.warn::before, #toast.err::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-right: 6px; border: 1.5px solid; border-radius: 50%; font-size: 10px; font-weight: 700; line-height: 1 }
+.card .ok { position: absolute; top: 7px; right: 7px; width: 23px; height: 23px; padding: 0; border: var(--b); color: transparent; font-size: 13px; font-weight: 700; line-height: 1 }
+.card .ok:hover { color: var(--ink) }
+.card.risolta .ok { background: var(--blu); color: var(--su) }
+.warn { font-weight: 700 }
+.warn::before, #toast.err::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; margin-right: 6px; background: var(--correggi); color: #000; border: 2px solid var(--line); font-size: 11px; font-weight: 800; line-height: 1 }
 .warn:empty { display: none }
-.card .warn { font-size: 12px; margin-top: 5px }
+.card .warn { font-size: 12.5px; margin-top: 5px }
 
 /* scrittura nota */
-#pop { position: absolute; width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: var(--ombra); z-index: 10 }
-#revisore { white-space: pre-wrap; max-height: 28vh; overflow: auto; margin-bottom: 10px; padding: 2px 4px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
-#revisore b { display: block; font-size: 12px; font-weight: 600; color: var(--dim) }
-#types { display: flex; gap: 2px; margin-bottom: 8px }
-#types button { padding: 3px 10px; font-size: 13px; color: var(--dim) }
-#types button[aria-pressed=true] { background: var(--c); color: var(--suc); font-weight: 600 }
-#types [data-t]:not([aria-pressed=true])::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c) }
+#pop { position: absolute; width: 388px; background: var(--panel); border: 3px solid var(--line); padding: 12px; box-shadow: 6px 6px 0 var(--dura); z-index: 10 }
+#revisore { white-space: pre-wrap; max-height: 28vh; overflow: auto; margin-bottom: 10px; padding: 0 2px 10px; border-bottom: var(--b); overflow-wrap: anywhere }
+#revisore b { display: block; font-size: 12.5px }
+#types { display: flex; gap: 6px; margin-bottom: 10px }
+#types button { padding: 2px 9px; font-size: 13px }
+#types button[aria-pressed=true] { background: var(--c); color: var(--suc); border-color: var(--line); font-weight: 700 }
+#types [data-t]:not([aria-pressed=true])::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1.5px solid var(--line); background: var(--c) }
 #txt { display: block; width: 100%; resize: vertical; min-height: 66px; max-height: 40vh; field-sizing: content; padding: 8px 10px }
 #preply { white-space: pre-wrap; color: var(--dim); margin-top: 8px }
 #preply:empty { display: none }
-.hint { color: var(--dim); font-size: 12px; margin-top: 7px }
+.hint { color: var(--dim); font-size: 12.5px; margin-top: 8px }
 
-#find { position: absolute; top: calc(var(--bar) + 8px + var(--tabs, 0px)); right: 24px; display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; z-index: 20; box-shadow: var(--ombra) }
+/* modifica del testo */
+#contorno { position: absolute; border: 2px dashed var(--blu); pointer-events: none; z-index: 1 }
+.modifica .textLayer { cursor: default } .sutesto .textLayer, .sutesto .textLayer span { cursor: text !important }
+#riscrivi { position: absolute; background: var(--panel); border: 3px solid var(--line); padding: 10px 12px 12px; box-shadow: 6px 6px 0 var(--dura); z-index: 11 }
+#nuovotesto { display: block; width: 100%; resize: none; field-sizing: content; min-height: 1.6em; max-height: 60vh; padding: 2px 3px; border-width: 0; font-synthesis: none }
+#rerr { display: flex; align-items: flex-start; margin-top: 10px; font-size: 13.5px } #rerr:empty { display: none }
+#riscrivi .piede { margin-top: 10px; font: 500 14px/1.45 Archivo, "Segoe UI", sans-serif } #riscrivi .piede button:not(.primary) { border-color: var(--line) }
+
+#find { position: absolute; top: calc(var(--bar) + 12px + var(--tabs, 0px)); right: 24px; display: flex; align-items: center; gap: 2px; background: var(--panel); border: 3px solid var(--line); padding: 6px; z-index: 20; box-shadow: var(--ombra) }
 #q { width: 230px; padding: 4px 10px }
 #qn { color: var(--dim); min-width: 52px; text-align: center }
 
 /* finestre e avvisi */
-[popover] { position: fixed; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: var(--ombra) }
-#aspettop { inset: calc(var(--bar) + 6px + var(--tabs, 0px)) 12px auto auto; width: 280px; padding: 14px }
-#temi { display: flex; gap: 2px; margin-bottom: 14px; padding: 3px; background: var(--campo); border-radius: 10px }
-#temi button { flex: 1 }
-#temi [aria-pressed=true] { background: var(--accent); color: var(--su) }
-#aspettop h2, #salvap h2 { font-size: 12px; font-weight: 600; color: var(--dim) }
-#aspettop h2 { margin: 0 0 6px }
-#stili { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 18px }
-#stili button { display: flex; align-items: center; gap: 8px; border-color: var(--line) }
+[popover] { position: fixed; margin: 0; border: 3px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ink); box-shadow: var(--ombra) }
+#aspettop { inset: calc(var(--bar) + 10px + var(--tabs, 0px)) 16px auto auto; width: 300px; padding: 16px }
+#temi { display: flex; margin-bottom: 16px; border: var(--b) }
+#temi button { flex: 1; border: 0; padding-block: 6px } #temi button + button { border-left: var(--b) }
+#temi [aria-pressed=true], #stili [aria-pressed=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
+#aspettop h2, #salvap h2, #welcome h2 { font-size: 15px; font-weight: 800; font-stretch: 112% }
+#aspettop h2 { margin: 0 0 8px }
+#stili { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 18px }
+#stili button { display: flex; align-items: center; gap: 8px; border: var(--b) }
 #stili [data-s=windows] { grid-column: 1 / -1; justify-content: center }
-#stili [aria-pressed=true] { border-color: var(--ink); background: var(--scelto); font-weight: 600 }
-#stili i { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #8a8a8a; background: #fff }
-#stili [data-s=grigio] i { background: #b4b4b4 } #stili [data-s=antracite] i { background: #383838 } #stili [data-s=nero] i { background: #0a0a0a }
-#aspettop label { display: flex; justify-content: space-between }
+#stili i { flex: none; width: 16px; height: 16px; border: 2px solid #000; background: #fff; outline: 1px solid #fff }
+#stili [data-s=grigio] i { background: #a9abb3 } #stili [data-s=antracite] i { background: #38393f } #stili [data-s=nero] i { background: #000 }
+#stili [data-s=windows] i { display: none }
+#aspettop label { display: flex; justify-content: space-between; font-weight: 700 }
 #lum { width: 100% }
-.drop #main::after { content: ""; position: absolute; inset: 10px; border: 2px dashed var(--ink); border-radius: 12px; pointer-events: none; z-index: 30 }
-#busy { position: absolute; inset: 0; display: flex; gap: 12px; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 82%, transparent); z-index: 25; animation: appare .1s .2s both }
+.drop #main::after { content: ""; position: absolute; inset: 14px; border: 6px solid var(--blu); pointer-events: none; z-index: 30 }
+#busy { position: absolute; inset: 0; display: flex; gap: 14px; align-items: center; justify-content: center; font-weight: 700; background: color-mix(in srgb, var(--bg) 86%, transparent); z-index: 25; animation: appare .1s .2s both }
 @keyframes appare { from { opacity: 0 } }
-.spin { width: 20px; height: 20px; border: 2px solid var(--bordo); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite }
+.spin { width: 22px; height: 22px; background: var(--giallo); border: 3px solid var(--line); animation: spin 1.2s steps(4) infinite }
 @keyframes spin { to { transform: rotate(1turn) } }
-#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(720px, 92vw); display: flex; align-items: center; gap: 12px; background: var(--accent); color: var(--su); padding: 9px 16px; border-radius: 10px; box-shadow: var(--ombra); z-index: 40; white-space: pre-line; overflow-wrap: anywhere }
-#toast.err { background: var(--panel); color: var(--ink); border: 1.5px solid var(--ink) } #toast.err::before { margin: 0 }
-#toast button { border-color: color-mix(in srgb, currentColor 35%, transparent); padding: 3px 10px }
-#toast button:hover { background: color-mix(in srgb, currentColor 14%, transparent) }
-dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 22px 24px; max-width: 560px; box-shadow: var(--ombra) }
-dialog::backdrop { background: #0000008c }
-dialog h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600 }
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(720px, 92vw); display: flex; align-items: center; gap: 12px; background: var(--giallo); color: #000; font-weight: 600; padding: 9px 16px; border: 3px solid #000; box-shadow: 5px 5px 0 var(--dura); z-index: 40; white-space: pre-line; overflow-wrap: anywhere }
+#toast.err { background: var(--panel); color: var(--ink); border-color: var(--line) } #toast.err::before { margin: 0 }
+#toast button { border-color: currentColor; padding: 1px 10px; font-weight: 700 }
+#toast button:hover { background: #000; color: var(--giallo) }
+dialog { border: 3px solid var(--line); background: var(--panel); color: var(--ink); padding: 24px 26px; max-width: 580px; box-shadow: 9px 9px 0 var(--dura) }
+dialog::backdrop { background: #0009 }
+dialog h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.1; font-weight: 850; font-stretch: 118%; letter-spacing: -.01em }
 dialog p { margin: 0 0 16px; max-width: 60ch; color: var(--dim) }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 18px }
-dd { margin: 0; color: var(--dim) }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 20px }
+dt { font-weight: 700 } dd { margin: 0; color: var(--dim) }
 #chinome { width: 100%; padding: 8px 10px; margin-bottom: 16px }
 #tradset label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 14px }
 #tradset form { margin-top: 16px }
+#keys form { display: flex; flex-wrap: wrap; gap: 8px } #keys form button:not(.primary) { border-color: var(--line) }
+#nuvcosa { display: grid; gap: 10px; margin-bottom: 16px }
+#nuvcosa label { display: flex; align-items: flex-start; gap: 10px } #nuvcosa input { flex: none; margin: 4px 0 0 }
+#nuvola small { display: block; font-size: 12.5px; font-weight: 400; color: var(--dim) } #nuvole button { text-align: left; overflow-wrap: anywhere } #nuvole small { color: inherit }
+#nuvola form { margin-top: 16px }
 select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
-.piede { display: flex; align-items: center; gap: 8px; color: var(--dim) }
+.piede { display: flex; align-items: center; gap: 10px; color: var(--dim) }
 .piede > :first-child { margin-right: auto }
 .piede button { color: var(--ink) } .piede button.primary { color: var(--su) }
 
-/* pagina iniziale */
-#welcome { --col: min(640px, 90vw); position: absolute; inset: 0; display: none; grid-template-columns: var(--col); justify-content: center; align-content: safe center; overflow: auto; padding: 32px 20px }
+/* pagina iniziale: il nome è un passaggio evidenziato, con la sua nota a fianco */
+#welcome { position: absolute; inset: 0; display: none; grid-template-columns: minmax(0, 940px); justify-content: center; align-content: start; overflow: auto; padding: clamp(28px, 8vh, 84px) 40px 40px; background: var(--striscia) }
 .empty #welcome { display: grid }
-#welcome h1 { font-size: 30px; font-weight: 600; letter-spacing: -.02em; margin: 0 }
-#welcome p { color: var(--dim); margin: 4px 0 20px }
-#welcome .azioni { display: flex; align-items: center; gap: 8px; margin-bottom: 8px }
-#welcome .azioni button { padding: 8px 16px }
+.apertura { display: flex; flex-wrap: wrap; align-items: flex-start }
+#welcome h1 { flex: none; margin: 0; padding: .04em .16em .1em; font-size: clamp(56px, 10.4vw, 124px); line-height: 1; font-weight: 900; font-stretch: 125%; letter-spacing: -.045em; background: #2140ff; color: #fff; border: 4px solid var(--line) }
+.invito { flex: 1 1 320px; max-width: 440px; margin: clamp(76px, 12.6vw, 150px) 0 0 -72px; padding: 16px 18px 18px 30px; position: relative; background: var(--panel); border: 3px solid var(--line); box-shadow: 7px 7px 0 var(--dura) }
+.invito::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--domanda); border-right: 3px solid var(--line) }
+#welcome p { margin: 0 0 16px; font-size: 17px; line-height: 1.35; font-weight: 600 }
+#welcome .azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+#welcome .azioni button { padding: 8px 15px }
 #pc { border-color: var(--line) }
-#welcome h2 { font-size: 12px; font-weight: 600; color: var(--dim); margin: 24px 0 6px }
+#welcome h2 { margin: 40px 0 10px; font-size: 21px; color: var(--surstriscia) }
 .docs { list-style: none; padding: 0; margin: 0 }
-#welcome .docs li { border-top: 1px solid var(--line) }
+#welcome .docs { background: var(--panel); border: 3px solid var(--line) } #welcome .docs:empty { display: none }
+#welcome .docs li + li { border-top: var(--b) }
 .docs button { display: block; width: 100%; text-align: left; padding: 8px 10px }
-#welcome .docs button { padding: 10px 12px; margin: 2px -12px; width: calc(100% + 24px) }
+#welcome .docs button { padding: 10px 14px }
+#welcome .docs button:hover, .docs button.on { background: var(--scelto); color: var(--suscelto) } :is(#welcome .docs button:hover, .docs button.on) small { color: inherit }
+[data-stile=bianco] #welcome .docs button:hover { background: #dfe4ff }
 .docs span, .docs small { display: block; overflow: hidden; text-overflow: ellipsis }
-.docs small { color: var(--dim) }
-.docs button.on { background: var(--scelto) }
+.docs span { font-weight: 700 } .docs small { color: var(--dim) }
 .docs button.manca { opacity: .5 }
-#lib { width: min(700px, 94vw); padding: 14px }
-#libq { width: 100%; font-size: 16px; padding: 10px 14px }
-#liblist { width: 100%; height: min(440px, 56vh); overflow: auto; margin: 10px 0 }
+#sugg { justify-self: start; margin-top: 32px; padding: 0; border: 0; border-bottom: 2px solid; font-weight: 700; color: var(--surstriscia) } #sugg:hover { background: none; border-bottom-width: 4px }
+#lib { width: min(700px, 94vw); padding: 16px }
+#libq { width: 100%; font-size: 17px; padding: 10px 14px }
+#liblist { width: 100%; height: min(440px, 56vh); overflow: auto; margin: 12px 0 }
 #dirs label { display: flex; gap: 8px; padding: 4px 0; overflow-wrap: anywhere }
-#consenso .piede { margin-top: 14px }
+#diradd { border-color: var(--line); margin-top: 6px }
+#consenso .piede { margin-top: 16px }
 
 /* temi delle pagine */
 [data-tema=grigio] { --page-bg-color: #c6c6c6 }
@@ -194,61 +225,63 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 /* l'inverso esatto del filtro scuro, solo sulle figure */
 .figura { position: absolute; display: none }
 [data-tema=scuro] .figura { display: block; -webkit-backdrop-filter: hue-rotate(180deg) invert(1) contrast(1.25); backdrop-filter: hue-rotate(180deg) invert(1) contrast(1.25) }
-[data-tema=scuro] .mark { --correggi: #a94747; --dubbio: #d4b04a; --domanda: #9cc3da; mix-blend-mode: screen } /* schiarisce la pagina, non vela il testo */
-[data-tema=scuro] .mark:is(.t-dubbio, .t-domanda) { --q: 30% }
+[data-tema=scuro] .mark { --correggi: #d2402f; --dubbio: #b89600; --domanda: #2f8fd0; mix-blend-mode: screen } /* schiarisce la pagina, non vela il testo */
+[data-tema=scuro] .mark:is(.t-dubbio, .t-domanda) { --q: 42% }
 [data-tema=scuro] .mark.t-correggi { --q: 46% }
-[data-tema=scuro] .mark.on { --q: 50% }
+[data-tema=scuro] .mark.on { --q: 64% }
 [data-tema=scuro] .mark.on.t-correggi { --q: 72% }
 .textLayerImages { display: none }
 #velo { position: absolute; inset: 0; background: #000; opacity: var(--velo, 0); pointer-events: none; z-index: 3; transition: opacity .6s }
 .empty #velo { display: none }
 
 /* traduzione: in cima alla colonna delle note, con lo stesso carattere */
-#trads { position: absolute; top: 12px; right: 16px; width: 286px; max-height: 45%; overflow: auto; background: var(--panel); border: 1.5px solid var(--ink); border-radius: var(--r); box-shadow: var(--ombra); overflow-wrap: anywhere; z-index: 9 }
+#trads { position: absolute; top: 12px; right: 18px; width: 286px; max-height: 45%; overflow: auto; background: var(--panel); border: 3px solid var(--line); box-shadow: var(--ombra); overflow-wrap: anywhere; z-index: 9 }
 #trads:empty { display: none }
 #trads.basso { top: auto; bottom: 20px }
-#find:not([hidden]) ~ #main #trads:not(.basso) { top: 64px }
+#find:not([hidden]) ~ #main #trads:not(.basso) { top: 74px }
 #trads > * { margin: 9px 12px }
-#trads .testa { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 4px 4px 4px 12px; background: var(--accent); color: var(--su) }
-#trads .testa b { font-weight: 600 }
-#trads .testa button { font-size: 12px; padding: 1px 7px; white-space: normal; text-align: right }
-#trads .testa button:hover { background: color-mix(in srgb, currentColor 16%, transparent) }
+#trads .testa { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 4px 4px 4px 12px; background: var(--giallo); color: #000; border-bottom: 3px solid var(--line) }
+#trads .testa b { font-weight: 800 }
+#trads .testa button { font-size: 12.5px; padding: 0 7px; white-space: normal; text-align: right }
+#trads .testa button:hover { background: #0002 }
 .parole { cursor: copy; white-space: pre-wrap }
-.parole.copiato::after { content: " copiato"; font-size: 12px; color: var(--dim) }
-#trads .nota { font-size: 12px; color: var(--dim) }
+.parole.copiato::after { content: " copiato"; font-size: 12.5px; color: var(--dim) }
+#trads .nota { font-size: 12.5px; color: var(--dim) }
 
 /* salvataggio e versioni */
-#salvap { inset: auto; width: 420px; max-height: 70vh; overflow: auto; padding: 8px }
+#salvap { inset: auto; width: 430px; max-height: 70vh; overflow: auto; padding: 8px }
 #salvap > button { display: flex; width: 100%; justify-content: space-between; text-align: left }
-#salvap h2 { margin: 8px 0 4px; padding: 12px 12px 0; border-top: 1px solid var(--line) }
-.versione { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; border-radius: var(--r) }
+#salvap h2 { margin: 8px 0 4px; padding: 12px 12px 0; border-top: var(--b) }
+.versione { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px }
 .versione:hover { background: var(--tocco) }
 .versione div { flex: 1; min-width: 0 } .versione small { display: block; color: var(--dim) }
-.versione button { border-color: var(--line); padding: 2px 9px; font-size: 13px }
+.versione button { border-color: var(--line); padding: 1px 9px; font-size: 13px }
 #versioni .nota { color: var(--dim); padding: 4px 12px 8px }
 
 @media (max-width: 1010px) { .group button, #filter { display: none !important } }
-@media (max-width: 900px) { :root { --margin: 236px } .card, #trads { width: 212px } }
+@media (max-width: 960px) { .invito { margin: -14px 0 0 40px } }
+@media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } }
 @media (max-width: 760px) { #bar { gap: 0; padding: 0 4px } #bar button { padding-inline: 7px } #pages { margin-right: 4px } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 3s } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 6s } }
 
 /* ---- browser, iPhone e iPad (web/piattaforma.js) ---- */
-:root:not([data-web]) .solo-web, [data-web] .solo-pc, [data-web] #auto, [data-web] #autoinfo, [data-web] #libdirs, .solo-tocco, .tasti { display: none }
+:root:not([data-web]) .solo-web, [data-web] .solo-pc { display: none !important } /* vince anche sul menu di Salva */
+[data-web] #auto, [data-web] #autoinfo, [data-web] #libdirs, .solo-tocco, .tasti { display: none }
 [data-web] body { position: fixed; inset: 0; height: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--panel); -webkit-text-size-adjust: 100%; overscroll-behavior: none }
 [data-web] #main { background: var(--bg) }
 [data-web] #container { touch-action: pan-x pan-y; overscroll-behavior: contain }
 [data-web] :is(#bar, #sotto, #annota, #pop, #tabs, .card) { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
-[data-web] #txt { -webkit-user-select: text; user-select: text }
+[data-web] :is(#txt, #nuovotesto) { -webkit-user-select: text; user-select: text }
 [data-web] .docs li { display: flex; align-items: center } [data-web] .docs li button:first-child { min-width: 0; flex: 1; width: auto; margin-right: 0 }
 #welcome .docs .via { width: auto; margin: 0; padding: 8px 10px; color: var(--dim); font-size: 13px }
 .scelte { display: grid; gap: 8px } .scelte button { border-color: var(--line); padding: 10px 14px; white-space: normal } .scelte button:first-child { background: var(--accent); color: var(--su) }
-#installa { border: 1px solid var(--bordo); border-radius: var(--r); padding: 12px 14px; margin-bottom: 18px }
-#annota { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 12px 28px; border-radius: 999px; font-weight: 600; box-shadow: var(--ombra); z-index: 12 }
+#installa { border: var(--b); padding: 12px 14px; margin-bottom: 16px }
+#annota { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 12px 28px; font-weight: 700; box-shadow: var(--ombra); z-index: 12 }
 .modoarea #container { touch-action: none !important; -webkit-user-select: none; user-select: none } .modoarea .textLayer { cursor: crosshair; pointer-events: none }
-#elenco { position: fixed; inset: auto 0 calc(54px + env(safe-area-inset-bottom)); max-height: 66%; overflow: auto; overscroll-behavior: contain; padding: 0 12px 12px; background: var(--bg); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: var(--ombra); z-index: 15 }
+#elenco { position: fixed; inset: auto 0 calc(54px + env(safe-area-inset-bottom)); max-height: 66%; overflow: auto; overscroll-behavior: contain; padding: 0 12px 12px; background: var(--bg); border-top: 3px solid var(--line); z-index: 15 }
 #elenco header { position: sticky; top: 0; display: flex; align-items: center; padding: 6px 0; background: var(--bg); z-index: 3 }
-#sotto { display: flex; flex: none; justify-content: space-between; gap: 6px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); z-index: 16 }
-#sotto button { min-height: 42px; margin: 0; padding: 0 16px } #sotto button:not(.primary) { border-color: var(--line) } #sotto [aria-pressed=true] { background: var(--scelto); font-weight: 600 }
+#sotto { display: flex; flex: none; justify-content: space-between; gap: 6px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border-top: var(--b); z-index: 16 }
+#sotto button { min-height: 42px; margin: 0; padding: 0 11px } #sotto button:not(.primary) { border-color: var(--line) } #sotto [aria-pressed=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
 .empty #sotto { display: none }
 
 @media (pointer: coarse) {
@@ -269,17 +302,17 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .stretto.scrive #viewer { padding-bottom: 75vh }
 .stretto #bar { gap: 0; padding: 0 4px } .stretto #bar button { padding-inline: 8px } .stretto #bar .ico { min-width: 34px; padding-inline: 4px }
 .stretto #open, .stretto #help { display: none } .stretto.empty #open { display: block }
-.stretto #page { width: 40px; padding: 3px 4px } .stretto #pages { margin: 0 2px }
+.stretto #page { width: 42px; padding: 3px 4px } .stretto #pages { margin: 0 2px }
 .stretto #cards { display: flex; flex-direction: column; gap: 8px }
 .stretto .card { position: relative; left: 0 !important; top: 0 !important; width: auto; min-height: 48px; padding-top: 12px; padding-bottom: 12px }
 .stretto #filter { display: block !important }
-.stretto #pop { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: var(--tastiera, 0px); width: auto; border-width: 1px 0 0; border-radius: 14px 14px 0 0; padding-bottom: calc(10px + max(0px, env(safe-area-inset-bottom) - var(--tastiera, 0px))); z-index: 20 }
-.stretto #txt { max-height: 22vh } .stretto #revisore { max-height: 16vh }
+.stretto :is(#pop, #riscrivi) { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: var(--tastiera, 0px); width: auto; border-width: 3px 0 0; box-shadow: none; padding-bottom: calc(10px + max(0px, env(safe-area-inset-bottom) - var(--tastiera, 0px))); z-index: 20 }
+.stretto #txt { max-height: 22vh } .stretto #nuovotesto { max-height: 34vh; font-size: 16px !important } .stretto #revisore { max-height: 16vh }
 .stretto #types button { flex: 1; padding-inline: 6px } .stretto #types .grow { display: none }
 
 .stretto :is(#salvap, #aspettop) { left: 8px !important; right: 8px; width: auto }
 .stretto #salvap > button { white-space: normal } .stretto .versione { flex-wrap: wrap } .stretto .versione div { flex-basis: 100% }
 .stretto #find { left: 8px; right: 8px } .stretto #q { flex: 1; width: 0 }
-.stretto #welcome { align-content: start } .stretto #welcome .azioni { flex-wrap: wrap }
+.stretto #welcome { padding: 24px 16px 32px } .stretto .apertura { display: block } .stretto #welcome h1 { display: inline-block; font-size: min(17.5vw, 96px) } .stretto .invito { margin: -10px 0 0 16px; max-width: none }
 @media (max-width: 370px) { .stretto #bar button { padding-inline: 5px } .stretto #bar .ico { min-width: 28px } .stretto #page { width: 32px } .stretto #sotto button { padding-inline: 11px } }
 @media (max-height: 500px) { .stretto #txt { min-height: 42px } }

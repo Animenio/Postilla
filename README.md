@@ -4,7 +4,7 @@
 
 Postilla è un lettore di PDF e Word per fare revisioni veloci. Selezioni un passaggio, scrivi la nota, premi Invio e continui a leggere. Le note finiscono in un file che un'AI può leggere, per correggere il documento e risponderti nella nota stessa.
 
-![Postilla nello stile nero chiaro, con tre tipi di nota](docs/nero.png)
+![Postilla con tre note a margine: una correzione, un punto non chiaro e una domanda](docs/note.png)
 
 ## Perché è nata
 
@@ -12,7 +12,7 @@ Rivedere un documento lungo, come una tesi, un articolo o una relazione, con gli
 
 Postilla nasce per togliere questi passaggi:
 
-1. **Leggi** il documento così com'è, senza rischiare di modificarlo: non c'è un editor, per scelta.
+1. **Leggi** il documento così com'è, senza rischiare di modificarlo: il testo si cambia solo quando accendi **Modifica**.
 2. **Annoti** in un gesto solo: selezioni, scrivi, Invio.
 3. **Affidi le note a un'AI**: ogni nota porta con sé il passaggio, la pagina, la sezione e il testo intorno, quindi l'AI sa dove intervenire.
 4. **Controlli** le risposte accanto al testo e segni risolto ciò che va bene.
@@ -20,7 +20,7 @@ Postilla nasce per togliere questi passaggi:
 Tre principi guidano il progetto:
 
 - **Fluidità**: niente finestre di conferma inutili; tutto si salva da solo e riprendi da dove eri.
-- **Il documento è tuo**: l'originale non viene mai ritoccato mentre leggi e annoti. Documenti, note e traduzioni restano sul tuo dispositivo; esce solo ciò che copi tu.
+- **Il documento è tuo**: l'originale non viene mai ritoccato mentre leggi e annoti, e prima di una modifica al testo ne viene salvata una versione. Documenti, note e traduzioni restano sul tuo dispositivo; esce solo ciò che copi tu.
 - **Dall'inizio alla fine**: i commenti di un revisore in Word diventano note, e le note tornano commenti veri in Word o PDF.
 
 Postilla non contiene un'AI e non è legata a un servizio: usi quella che preferisci.
@@ -48,9 +48,21 @@ Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-ip
 - Apri uno o più file trascinandoli nella finestra, con `Ctrl+O` o con "Apri con": ogni documento ha la sua scheda (`Ctrl+Tab` passa alla successiva, `Ctrl+W` chiude, `+` ne apre un'altra). **Home** (`Ctrl+H`) mostra i documenti aperti, i recenti e quelli del PC, con pagina e note da risolvere. Le schede si spostano trascinandole.
 - **Rinominare il file**: doppio clic sul titolo della scheda, o `F2`. Cambia nome anche il file delle note; un file esistente non viene mai sostituito.
 - **Seleziona il testo**: il riquadro si apre già pronto per scrivere. `Invio` salva, `Esc` annulla. Anche un clic fuori salva.
+  Se il passaggio continua nella pagina dopo, intestazioni, piè di pagina e numeri restano fuori dalla nota; per annotare proprio quelli, seleziona solo loro.
 - `Alt+1/2/3`: Correggi, Non chiaro, Domanda (l'AI risponde senza toccare il testo).
 - `Ctrl+trascina`: nota su un'area, per figure, tabelle e scansioni.
 - `J`/`K` scorre le note, `R` risolve, `Canc` elimina, `Ctrl+Z` annulla. `F1` elenca tutto.
+
+## Modificare il testo
+
+![Un paragrafo aperto in modifica](docs/modifica.png)
+
+Premi **Modifica** (`E`) e clicca un paragrafo: scrivi, cancella, aggiungi e premi `Invio`. Se trascini su alcune parole le trovi già selezionate. `Esc` lascia tutto com'era, **Svuota** toglie il paragrafo.
+
+- La modifica va **nel documento aperto**. Prima di toccarlo Postilla ne salva una versione, a cui torni dal menu ▾ di Salva; `Ctrl+Z` e `Ctrl+Y` valgono finché non chiudi il programma.
+- **PDF**: il vecchio testo viene tolto dal file, non coperto. Il paragrafo si reimpagina con lo stesso carattere; se a quel carattere manca una lettera, la parola usa quello più simile. In un PDF le righe sotto non si spostano: se il testo nuovo non ci sta, Postilla dice di quanto accorciarlo.
+- **Word** (`.docx`): cambiano solo le parole toccate e la formattazione resta. Il testo prodotto da un campo, come una citazione di Zotero, è protetto. Se il file è aperto in Word, chiudilo prima.
+- Non si modificano scansioni, PDF protetti o firmati, testo dentro le figure, caselle di testo di Word, `.doc`, `.rtf` e `.odt`. Sottolineature e collegamenti di un PDF restano dove erano.
 
 ## Su iPhone e iPad
 
@@ -58,7 +70,7 @@ La versione web è una pagina che si aggiunge alla schermata Home e poi si apre 
 
 1. Apri in Safari **<https://animenio.github.io/Postilla/>**, tocca **Condividi → Aggiungi alla schermata Home** e usa Postilla da quell'icona. Fallo prima di aggiungere documenti: Safari e l'icona hanno archivi separati, e quello di Safari può essere svuotato dopo 7 giorni senza usarlo.
 2. **Apri un documento** e scegli un PDF. Per un file Word, prima salvalo come PDF.
-3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci.
+3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi.
 4. **Copia per l'AI** copia le note aperte: l'AI risponde nella chat, perché non può leggere i file del telefono.
 
 Documenti, note e versioni stanno dentro il browser del dispositivo e non vengono inviati da nessuna parte. Per questo **non si sincronizzano** e si perdono se elimini l'icona o i dati del sito: dal menu ▾ di Salva, **Esporta il progetto** crea un file `.postilla` da tenere come copia o da aprire in Postilla su un altro dispositivo.
@@ -66,9 +78,9 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 ## Lettura
 
-![Gli stili di Postilla](docs/bianco.png)
+![Postilla nello stile nero, con le pagine scure](docs/nero.png)
 
-- **Aspetto**: stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Hanno un colore solo le note: Correggi rosso scuro, Non chiaro giallo, Domanda azzurro.
+- **Aspetto**: stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
 - **Auto** (`A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
 - **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase.
   Usa il motore di Firefox (Bergamot) sul PC: da Mozilla si scaricano l'elenco delle lingue e, quando lo chiedi, i modelli (circa 25 MB per direzione).
@@ -83,10 +95,15 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.
 - **Salva** (`Ctrl+S`): tiene una versione di documento, note e punto di lettura in `Nome.docx.postilla`, accanto al documento. Dal menu ▾ si torna a una versione o se ne apre una copia; prima di tornare indietro lo stato attuale viene salvato. Il file `.postilla` si apre anche da solo, su un altro PC: ricrea il documento dall'ultima versione.
 - **Salva con nome** (`Ctrl+Maiusc+S`, o menu ▾ di Salva): scegli nome, cartella e formato (Word o PDF) di una copia con le note aperte come commenti veri. L'originale non cambia. La prima volta chiede il nome che firma i commenti; si cambia dal menu ▾ di Salva.
+- **Salva nel cloud** (menu ▾ di Salva): mette il documento con i commenti, o tutto il progetto, nella cartella di Google Drive, OneDrive, Dropbox, iCloud o di un altro cloud presente sul PC. Serve il programma di quel cloud, che pensa al caricamento: Postilla non accede al tuo account.
 - **Commenti di un revisore**: aprendo un `.docx`, i commenti già presenti diventano note con il nome di chi li ha scritti e le risposte ricevute. Un clic per aggiungere la tua risposta o come gestirli. Salvando in Word, la tua risposta entra nella conversazione e i commenti risolti risultano risolti.
 
-L'app non modifica il documento originale, salvo quando sei tu a rinominarlo o a tornare a una versione salvata. Se il documento cambia, lo ricarica e ritrova i passaggi annotati;
+L'app non modifica il documento originale, salvo quando sei tu a cambiarne il testo con **Modifica**, a rinominarlo o a tornare a una versione salvata. Se il documento cambia, lo ricarica e ritrova i passaggi annotati;
 quelli che non esistono più restano a margine con l'avviso "Testo cambiato".
+
+## Suggerimenti e problemi
+
+Hai un'idea o qualcosa non funziona? Usa **Suggerisci un miglioramento** nella pagina iniziale o in `F1`, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
 
 ## Limiti
 
@@ -98,11 +115,14 @@ Valgono per la versione Windows; quelli della versione web sono sopra.
 - Nella copia Word non entrano le note su aree, caselle di testo, note a piè di pagina e intestazioni: l'app dice quali ha lasciato fuori.
 - I PDF protetti da password non si aprono. I PDF cifrati non si possono esportare con commenti.
 - Google Docs: scarica il documento come `.docx` o `.pdf`.
+- Le note a piè di pagina, a differenza del piè di pagina, sono testo: una selezione che le attraversa le comprende.
 - La traduzione ragiona su una frase alla volta: è ottima per capire, non per pubblicare. Non traduce le aree senza testo.
 
 ## Dati
 
 Preferenze, posizioni e modelli stanno in `%APPDATA%\it.postilla.app`; la variabile `POSTILLA_DATI` indica un'altra cartella.
+
+L'[informativa sulla privacy](PRIVACY.md) spiega che cosa resta sul dispositivo e quando si usa la rete.
 
 ## Compilare
 
@@ -121,9 +141,13 @@ La versione web usa la stessa interfaccia, con `web/piattaforma.js` al posto del
 node web/costruisci.mjs
 ```
 
+Il pacchetto per il Microsoft Store si prepara con `negozio/impacchetta.ps1`, oppure dalla scheda Actions con «Windows e Store». I testi della scheda sono in `negozio/scheda.md`; l'icona si rigenera con `python3 icons/crea.py`.
+
 ## Componenti di altri
 
 - [pdf.js](https://github.com/mozilla/pdf.js) 6.5.438, licenza Apache 2.0, in `ui/pdfjs/`; la variante per browser meno recenti è in `web/pdfjs/`
 - [Bergamot](https://github.com/mozilla/translations) 0.6.0, il traduttore di Firefox, licenza MPL 2.0, in `ui/mt/`
+- [pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, versione mantenuta da Cantoo, per scrivere nei PDF, licenza MIT, in `ui/pdflib/`
+- [Archivo](https://github.com/Omnibus-Type/Archivo), il carattere dell'interfaccia, SIL Open Font License 1.1, in `ui/font/`
 
 Le licenze complete sono nelle rispettive cartelle.

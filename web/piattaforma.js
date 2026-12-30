@@ -296,6 +296,7 @@
     async load_state() { return { ...await legge(t => t.leggi("app", "stato")), cartelle: ["dispositivo"] }; },
     save_state: ({ stato }) => scrive(t => t.scrivi("app", "stato", stato)),
     /** Senza filtro sul tipo: su iPhone i file .postilla risulterebbero non selezionabili. */
+    suggerisci: () => { open("https://github.com/Animenio/Postilla/issues/new/choose", "_blank", "noopener"); },
     pick_files: () => new Promise((ok, ko) => {
       const i = document.createElement("input");
       i.type = "file"; i.multiple = true; i.hidden = true; i.id = "scegli";
@@ -315,6 +316,15 @@
       if (!b) throw Error("Il documento non è più su questo dispositivo: aprilo di nuovo.");
       return b;
     },
+    /** Mette al posto del PDF quello modificato, se nel frattempo non è cambiato. */
+    write_doc: ({ path, impronta: vecchia, dati }) => scrive(async t => {
+      const d = await t.leggi("doc", path), fp = impronta(dati);
+      if (d?.impronta !== vecchia) throw Error("Il documento è cambiato nel frattempo: aprilo di nuovo e riprova.");
+      await t.scrivi("byte", fp, dati.slice().buffer);
+      await t.scrivi("doc", path, { ...d, impronta: fp, mtime: adesso() });
+      await pulisci(t);
+      return fp;
+    }),
     stat: ({ path }) => legge(async t => [(await t.leggi("doc", path))?.mtime ?? 0, (await t.leggi("note", path))?.mtime ?? 0]),
     load_notes: ({ path }) => legge(async t => { const n = await t.leggi("note", path); return { note: n?.file.note ?? [], note_mtime: n?.mtime ?? 0 }; }),
     add_note: ({ path, nota }) => aggiorna(path, f => aggiungi(f, nota)),
@@ -326,7 +336,7 @@
       }
     }),
     delete_note: ({ path, id }) => aggiorna(path, f => { f.note = f.note.filter(n => n.id !== id); }),
-    save_version: ({ path, quando, posizione }) => scrive(t => salvaIn(t, path, quando, posizione, "")),
+    save_version: ({ path, quando, posizione, motivo }) => scrive(t => salvaIn(t, path, quando, posizione, motivo ?? "")),
     versions: ({ path }) => legge(async t => (await t.leggi("versioni", path) ?? []).map(scheda)),
     restore_version: ({ path, n, quando, posizione }) => scrive(async t => {
       const v = trova(await t.leggi("versioni", path), n);

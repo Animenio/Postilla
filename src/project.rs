@@ -146,6 +146,15 @@ pub fn copy(doc: &Path, n: u32) -> Result<(PathBuf, Version), String> {
     Ok((out, v))
 }
 
+/// Salva una versione e scrive in `out` una copia di tutto il progetto, da riaprire altrove.
+pub fn export(doc: &Path, out: &Path, quando: &str, posizione: Value) -> Result<(), String> {
+    if ext(out) != "postilla" { return Err("Il progetto si salva solo come file .postilla.".into()) }
+    save(doc, quando, posizione, "")?;
+    let p = file(doc);
+    if matches!((p.canonicalize(), out.canonicalize()), (Ok(a), Ok(b)) if a == b) { return Ok(()) } // è già lì
+    write_atomic(out, &fs::read(&p).map_err(|e| format!("Non riesco a leggere {}: {e}", p.display()))?)
+}
+
 /// Apre un file `.postilla`: il documento accanto, se c'è, altrimenti lo ricrea dall'ultima versione.
 pub fn unpack(p: &Path) -> Result<(PathBuf, Option<Version>), String> {
     let known = |d: &Path| ext(d) == "pdf" || crate::WORD.contains(&&*ext(d));
@@ -189,6 +198,15 @@ mod tests {
         assert_eq!((fs::read_to_string(&doc).unwrap().as_str(), load(&doc).unwrap().note.len()), ("due, rovinato", 3));
         let (c, _) = copy(&doc, 1).unwrap();
         assert_eq!((c.file_name().unwrap().to_str().unwrap(), fs::read_to_string(&c).unwrap().as_str()), ("Tesi (versione 1).docx", "uno"));
+        // Il progetto esportato in un'altra cartella si riapre da solo, con le stesse note.
+        let altrove = d.join("cloud");
+        fs::create_dir_all(&altrove).unwrap();
+        export(&doc, &altrove.join("Tesi.docx.postilla"), "t5", Value::Null).unwrap();
+        let (p, v) = unpack(&altrove.join("Tesi.docx.postilla")).unwrap();
+        assert_eq!((fs::read(&p).unwrap(), load(&p).unwrap().note.len(), v.is_some()), (fs::read(&doc).unwrap(), 3, true));
+        export(&doc, &file(&doc), "t5", Value::Null).unwrap();
+        assert!(!list(&doc).unwrap().is_empty(), "esportare su sé stesso non rovina il progetto");
+        assert!(export(&doc, &altrove.join("Tesi.docx"), "t5", Value::Null).is_err(), "non si scrive un progetto sopra un documento");
         let new = store::rename(&doc, "Nuova").unwrap();
         assert!(file(&new).exists() && !file(&doc).exists());
         fs::remove_file(&new).unwrap();

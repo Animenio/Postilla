@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod appstate;
+mod cloud;
 mod comments;
+mod edit;
 mod export;
 mod library;
 mod project;
@@ -117,6 +119,17 @@ async fn read_pdf(app: AppHandle, path: PathBuf, impronta: String) -> Res<Respon
     }).await
 }
 
+/// Il file così com'è, da modificare.
+#[tauri::command]
+async fn read_doc(path: PathBuf) -> Res<Response> {
+    blocking(move || fs::read(&path).map(Response::new).map_err(|e| e.to_string())).await
+}
+
+#[tauri::command]
+async fn write_doc(path: PathBuf, impronta: String, dati: String) -> Res<String> {
+    blocking(move || edit::write(&path, &impronta, &edit::base64(&dati).ok_or("Dati non validi")?)).await
+}
+
 #[tauri::command]
 fn stat(path: PathBuf) -> (u64, u64) {
     (mtime(&path), mtime(&store::sidecar(&path)))
@@ -152,12 +165,19 @@ async fn delete_note(path: PathBuf, id: String) -> Res<Notes> {
     blocking(move || Ok(saved(&path, store::update(&path, |v| { v.note.retain(|n| n.id != id); Ok(()) })?))).await
 }
 
-/// Chiede nome e cartella della copia commentata; `None` se si annulla.
+/// Chiede nome e cartella della copia commentata o del progetto; `None` se si annulla.
+/// Parte da `cartella`, o da quella del documento.
 #[tauri::command]
-async fn ask_save(window: tauri::WebviewWindow, path: PathBuf) -> Option<PathBuf> {
-    let s = export::suggested(&path);
-    let mut d = rfd::AsyncFileDialog::new().set_parent(&window).set_title("Salva con i commenti")
-        .set_directory(s.parent()?).set_file_name(s.file_name()?.to_string_lossy());
+async fn ask_save(window: tauri::WebviewWindow, path: PathBuf, cartella: Option<PathBuf>, progetto: Option<bool>) -> Option<PathBuf> {
+    let dir = cartella.or_else(|| path.parent().map(Path::to_path_buf))?;
+    let progetto = progetto.unwrap_or(false);
+    let s = if progetto { dir.join(project::file(&path).file_name()?) } else { export::suggested(&path, &dir) };
+    let mut d = rfd::AsyncFileDialog::new().set_parent(&window)
+        .set_title(if progetto { "Salva il progetto" } else { "Salva con i commenti" })
+        .set_directory(&dir).set_file_name(s.file_name()?.to_string_lossy());
+    if progetto {
+        return d.add_filter("Progetto Postilla", &["postilla"]).save_file().await.map(|f| f.path().to_path_buf());
+    }
     if ext(&s) == "docx" {
         d = d.add_filter("Word", &["docx"]);
     }
@@ -176,8 +196,21 @@ async fn save_as(app: AppHandle, path: PathBuf, impronta: String, out: PathBuf, 
 
 /// Salva una versione di documento e note; `false` se non è cambiato nulla.
 #[tauri::command]
-async fn save_version(path: PathBuf, quando: String, posizione: Value) -> Res<(u32, bool)> {
-    blocking(move || project::save(&path, &quando, posizione, "")).await
+async fn save_version(path: PathBuf, quando: String, posizione: Value, motivo: Option<String>) -> Res<(u32, bool)> {
+    blocking(move || project::save(&path, &quando, posizione, motivo.as_deref().unwrap_or(""))).await
+}
+
+/// Copia di documento, note e versioni in un solo file, per continuare altrove.
+#[tauri::command]
+async fn save_project(path: PathBuf, out: PathBuf, quando: String, posizione: Value) -> Res<()> {
+    blocking(move || project::export(&path, &out, &quando, posizione)).await
+}
+
+/// Cartelle dei cloud presenti sul PC: se ne legge solo la posizione, non il contenuto.
+#[tauri::command]
+async fn cloud_folders(app: AppHandle) -> Res<Vec<cloud::Cloud>> {
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    blocking(move || Ok(cloud::folders(&home))).await
 }
 
 #[tauri::command]
@@ -328,6 +361,14 @@ async fn mt_read(app: AppHandle, da: String, a: String) -> Res<Response> {
     blocking(move || translate::read(&d, &da, &a).map(Response::new)).await
 }
 
+/// Apre nel browser la pagina dei suggerimenti: l'indirizzo è fisso, non arriva mai dall'interfaccia.
+#[tauri::command]
+fn suggerisci() -> Res<()> {
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", "https://github.com/Animenio/Postilla/issues/new/choose"])
+        .spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -340,11 +381,11 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            startup_file, pick_files, requests, open_doc, read_pdf, stat, load_notes,
+            startup_file, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
-            save_version, versions, restore_version, copy_version, open_project, summary,
+            save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
-            detect_lang, mt_catalog, mt_install, mt_read
+            detect_lang, mt_catalog, mt_install, mt_read, suggerisci
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito");

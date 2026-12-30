@@ -1,0 +1,15 @@
+name: Suggerimento
+description: Un'idea per migliorare Postilla
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Che cosa vorresti poter fare?
+      placeholder: Quando rivedo un documento lungo vorrei…
+    validations:
+      required: true
+  - type: textarea
+    id: oggi
+    attributes:
+      label: Come fai adesso?

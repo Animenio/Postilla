@@ -1,0 +1,23 @@
+name: Problema
+description: Qualcosa non funziona
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Questa pagina è pubblica. Non allegare documenti riservati.
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Che cosa è successo, e che cosa ti aspettavi?
+    validations:
+      required: true
+  - type: input
+    id: dove
+    attributes:
+      label: Dove usi Postilla?
+      placeholder: Windows 11 dallo Store, iPad, browser…
+  - type: input
+    id: file
+    attributes:
+      label: Tipo di documento
+      placeholder: PDF, Word, scansione…

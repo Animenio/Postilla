@@ -1,0 +1,32 @@
+# Compila Postilla per Windows e prepara il pacchetto per lo Store. Si avvia a mano dalla scheda Actions.
+# Dati di Partner Center: Settings > Secrets and variables > Actions > Variables
+# (STORE_NOME, STORE_EDITORE, STORE_EDITORE_NOME). Senza, esce un pacchetto di prova.
+name: Windows e Store
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compila:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Pacchetto MSIX
+        shell: pwsh
+        env:
+          NOME: ${{ vars.STORE_NOME }}
+          EDITORE: ${{ vars.STORE_EDITORE }}
+          EDITORE_NOME: ${{ vars.STORE_EDITORE_NOME }}
+        run: ./negozio/impacchetta.ps1 -Nome "$env:NOME" -Editore "$env:EDITORE" -EditoreNome "$env:EDITORE_NOME"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Postilla-Store
+          path: target/negozio/*.msix
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Postilla-exe
+          path: target/release/postilla.exe
+          if-no-files-found: error

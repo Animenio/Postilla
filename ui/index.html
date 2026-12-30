@@ -24,6 +24,7 @@
   </span>
   <span class="grow"></span>
   <button id="areab" class="doc-only solo-tocco" aria-pressed="false" title="Annota una figura o una tabella: poi trascina il dito sull'area">Area</button>
+  <button id="modb" class="doc-only" aria-pressed="false" title="Modifica il testo del documento (E)">Modifica</button>
   <button id="trad" class="solo-pc" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
   <button id="aspetto" popovertarget="aspettop" title="Stile di Postilla, tema e luminosità delle pagine">Aspetto</button>
   <button id="auto" aria-pressed="false" title="Tema e luminosità in base alla luce della stanza (A)">Auto</button>
@@ -54,15 +55,26 @@
       <div class="hint">Invio salva · Maiusc+Invio va a capo · Esc annulla</div>
       <div class="tasti"><button id="pno">Annulla</button><button id="psi" class="primary">Salva nota</button></div>
     </div>
+    <div id="contorno" hidden></div>
+    <div id="riscrivi" role="dialog" aria-label="Modifica il testo" hidden>
+      <textarea id="nuovotesto" rows="1" aria-label="Testo del paragrafo" spellcheck="true" enterkeyhint="done"></textarea>
+      <div id="rerr" class="warn" role="alert"></div>
+      <div class="piede"><button id="rvuota" title="Toglie tutto il testo del paragrafo">Svuota</button><button id="rno">Annulla</button><button id="rsi" class="primary">Applica</button></div>
+    </div>
   </div>
   <section id="welcome">
-    <h1>Postilla</h1>
-    <p id="invito">Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
-    <div id="installa" hidden></div>
-    <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+P</kbd></button></div>
+    <div class="apertura">
+      <h1>Postilla</h1>
+      <div class="invito">
+        <p id="invito">Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
+        <div id="installa" hidden></div>
+        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+P</kbd></button></div>
+      </div>
+    </div>
     <h2 id="apertit" hidden>Documenti aperti</h2><ul id="aperti" class="docs"></ul>
     <h2 id="recentt" hidden>Riprendi</h2><ul id="recent" class="docs"></ul>
     <h2 id="dalpct" hidden>Dal tuo PC</h2><ul id="dalpc" class="docs"></ul>
+    <button id="sugg">Suggerisci un miglioramento</button>
   </section>
   <aside id="trads" aria-label="Traduzione" aria-live="polite"></aside>
   <div id="velo"></div>
@@ -73,6 +85,7 @@
 <nav id="sotto" aria-label="Note e azioni" hidden><button id="noteb">Note</button></nav>
 <div id="salvap" popover>
   <button id="export">Salva con nome, con i commenti nel file… <kbd>Ctrl+Maiusc+S</kbd></button>
+  <button id="nuvolab" class="solo-pc">Salva nel cloud: Google Drive, OneDrive…</button>
   <button id="esporta" class="solo-web">Esporta il progetto: documento, note e versioni…</button>
   <button id="rinominab" class="solo-web">Rinomina il documento…</button>
   <button id="chinomeb">Il tuo nome nei commenti…</button>
@@ -126,6 +139,17 @@
   <form method="dialog"><input id="chinome" aria-label="Il tuo nome" placeholder="Revisione" autocomplete="off" spellcheck="false" maxlength="80">
   <div class="piede"><span></span><button value="ok" class="primary">Conferma</button></div></form>
 </dialog>
+<dialog id="nuvola">
+  <h2>Salva nel cloud</h2>
+  <p>Postilla mette una copia nella cartella del tuo cloud su questo PC. A caricarla pensa il programma del cloud: Postilla non entra nel tuo account.</p>
+  <div id="nuvcosa" role="radiogroup" aria-label="Che cosa salvare">
+    <label><input type="radio" name="nuvcosa" value="copia" checked><span>Il documento con i commenti<small>Word o PDF, si apre con qualsiasi programma</small></span></label>
+    <label><input type="radio" name="nuvcosa" value="progetto"><span>Il progetto di Postilla<small>Documento, note e versioni in un file, per continuare su un altro dispositivo</small></span></label>
+  </div>
+  <p id="nuvinfo"></p>
+  <div id="nuvole" class="scelte"></div>
+  <form method="dialog" class="piede"><button>Annulla</button></form>
+</dialog>
 <dialog id="nosave">
   <h2>La nota non è stata salvata</h2>
   <p>Non riesco a scrivere il file delle note. Se chiudi, il testo resta come bozza e lo ritrovi riaprendo questo documento.</p>
@@ -135,6 +159,7 @@
   <h2>Scorciatoie</h2>
   <dl>
     <dt>Seleziona testo</dt><dd>apre la nota: scrivi e premi Invio</dd>
+    <dt>E</dt><dd>modifica il testo: clicca un paragrafo, scrivi e premi Invio</dd>
     <dt>Ctrl + trascina</dt><dd>nota su un'area (figure, tabelle, scansioni)</dd>
     <dt>Alt + 1 / 2 / 3</dt><dd>Correggi / Non chiaro / Domanda</dd>
     <dt>J / K</dt><dd>nota successiva / precedente</dd>
@@ -156,7 +181,7 @@
     <dt>Ctrl + Maiusc + S</dt><dd>salva con nome, con i commenti nel file</dd>
     <dt>Ctrl + H</dt><dd>torna alla pagina iniziale</dd>
   </dl>
-  <form method="dialog"><button id="trset" type="button" class="solo-pc">Lingue della traduzione…</button> <button id="chiset" type="button">Nome nei commenti…</button> <button class="primary" autofocus>Chiudi</button></form>
+  <form method="dialog"><button id="trset" type="button" class="solo-pc">Lingue della traduzione…</button> <button id="chiset" type="button">Nome nei commenti…</button> <button id="sugg2" type="button">Suggerisci un miglioramento</button> <button class="primary" autofocus>Chiudi</button></form>
 </dialog>
 <div id="toast" role="status" hidden><span id="toasttxt"></span><button id="toastbtn" hidden></button></div>
 <script type="module" src="app.js"></script>

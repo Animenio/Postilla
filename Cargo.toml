@@ -1,6 +1,6 @@
 [package]
 name = "postilla"
-version = "0.2.0"
+version = "1.0.0"
 description = "Lettore di PDF e Word per revisioni veloci: evidenzi, scrivi, l'AI corregge."
 edition = "2021"
 
@@ -20,7 +20,9 @@ ureq = "3.6.0"
 ruzstd = "0.9.1"
 sha2 = "0.11.3"
 whatlang = "0.18.0"
-windows = { version = "0.62.2", features = ["Devices_Sensors", "Foundation"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = ["Devices_Sensors", "Foundation", "Win32_Storage_FileSystem", "Win32_System_Registry"] }
 
 [profile.dev]
 debug = "line-tables-only"
