@@ -150,10 +150,11 @@
   /** Domanda con più risposte; `null` se si annulla. */
   function chiedi(titolo, testo, scelte) {
     const d = document.createElement("dialog"), h = document.createElement("h2"), p = document.createElement("p"), r = document.createElement("div");
-    h.textContent = titolo; p.textContent = testo; r.className = "scelte";
+    const tr = window.__TAURI__.tr ?? (s => s); // lo mette ui/testi.js
+    h.textContent = tr(titolo); p.textContent = tr(testo); r.className = "scelte";
     return new Promise(ok => {
       const fine = v => { d.remove(); ok(v); };
-      for (const [v, t] of [...scelte, [null, "Annulla"]]) { const b = document.createElement("button"); b.textContent = t; b.onclick = () => fine(v); r.append(b); }
+      for (const [v, t] of [...scelte.map(([v, t]) => [v, tr(t)]), [null, window.__TAURI__.annulla ?? "Annulla"]]) { const b = document.createElement("button"); b.textContent = t; b.onclick = () => fine(v); r.append(b); }
       d.oncancel = () => fine(null);
       d.append(h, p, r); document.body.append(d); d.showModal();
     });
@@ -258,7 +259,8 @@
       const mia = [campo(n, "integrazione"), campo(n, "risposta")].filter(Boolean).join("\n");
       return mia ? `${n.commento}\n↳ ${autore}: ${mia}` : n.commento;
     }
-    return `[${{ dubbio: "Non chiaro", domanda: "Domanda" }[n.tipo] ?? "Correggi"}] ${n.commento}` + (n.risposta ? `\nRisposta: ${n.risposta}` : "");
+    const [tipi, risposta] = n.en ? [{ dubbio: "Unclear", domanda: "Question", correggi: "Fix" }, "Reply"] : [{ dubbio: "Non chiaro", domanda: "Domanda", correggi: "Correggi" }, "Risposta"];
+    return `[${tipi[n.tipo] ?? tipi.correggi}] ${n.commento}` + (n.risposta ? `\n${risposta}: ${n.risposta}` : "");
   }
   const TINTE = { dubbio: [242, 212, 117], domanda: [173, 212, 235], correggi: [209, 143, 140] };
   /** Copia del PDF con le note come annotazioni vere; le scrive pdf.js in coda al file, senza toccare il resto. */
@@ -296,7 +298,7 @@
     async load_state() { return { ...await legge(t => t.leggi("app", "stato")), cartelle: ["dispositivo"] }; },
     save_state: ({ stato }) => scrive(t => t.scrivi("app", "stato", stato)),
     /** Senza filtro sul tipo: su iPhone i file .postilla risulterebbero non selezionabili. */
-    suggerisci: () => { open("https://github.com/Animenio/Postilla/issues/new/choose", "_blank", "noopener"); },
+    apri_pagina: ({ quale }) => { open("https://github.com/Animenio/Postilla" + { suggerisci: "/issues/new/choose", privacy: "/blob/main/PRIVACY.md", codice: "" }[quale], "_blank", "noopener"); },
     pick_files: () => new Promise((ok, ko) => {
       const i = document.createElement("input");
       i.type = "file"; i.multiple = true; i.hidden = true; i.id = "scegli";
@@ -306,6 +308,8 @@
       document.getElementById("scegli")?.remove(); document.body.append(i); i.click();
     }),
     open_project: ({ path }) => apriProgetto(path),
+    /** Il documento di prova della guida: se c'è già resta com'è, con le sue note. */
+    async esempio({ nome, dati }) { return await legge(t => t.leggi("doc", nome)) ? nome : importa(new File([Uint8Array.from(atob(dati), c => c.charCodeAt(0))], nome)); },
     async open_doc({ path }) {
       const { d, n } = await legge(async t => ({ d: await t.leggi("doc", path), n: await t.leggi("note", path) }));
       if (!d) throw Error(`«${path}» non è più su questo dispositivo: aprilo di nuovo.`);
@@ -398,6 +402,7 @@
 
   window.__TAURI__ = {
     web: true,
+    app: { getVersion: async () => "__VERSIONE__" },
     chiedi,
     core: { invoke: (cmd, args = {}) => { try { return Promise.resolve(comandi[cmd](args)); } catch (e) { return Promise.reject(e); } } },
     window: { getCurrentWindow: () => ({ setTitle: t => { document.title = t; }, onCloseRequested() {}, destroy() {} }) },

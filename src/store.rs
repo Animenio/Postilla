@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, MutexGuard},
 };
 
 pub const ISTRUZIONI: &str = "Note di revisione dell'utente su un documento. \
@@ -62,9 +62,24 @@ pub struct NoteFile {
 
 static LOCK: Mutex<()> = Mutex::new(());
 
+/// Una scrittura alla volta, anche tra Postilla e il collegamento con l'AI, che è un altro programma.
+/// Se il file che fa da blocco non si apre si va avanti: la nota conta di più.
+fn turno() -> (MutexGuard<'static, ()>, Option<fs::File>) {
+    let g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let f = fs::File::create(std::env::temp_dir().join("postilla-note.lock")).ok().filter(|f| f.lock().is_ok());
+    (g, f)
+}
+
 pub fn sidecar(doc: &Path) -> PathBuf {
     let mut s = doc.as_os_str().to_owned();
     s.push(".note.json");
+    s.into()
+}
+
+/// Il progetto con le versioni salvate, accanto al documento.
+pub fn versioni(doc: &Path) -> PathBuf {
+    let mut s = doc.as_os_str().to_owned();
+    s.push(".postilla");
     s.into()
 }
 
@@ -84,7 +99,7 @@ pub fn update(
     doc: &Path,
     f: impl FnOnce(&mut NoteFile) -> Result<(), String>,
 ) -> Result<Vec<Note>, String> {
-    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _g = turno();
     let mut file = load(doc)?;
     f(&mut file)?;
     file.istruzioni = ISTRUZIONI.into();
@@ -138,12 +153,11 @@ pub fn rename(doc: &Path, nome: &str) -> Result<PathBuf, String> {
         file.push(e);
     }
     let new = doc.with_file_name(file);
-    use crate::project::file as versioni;
     let to = sidecar(&new);
     // Il documento per primo: è quello che può essere aperto altrove.
     let pairs = [(doc.to_path_buf(), new.clone()), (sidecar(doc), to.clone()), (versioni(doc), versioni(&new))];
     {
-        let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _g = turno();
         let same = |a: &Path, b: &Path| matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b);
         for (a, b) in &pairs {
             if b.exists() && !same(a, b) {

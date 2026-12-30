@@ -7,8 +7,8 @@ export function differenze(vecchio, nuovo) {
   while (i < j && i < k && vecchio[i] === nuovo[i]) i++;
   while (j > i && k > i && vecchio[j - 1] === nuovo[k - 1]) { j--; k--; }
   if (i === j && i === k) return [];
-  // Si ragiona a parole intere: una lettera uguale per caso non deve tenersi il suo vecchio stile.
-  const L_ = /[\p{L}\p{N}\p{M}]/u, dentro = (s, p) => p > 0 && p < s.length && L_.test(s[p - 1]) && L_.test(s[p]);
+  // Si ragiona a parole intere: una lettera uguale per caso non deve tenersi il suo vecchio stile. Le lettere delle formule, come 𝑎, sono coppie da non spezzare.
+  const L_ = /[\p{L}\p{N}\p{M}\ud800-\udfff]/u, dentro = (s, p) => p > 0 && p < s.length && L_.test(s[p - 1]) && L_.test(s[p]);
   while (i > 0 && (dentro(vecchio, i) || dentro(nuovo, i))) i--;
   while (j < vecchio.length && (dentro(vecchio, j) || dentro(nuovo, k))) { j++; k++; }
   const A = parole(vecchio.slice(i, j)), B = parole(nuovo.slice(i, k));

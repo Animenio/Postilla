@@ -22,10 +22,12 @@ fn etichetta(n: &Note, autore: &str) -> String {
         let mia = risposta(n);
         return if mia.is_empty() { n.commento.clone() } else { format!("{}\n↳ {autore}: {mia}", n.commento) };
     }
-    let tipo = match n.tipo.as_str() { "dubbio" => "Non chiaro", "domanda" => "Domanda", _ => "Correggi" };
+    // `en` lo aggiunge l'interfaccia quando Postilla è in inglese; comments.rs riconosce entrambe le lingue.
+    let en = n.extra.get("en").is_some_and(|v| v == true);
+    let tipo = match n.tipo.as_str() { "dubbio" => ["Non chiaro", "Unclear"], "domanda" => ["Domanda", "Question"], _ => ["Correggi", "Fix"] }[en as usize];
     let mut s = format!("[{tipo}] {}", n.commento);
     if !n.risposta.is_empty() {
-        s.push_str("\nRisposta: ");
+        s.push_str(if en { "\nReply: " } else { "\nRisposta: " });
         s.push_str(&n.risposta);
     }
     s
@@ -567,6 +569,19 @@ mod tests {
         n[0].risposta = "Fatto".into();
         let o = comments::read(&docx(&d, &n, F).unwrap().0).unwrap();
         assert_eq!((o.len(), &*o[1].testo), (2, "campione & dati"));
+    }
+
+    #[test]
+    fn english_comments_come_back_with_their_type() {
+        let d = make("<w:p><w:r><w:t>uno due tre</w:t></w:r></w:p>");
+        for (tipo, inglese) in [("correggi", "[Fix] x"), ("dubbio", "[Unclear] x"), ("domanda", "[Question] x")] {
+            let mut a = note("n1", "due");
+            (a.tipo, a.risposta) = (tipo.into(), "done".into());
+            a.extra.insert("en".into(), true.into());
+            assert_eq!(etichetta(&a, "A"), format!("{inglese}\nReply: done"));
+            let found = comments::read(&docx(&d, &[a], F).unwrap().0).unwrap();
+            assert_eq!((&*found[0].tipo, &*found[0].commento, &*found[0].risposta), (tipo, "x", "done"));
+        }
     }
 
     #[test]

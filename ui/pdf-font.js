@@ -67,7 +67,7 @@ export function carattere(L, d, f, misura) {
     }
     F.larg = b => w.get(b.charCodeAt(0) << 8 | b.charCodeAt(1)) ?? dw;
     F.uni = cmap.m;
-    for (const [c, u] of cmap.m) if (c.length === 2 && u && !F.scrivibili.has(u)) F.scrivibili.set(u, c);
+    for (const [c, u] of cmap.m) if (c.length === 2 && c !== "\0\0" && u && !F.scrivibili.has(u)) F.scrivibili.set(u, c);
     return F;
   }
   // caratteri semplici, un byte per lettera

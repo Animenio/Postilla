@@ -1,7 +1,7 @@
 // Stato che sopravvive alla chiusura: preferenze, posizione, bozza, storia delle modifiche.
 const { invoke } = window.__TAURI__.core;
 const letto = await invoke("load_state").catch(() => null);
-export const primoAvvio = !letto;
+export const primoAvvio = !letto?.pos; // nel browser c'è sempre qualcosa, ma non le posizioni
 export const S = {
   recenti: JSON.parse(localStorage.getItem("recent") || "[]"), // dalla prima versione dell'app
   pos: {}, aperto: null, schede: [], autore: null, bozza: null, storia: {}, stile: "windows", tema: "chiaro", lum: 1, auto: false, cartelle: null, ...letto,

@@ -12,7 +12,7 @@
 <header id="bar">
   <button id="casa" class="doc-only" title="Torna alla pagina iniziale: documenti aperti e recenti (Ctrl+H)">Home</button>
   <button id="open" title="Apri uno o più documenti (Ctrl+O)">Apri</button>
-  <span class="doc-only salva"><button id="salva" title="Salva una versione di documento e note (Ctrl+S)">Salva</button><button id="salvam" popovertarget="salvap" title="Versioni salvate e Salva con nome" aria-label="Versioni salvate e Salva con nome"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg></button></span>
+  <span class="doc-only salva"><button id="salva" title="Salva una versione di documento e note (Ctrl+S)">Salva</button><button id="salvam" popovertarget="salvap" title="Salva con nome, stampa e versioni salvate" aria-label="Salva con nome, stampa e versioni salvate"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg></button></span>
   <button id="undo" class="doc-only ico" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
   <button id="redo" class="doc-only ico" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
   <span class="grow"></span>
@@ -26,10 +26,9 @@
   <button id="areab" class="doc-only solo-tocco" aria-pressed="false" title="Annota una figura o una tabella: poi trascina il dito sull'area">Area</button>
   <button id="modb" class="doc-only" aria-pressed="false" title="Modifica il testo del documento (E)">Modifica</button>
   <button id="trad" class="solo-pc" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
-  <button id="aspetto" popovertarget="aspettop" title="Stile di Postilla, tema e luminosità delle pagine">Aspetto</button>
-  <button id="auto" aria-pressed="false" title="Tema e luminosità in base alla luce della stanza (A)">Auto</button>
   <button id="filter" class="doc-only" aria-pressed="false" title="Mostra o nascondi le note risolte"></button>
-  <button id="ai" class="primary doc-only" title="Copia le note aperte, pronte da incollare all'AI (Ctrl+Shift+C)">Copia per l'AI</button>
+  <button id="ai" class="primary doc-only">Applica</button>
+  <button id="impob" class="ico" title="Impostazioni (Ctrl+,)" aria-label="Impostazioni"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M8.6 2h2.8l.5 2.3 1.6.7 2-1.3 2 2-1.3 2 .7 1.6 2.3.5v2.4l-2.3.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6L.8 12.2V9.8l2.3-.5.7-1.6-1.3-2 2-2 2 1.3 1.6-.7z"/></svg></button>
   <button id="help" title="Scorciatoie (F1)" aria-label="Scorciatoie">?</button>
 </header>
 <div id="find" hidden>
@@ -58,6 +57,7 @@
     <div id="contorno" hidden></div>
     <div id="riscrivi" role="dialog" aria-label="Modifica il testo" hidden>
       <textarea id="nuovotesto" rows="1" aria-label="Testo del paragrafo" spellcheck="true" enterkeyhint="done"></textarea>
+      <div id="rinfo" class="hint" hidden></div>
       <div id="rerr" class="warn" role="alert"></div>
       <div class="piede"><button id="rvuota" title="Toglie tutto il testo del paragrafo">Svuota</button><button id="rno">Annulla</button><button id="rsi" class="primary">Applica</button></div>
     </div>
@@ -68,13 +68,12 @@
       <div class="invito">
         <p id="invito">Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
         <div id="installa" hidden></div>
-        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+P</kbd></button></div>
+        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+K</kbd></button></div>
       </div>
     </div>
     <h2 id="apertit" hidden>Documenti aperti</h2><ul id="aperti" class="docs"></ul>
     <h2 id="recentt" hidden>Riprendi</h2><ul id="recent" class="docs"></ul>
     <h2 id="dalpct" hidden>Dal tuo PC</h2><ul id="dalpc" class="docs"></ul>
-    <button id="sugg">Suggerisci un miglioramento</button>
   </section>
   <aside id="trads" aria-label="Traduzione" aria-live="polite"></aside>
   <div id="velo"></div>
@@ -85,27 +84,95 @@
 <nav id="sotto" aria-label="Note e azioni" hidden><button id="noteb">Note</button></nav>
 <div id="salvap" popover>
   <button id="export">Salva con nome, con i commenti nel file… <kbd>Ctrl+Maiusc+S</kbd></button>
+  <button id="stampab">Stampa… <kbd>Ctrl+P</kbd></button>
   <button id="nuvolab" class="solo-pc">Salva nel cloud: Google Drive, OneDrive…</button>
   <button id="esporta" class="solo-web">Esporta il progetto: documento, note e versioni…</button>
   <button id="rinominab" class="solo-web">Rinomina il documento…</button>
-  <button id="chinomeb">Il tuo nome nei commenti…</button>
   <h2>Versioni salvate</h2>
   <div id="versioni"></div>
 </div>
-<div id="aspettop" popover>
-  <h2>Stile di Postilla</h2>
-  <div id="stili" role="group" aria-label="Stile di Postilla">
-    <button data-s="bianco"><i></i>Bianco</button><button data-s="grigio"><i></i>Grigio</button><button data-s="antracite"><i></i>Nero chiaro</button><button data-s="nero"><i></i>Nero</button>
-    <button data-s="windows">Come Windows</button>
-  </div>
-  <h2>Pagine del documento</h2>
-  <div id="temi" role="group" aria-label="Tema delle pagine">
-    <button data-t="chiaro">Chiaro</button><button data-t="grigio">Grigio</button><button data-t="scuro">Scuro</button>
-  </div>
-  <label for="lum">Luminosità <span id="lumv"></span></label>
-  <input id="lum" type="range" min="30" max="100">
-  <div class="hint" id="autoinfo"></div>
-</div>
+<dialog id="impo" aria-labelledby="impot">
+  <header><h2 id="impot">Impostazioni</h2><form method="dialog"><button aria-label="Chiudi">✕</button></form></header>
+  <nav role="tablist" aria-label="Impostazioni">
+    <button role="tab" data-v="generale">Generale</button>
+    <button role="tab" data-v="account">Account</button>
+    <button role="tab" data-v="aspetto">Aspetto</button>
+    <button role="tab" data-v="ai" class="solo-pc">AI</button>
+    <button role="tab" data-v="documenti" class="solo-pc">Documenti</button>
+    <button role="tab" data-v="privacy">Privacy</button>
+    <button role="tab" data-v="info">Informazioni</button>
+  </nav>
+  <section data-v="generale">
+    <h3>Lingua di Postilla</h3>
+    <select id="impolingua" aria-label="Lingua di Postilla"><option value="auto">Come il dispositivo</option><option value="it">Italiano</option><option value="en">English</option></select>
+    <p>Riguarda menu e messaggi, non i tuoi documenti.</p>
+    <h3>Guida iniziale</h3>
+    <button id="impoguida">Rivedi la guida</button>
+    <p>Cinque passi per iniziare, con un documento su cui provare.</p>
+    <div class="solo-pc"><h3>Traduzione dei documenti</h3>
+    <button id="trset">Lingue della traduzione…</button>
+    <p>Per tradurre ciò che selezioni usa «Traduci» nella barra.</p></div>
+  </section>
+  <section data-v="account" hidden>
+    <h3>Il tuo nome da revisore</h3>
+    <input id="imponome" aria-label="Il tuo nome da revisore" placeholder="Revisione" autocomplete="off" spellcheck="false" maxlength="80">
+    <p>Firma i commenti e le risposte nei file che salvi. Se lo lasci vuoto, la firma è «Revisione».</p>
+    <h3>Accesso</h3>
+    <p>Postilla non ha account: non devi registrarti e nessuno riceve i tuoi dati. Documenti e note stanno sul tuo dispositivo.</p>
+  </section>
+  <section data-v="aspetto" hidden>
+    <h3>Stile di Postilla</h3>
+    <div id="stili" role="group" aria-label="Stile di Postilla">
+      <button data-s="bianco"><i></i>Bianco</button><button data-s="grigio"><i></i>Grigio</button><button data-s="antracite"><i></i>Nero chiaro</button><button data-s="nero"><i></i>Nero</button>
+      <button data-s="windows">Come Windows</button>
+    </div>
+    <h3>Pagine del documento</h3>
+    <div id="temi" role="group" aria-label="Tema delle pagine">
+      <button data-t="chiaro">Chiaro</button><button data-t="grigio">Grigio</button><button data-t="scuro">Scuro</button>
+    </div>
+    <label for="lum">Luminosità <span id="lumv"></span></label>
+    <input id="lum" type="range" min="30" max="100">
+    <button id="auto" aria-pressed="false" title="Tema e luminosità in base alla luce della stanza (A)">Regola con la luce della stanza</button>
+    <p id="autoinfo"></p>
+  </section>
+  <section data-v="ai" class="solo-pc" hidden>
+    <h3>Collega la tua AI</h3>
+    <button id="collega" class="primary">Collega la tua AI…</button>
+    <p>Copi un messaggio, lo incolli nella tua AI e lei si collega da sola. Poi le chiedi di rispondere alle tue note.</p>
+    <h3>Come funziona «Applica»</h3>
+    <p>Se l'AI ha già proposto delle correzioni, le mette nel documento. Se non ha ancora risposto, copia le note da incollare nella sua chat.</p>
+  </section>
+  <section data-v="documenti" class="solo-pc" hidden>
+    <h3>Documenti sul PC</h3>
+    <button id="impocartelle">Cartelle in cui cercare…</button>
+    <p>Le cartelle di cui Postilla elenca PDF e Word.</p>
+    <h3>Pulizia</h3>
+    <button id="impodimentica">Svuota l'elenco dei recenti</button>
+    <p>Dimentica titoli, punto di lettura e passi di Annulla dei documenti chiusi. I file e le note restano.</p>
+    <button id="impocopie">Elimina le copie temporanee dei Word</button>
+    <p>Sono i PDF che Postilla crea per mostrare i Word. Si ricreano da soli quando serve.</p>
+    <p id="impoesito" role="status"></p>
+  </section>
+  <section data-v="privacy" hidden>
+    <h3>I tuoi dati</h3>
+    <p>Postilla non raccoglie dati: niente account, pubblicità o statistiche. Documenti e note restano sul tuo dispositivo.</p>
+    <p class="solo-pc">Se colleghi un'AI, può leggere note e testo dei documenti aperti nelle schede; ciò che legge arriva al suo servizio. La traduzione avviene sul PC: da Mozilla si scaricano solo le lingue.</p>
+    <button id="impoprivacy">Leggi l'informativa completa</button>
+  </section>
+  <section data-v="info" hidden>
+    <h3>Postilla</h3>
+    <p><b id="impoversione"></b><br>© 2026 Animenio</p>
+    <div class="fila"><button id="impoversioni" class="solo-pc">Controlla se c'è una versione nuova</button><button id="sugg">Suggerisci un miglioramento</button><button id="impocodice">Codice su GitHub</button></div>
+    <p>I pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.</p>
+    <h3>Componenti di altri</h3>
+    <p>PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT o Apache 2.0)<span class="solo-pc">, Bergamot (MPL 2.0)</span>. Le licenze complete sono nel codice su GitHub.</p>
+  </section>
+</dialog>
+<dialog id="guida" aria-labelledby="guidat" aria-describedby="guidap">
+  <div id="guidad" aria-hidden="true"></div>
+  <div class="testo"><h2 id="guidat"></h2><p id="guidap"></p></div>
+  <div class="piede"><button id="guidasalta">Salta la guida</button><span id="guidan"></span><button id="guidaind">Indietro</button><button id="guidaav" class="primary">Avanti</button><button id="guidaapri">Apri un tuo documento</button><button id="guidaprova" class="primary">Prova con un esempio</button></div>
+</dialog>
 <dialog id="lib">
   <div id="ricerca">
     <input id="libq" placeholder="Nome o cartella del documento" aria-label="Cerca un documento" autocomplete="off" spellcheck="false">
@@ -150,6 +217,13 @@
   <div id="nuvole" class="scelte"></div>
   <form method="dialog" class="piede"><button>Annulla</button></form>
 </dialog>
+<dialog id="collegap">
+  <h2>Collega la tua AI</h2>
+  <p>Copia questo messaggio e incollalo nella tua AI: si collega da sola, poi le chiedi di rispondere alle tue note. Funziona con le AI che lavorano sul PC, come Claude Code, Codex o Gemini CLI. Con le altre usa Ctrl+Maiusc+C e incolla le note nella chat.</p>
+  <textarea id="colltxt" readonly rows="10" aria-label="Messaggio per la tua AI" spellcheck="false"></textarea>
+  <p>L'AI potrà leggere note e testo di tutti i documenti aperti nelle schede e scrivere le risposte; ciò che legge arriva al suo servizio. Il collegamento non le permette di cambiare i documenti. Se sposti Postilla in un'altra cartella, ripeti.</p>
+  <form method="dialog" class="piede"><button>Chiudi</button><button id="collcopia" type="button" class="primary">Copia il messaggio</button></form>
+</dialog>
 <dialog id="nosave">
   <h2>La nota non è stata salvata</h2>
   <p>Non riesco a scrivere il file delle note. Se chiudi, il testo resta come bozza e lo ritrovi riaprendo questo documento.</p>
@@ -166,7 +240,8 @@
     <dt>R</dt><dd>segna risolta o riapri</dd>
     <dt>Canc</dt><dd>elimina la nota attiva</dd>
     <dt>Ctrl + Z / Ctrl + Y</dt><dd>annulla / ripeti, anche dopo aver riaperto l'app</dd>
-    <dt>Ctrl + P</dt><dd>cerca tra i tuoi documenti</dd>
+    <dt>Ctrl + P</dt><dd>stampa il documento</dd>
+    <dt>Ctrl + K</dt><dd>cerca tra i tuoi documenti</dd>
     <dt>Ctrl + W</dt><dd>chiudi la scheda</dd>
     <dt>Ctrl + Tab</dt><dd>passa al documento successivo</dd>
     <dt>F2 o doppio clic</dt><dd>sul titolo della scheda: rinomina il file</dd>
@@ -177,11 +252,12 @@
     <dt>Ctrl + F</dt><dd>cerca</dd>
     <dt>Ctrl + rotella</dt><dd>zoom</dd>
     <dt>Ctrl + Maiusc + C</dt><dd>copia le note per l'AI</dd>
+    <dt>Ctrl + ,</dt><dd>impostazioni</dd>
     <dt>Ctrl + S</dt><dd>salva una versione di documento e note</dd>
     <dt>Ctrl + Maiusc + S</dt><dd>salva con nome, con i commenti nel file</dd>
     <dt>Ctrl + H</dt><dd>torna alla pagina iniziale</dd>
   </dl>
-  <form method="dialog"><button id="trset" type="button" class="solo-pc">Lingue della traduzione…</button> <button id="chiset" type="button">Nome nei commenti…</button> <button id="sugg2" type="button">Suggerisci un miglioramento</button> <button class="primary" autofocus>Chiudi</button></form>
+  <form method="dialog"><button class="primary" autofocus>Chiudi</button></form>
 </dialog>
 <div id="toast" role="status" hidden><span id="toasttxt"></span><button id="toastbtn" hidden></button></div>
 <script type="module" src="app.js"></script>

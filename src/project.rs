@@ -26,11 +26,7 @@ pub struct Version {
 #[serde(default)]
 struct Index { formato: u32, documento: String, versioni: Vec<Version> }
 
-pub fn file(doc: &Path) -> PathBuf {
-    let mut s = doc.as_os_str().to_owned();
-    s.push(".postilla");
-    s.into()
-}
+pub use crate::store::versioni as file;
 
 type Zip = ZipArchive<Cursor<Vec<u8>>>;
 

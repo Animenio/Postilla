@@ -18,7 +18,7 @@ const cambia = (s, a, b) => { if (s.split(a).length !== 2) throw Error("index.ht
 const SCHEDA = {
   "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Postilla",
   description: "Postilla è un lettore di PDF gratuito per fare revisioni veloci: selezioni un passaggio, scrivi la nota e passi tutto alla tua AI. Documenti e note restano sul dispositivo.",
-  applicationCategory: "BusinessApplication", operatingSystem: "Windows 11, iOS, iPadOS, browser", inLanguage: "it",
+  applicationCategory: "BusinessApplication", operatingSystem: "Windows 11, iOS, iPadOS, browser", inLanguage: ["it", "en"],
   url: "https://animenio.github.io/Postilla/", sameAs: "https://github.com/Animenio/Postilla", offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
 };
 let html = readFileSync(join(dist, "index.html"), "utf8");
@@ -40,6 +40,8 @@ html = cambia(html, "<title>Postilla</title>", `<meta http-equiv="Content-Securi
 <link rel="apple-touch-icon" href="icone/180.png">`);
 html = cambia(html, '<script type="module" src="app.js"></script>', '<script src="piattaforma.js"></script>\n<script type="module" src="app.js"></script>');
 writeFileSync(join(dist, "index.html"), html);
+const { version } = JSON.parse(readFileSync(join(qui, "..", "tauri.conf.json"), "utf8"));
+writeFileSync(join(dist, "piattaforma.js"), cambia(readFileSync(join(dist, "piattaforma.js"), "utf8"), "__VERSIONE__", version));
 
 const file = readdirSync(dist, { recursive: true, withFileTypes: true }).filter(f => f.isFile())
   .map(f => relative(dist, join(f.parentPath, f.name)).replaceAll("\\", "/")).sort();

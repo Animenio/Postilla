@@ -1,8 +1,9 @@
 // Traduzione della selezione, sul PC, dentro la frase in cui si trova.
 import { S, ricorda } from "./stato.js";
+import { T, tr, LOC } from "./testi.js";
 const { invoke } = window.__TAURI__.core;
 const $ = id => document.getElementById(id);
-const nomi = new Intl.DisplayNames("it", { type: "language" });
+const nomi = new Intl.DisplayNames(LOC, { type: "language" });
 export const lingua = l => nomi.of(l);
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -22,7 +23,7 @@ const leggiCatalogo = () => catalogo ??= invoke("mt_catalog").catch(e => { catal
 async function percorso(da, a) {
   const c = await leggiCatalogo(), f = (x, y) => c.find(p => p.da === x && p.a === y);
   const p = f(da, a) ? [f(da, a)] : [f(da, "en"), f("en", a)];
-  if (p.some(x => !x)) throw Error(`La traduzione da ${lingua(da)} a ${lingua(a)} non è disponibile.`);
+  if (p.some(x => !x)) throw Error(T`La traduzione da ${lingua(da)} a ${lingua(a)} non è disponibile.`);
   return p;
 }
 function carica(p) {
@@ -93,16 +94,16 @@ async function traduci(p, f) {
 
 // ---- riquadro
 const el = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; };
-const mb = b => (b / 1e6).toLocaleString("it", { maximumFractionDigits: 1 }) + " MB";
+const mb = b => (b / 1e6).toLocaleString(LOC, { maximumFractionDigits: 1 }) + " MB";
 let giro = 0;
 /** Mostra la traduzione in `box`. `dove`: { prima, testo, dopo }, `linguaDoc`: lingua generale del documento. */
 export async function mostra(box, dove, linguaDoc, ridisponi) {
   const g = ++giro, vivo = () => g === giro;
-  let titolo = "Lingue…";
+  let titolo = T`Lingue…`;
   const testa = () => {
     const t = el("div", "testa"), b = el("button", "", titolo);
-    b.title = "Cambia lingua"; b.onclick = impostazioni;
-    t.append(el("b", "", "Traduzione"), b);
+    b.title = T`Cambia lingua`; b.onclick = impostazioni;
+    t.append(el("b", "", T`Traduzione`), b);
     return t;
   };
   const metti = (...x) => { if (vivo()) { box.replaceChildren(testa(), ...x); ridisponi(); } };
@@ -112,27 +113,27 @@ export async function mostra(box, dove, linguaDoc, ridisponi) {
     const a = S.trad.a;
     const da = S.trad.da !== "auto" ? S.trad.da
       : await invoke("detect_lang", { testo: [dove.prima, dove.testo, dove.dopo].join(" ") }) ?? await linguaDoc();
-    if (!da) return metti(el("div", "nota", "Non riconosco la lingua del documento: sceglila da «Lingue…»."));
+    if (!da) return metti(el("div", "nota", T`Non riconosco la lingua del documento: sceglila da «Lingue…».`));
     if (da === a) return;
     titolo = `${lingua(da)} → ${lingua(a)}`;
     const p = await percorso(da, a), mancano = p.filter(x => !x.pronta);
     if (mancano.length) {
-      const b = el("button", "primary", `Scarica ${titolo} (${mb(mancano.reduce((s, x) => s + x.byte, 0))})`);
+      const b = el("button", "primary", T`Scarica ${titolo} (${mb(mancano.reduce((s, x) => s + x.byte, 0))})`);
       b.onclick = async () => {
-        b.disabled = true; b.textContent = "Scarico…";
+        b.disabled = true; b.textContent = T`Scarico…`;
         try {
           for (const x of mancano) { await invoke("mt_install", { da: x.da, a: x.a }); x.pronta = true; }
           if (vivo()) mostra(box, dove, linguaDoc, ridisponi);
-        } catch (e) { metti(el("div", "warn", String(e)), b); b.disabled = false; b.textContent = "Riprova"; }
+        } catch (e) { metti(el("div", "warn", tr(e)), b); b.disabled = false; b.textContent = T`Riprova`; }
       };
-      return metti(el("div", "nota", "Serve il traduttore di Mozilla, una volta sola. Poi funziona senza rete: i testi restano sul PC."), b);
+      return metti(el("div", "nota", T`Serve il traduttore di Mozilla, una volta sola. Poi funziona senza rete: i testi restano sul PC.`), b);
     }
-    const lento = setTimeout(() => metti(el("div", "nota", "Traduco…")), 250);
+    const lento = setTimeout(() => metti(el("div", "nota", T`Traduco…`)), 250);
     const r = await traduci(p, frasi(dove.prima, dove.testo, dove.dopo)).finally(() => clearTimeout(lento));
     const cima = el("div", "parole", r.parole);
-    cima.title = "Clic per copiare"; cima.onclick = () => { navigator.clipboard.writeText(r.parole); cima.classList.add("copiato"); };
-    metti(cima, ...(r.sola ? [el("div", "nota", "Tradotto da solo, senza il contesto della frase.")] : []));
-  } catch (e) { metti(el("div", "warn", e?.message ?? String(e))); }
+    cima.title = T`Clic per copiare`; cima.onclick = () => { navigator.clipboard.writeText(r.parole); cima.classList.add("copiato"); };
+    metti(cima, ...(r.sola ? [el("div", "nota", T`Tradotto da solo, senza il contesto della frase.`)] : []));
+  } catch (e) { metti(el("div", "warn", tr(e))); }
 }
 
 let dopoCambio = () => {};
@@ -141,14 +142,14 @@ function disegna() { $("trad").setAttribute("aria-pressed", S.trad.on); }
 export async function impostazioni() {
   const riempi = c => {
     const opz = (s, v, l) => { const o = el("option", "", l); o.value = v; s.append(o); };
-    const ord = l => [...new Set(l)].sort((x, y) => lingua(x).localeCompare(lingua(y), "it"));
-    $("tra").replaceChildren(); $("trda").replaceChildren(); opz($("trda"), "auto", "Riconosci da sola");
+    const ord = l => [...new Set(l)].sort((x, y) => lingua(x).localeCompare(lingua(y), LOC));
+    $("tra").replaceChildren(); $("trda").replaceChildren(); opz($("trda"), "auto", T`Riconosci da sola`);
     for (const l of ord([S.trad.a, "en", ...c.map(p => p.a)])) opz($("tra"), l, lingua(l));
     for (const l of ord(["en", ...(S.trad.da !== "auto" ? [S.trad.da] : []), ...c.map(p => p.da)])) opz($("trda"), l, lingua(l));
     $("tra").value = S.trad.a; $("trda").value = S.trad.da;
   };
   riempi([]); $("trerr").textContent = ""; $("tradset").showModal();
-  try { riempi(await leggiCatalogo()); } catch (e) { $("trerr").textContent = String(e); }
+  try { riempi(await leggiCatalogo()); } catch (e) { $("trerr").textContent = tr(e); }
 }
 export function attiva(on = !S.trad.on) {
   S.trad.on = on; ricorda(); disegna();

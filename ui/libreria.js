@@ -1,5 +1,6 @@
 // Documenti del PC: elenco letto solo dopo il consenso, ricerca per nome e cartella.
 import { S, ricorda } from "./stato.js";
+import { T, LOC } from "./testi.js";
 const { invoke } = window.__TAURI__.core;
 const $ = id => document.getElementById(id);
 const piano = s => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -23,11 +24,11 @@ function cerca() {
   trovati = docs.filter(d => parole.every(p => d.k.includes(p)))
     .map((d, i) => ({ d, v: parole.filter(p => d.kn.includes(p)).length * 1e6 - i })).sort((a, b) => b.v - a.v).slice(0, 60).map(x => x.d);
   scelto = 0;
-  const f = new Intl.DateTimeFormat("it", { day: "numeric", month: "short", year: "numeric" });
+  const f = new Intl.DateTimeFormat(LOC, { day: "numeric", month: "short", year: "numeric" });
   $("liblist").replaceChildren(...trovati.map((d, i) => {
     const b = riga(d, f.format(d.mtime)); b.tabIndex = -1; b.onclick = () => vai(i); return b;
   }));
-  $("libn").textContent = trovati.length ? `${docs.length} documenti` : docs.length ? "Nessun documento con questo nome" : window.__TAURI__.web ? "Ancora nessun documento" : "Nessun documento nelle cartelle scelte";
+  $("libn").textContent = trovati.length ? T`${docs.length} documenti` : docs.length ? T`Nessun documento con questo nome` : window.__TAURI__.web ? T`Ancora nessun documento` : T`Nessun documento nelle cartelle scelte`;
   segna();
 }
 function segna() {
@@ -47,13 +48,13 @@ async function chiediCartelle() {
   const tutte = [...new Set([...(S.cartelle ?? []), ...base])];
   bozza = tutte.map(p => ({ p, si: S.cartelle ? S.cartelle.includes(p) : true }));
   disegnaCartelle();
-  $("libok").textContent = S.cartelle?.length ? "Salva" : "Consenti";
-  $("libno").textContent = S.cartelle?.length ? "Revoca il consenso" : "No, grazie";
+  $("libok").textContent = S.cartelle?.length ? T`Salva` : T`Consenti`;
+  $("libno").textContent = S.cartelle?.length ? T`Revoca il consenso` : T`No, grazie`;
   $("consenso").hidden = false; $("ricerca").hidden = true;
 }
-export async function apriLibreria() {
+export async function apriLibreria(cartelle) {
   if (!$("lib").open) $("lib").showModal();
-  if (!S.cartelle?.length) return chiediCartelle();
+  if (cartelle === true || !S.cartelle?.length) return chiediCartelle();
   $("consenso").hidden = true; $("ricerca").hidden = false;
   $("libq").select(); $("libq").focus(); cerca();
   if (Date.now() - letto > 10000) { await aggiorna(); if (!$("ricerca").hidden) cerca(); }
@@ -70,7 +71,7 @@ export function avvia(f, cambiato) {
   $("libok").onclick = async () => {
     const c = bozza.filter(c => c.si).map(c => c.p);
     if (!c.length) return;
-    S.cartelle = c; ricorda(); $("libn").textContent = "Cerco i documenti…"; await aggiorna(); cambiato(); apriLibreria();
+    S.cartelle = c; ricorda(); $("libn").textContent = T`Cerco i documenti…`; await aggiorna(); cambiato(); apriLibreria();
   };
   $("libno").onclick = () => { S.cartelle = null; docs = []; ricorda(); cambiato(); $("lib").close(); };
   $("lib").onclick = e => { if (e.target === $("lib")) $("lib").close(); };

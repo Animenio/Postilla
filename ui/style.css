@@ -49,7 +49,7 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 #page { width: 48px; text-align: right; padding: 3px 7px; font-weight: 700 }
 #pages { margin: 0 12px 0 6px; color: var(--dim) }
 #filter { color: var(--dim) }
-#ai { margin: 0 8px 0 8px }
+#ai { margin: 0 8px 0 8px; font-variant-numeric: tabular-nums }
 #bar button[aria-pressed=true]:not(#filter) { background: var(--scelto); color: var(--suscelto); border-color: var(--line); font-weight: 700 }
 .empty .doc-only { display: none }
 
@@ -104,6 +104,7 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 .card.on .com { -webkit-line-clamp: none }
 .card .com:empty::before { content: "Solo evidenziato"; color: var(--dim) }
 .card .ris { margin-top: 8px; padding-top: 8px; border-top: var(--b); color: var(--dim); white-space: pre-wrap }
+.card .applica { display: block; margin-top: 9px; padding: 4px 11px; border: var(--b); font-weight: 700 } .card .applica:hover { background: var(--blu); color: var(--su) }
 .card .aut, .card .tipo { font-size: 12.5px; color: var(--dim); margin-bottom: 1px }
 .card .aut { font-weight: 700; color: var(--ink) }
 .card .mia { margin-top: 7px; padding-left: 9px; border-left: 4px solid var(--blu); white-space: pre-wrap }
@@ -145,19 +146,33 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 
 /* finestre e avvisi */
 [popover] { position: fixed; margin: 0; border: 3px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ink); box-shadow: var(--ombra) }
-#aspettop { inset: calc(var(--bar) + 10px + var(--tabs, 0px)) 16px auto auto; width: 300px; padding: 16px }
+/* impostazioni */
+#impo { width: min(720px, 94vw); max-width: none; height: min(560px, 88vh); padding: 0; overflow: hidden }
+#impo[open] { display: grid; grid-template: auto 1fr / 190px 1fr }
+#impo::backdrop { background: #0006 }
+#impo > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 14px 22px; border-bottom: var(--b) }
+#impo h2 { margin: 0 }
+#impo nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; border-right: var(--b); overflow: auto }
+#impo nav button { text-align: left; padding: 7px 12px } #impo nav [aria-selected=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
+#impo section { padding: 20px 24px; overflow: auto }
+#impo h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; font-stretch: 112% } #impo section * + h3 { margin-top: 26px }
+#impo p { margin: 8px 0 16px; font-size: 14px }
+#impo section button { border: var(--b) } #impo section button.primary { border-color: var(--line) } #impo #temi button { border: 0 } #impo #temi button + button { border-left: var(--b) }
+#impo p b { color: var(--ink) } #impo .fila { display: flex; flex-wrap: wrap; gap: 8px }
+#imponome { width: min(100%, 340px); padding: 8px 10px }
+#impo #auto { margin-top: 14px } #auto[aria-pressed=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
+#impoesito:empty { display: none } #impoesito { font-weight: 700; color: var(--ink) }
 #temi { display: flex; margin-bottom: 16px; border: var(--b) }
 #temi button { flex: 1; border: 0; padding-block: 6px } #temi button + button { border-left: var(--b) }
 #temi [aria-pressed=true], #stili [aria-pressed=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
-#aspettop h2, #salvap h2, #welcome h2 { font-size: 15px; font-weight: 800; font-stretch: 112% }
-#aspettop h2 { margin: 0 0 8px }
+#salvap h2, #welcome h2 { font-size: 15px; font-weight: 800; font-stretch: 112% }
 #stili { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 18px }
 #stili button { display: flex; align-items: center; gap: 8px; border: var(--b) }
 #stili [data-s=windows] { grid-column: 1 / -1; justify-content: center }
 #stili i { flex: none; width: 16px; height: 16px; border: 2px solid #000; background: #fff; outline: 1px solid #fff }
 #stili [data-s=grigio] i { background: #a9abb3 } #stili [data-s=antracite] i { background: #38393f } #stili [data-s=nero] i { background: #000 }
 #stili [data-s=windows] i { display: none }
-#aspettop label { display: flex; justify-content: space-between; font-weight: 700 }
+#impo label { display: flex; justify-content: space-between; font-weight: 700 }
 #lum { width: 100% }
 .drop #main::after { content: ""; position: absolute; inset: 14px; border: 6px solid var(--blu); pointer-events: none; z-index: 30 }
 #busy { position: absolute; inset: 0; display: flex; gap: 14px; align-items: center; justify-content: center; font-weight: 700; background: color-mix(in srgb, var(--bg) 86%, transparent); z-index: 25; animation: appare .1s .2s both }
@@ -174,10 +189,10 @@ dialog h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.1; font-weight: 85
 dialog p { margin: 0 0 16px; max-width: 60ch; color: var(--dim) }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 20px }
 dt { font-weight: 700 } dd { margin: 0; color: var(--dim) }
+#colltxt { display: block; width: 100%; padding: 10px 12px; margin-bottom: 16px; resize: none; field-sizing: content; max-height: 44vh; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere }
 #chinome { width: 100%; padding: 8px 10px; margin-bottom: 16px }
 #tradset label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 14px }
 #tradset form { margin-top: 16px }
-#keys form { display: flex; flex-wrap: wrap; gap: 8px } #keys form button:not(.primary) { border-color: var(--line) }
 #nuvcosa { display: grid; gap: 10px; margin-bottom: 16px }
 #nuvcosa label { display: flex; align-items: flex-start; gap: 10px } #nuvcosa input { flex: none; margin: 4px 0 0 }
 #nuvola small { display: block; font-size: 12.5px; font-weight: 400; color: var(--dim) } #nuvole button { text-align: left; overflow-wrap: anywhere } #nuvole small { color: inherit }
@@ -209,7 +224,6 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .docs span, .docs small { display: block; overflow: hidden; text-overflow: ellipsis }
 .docs span { font-weight: 700 } .docs small { color: var(--dim) }
 .docs button.manca { opacity: .5 }
-#sugg { justify-self: start; margin-top: 32px; padding: 0; border: 0; border-bottom: 2px solid; font-weight: 700; color: var(--surstriscia) } #sugg:hover { background: none; border-bottom-width: 4px }
 #lib { width: min(700px, 94vw); padding: 16px }
 #libq { width: 100%; font-size: 17px; padding: 10px 14px }
 #liblist { width: 100%; height: min(440px, 56vh); overflow: auto; margin: 12px 0 }
@@ -310,9 +324,34 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .stretto #txt { max-height: 22vh } .stretto #nuovotesto { max-height: 34vh; font-size: 16px !important } .stretto #revisore { max-height: 16vh }
 .stretto #types button { flex: 1; padding-inline: 6px } .stretto #types .grow { display: none }
 
-.stretto :is(#salvap, #aspettop) { left: 8px !important; right: 8px; width: auto }
+.stretto #salvap { left: 8px !important; right: 8px; width: auto }
 .stretto #salvap > button { white-space: normal } .stretto .versione { flex-wrap: wrap } .stretto .versione div { flex-basis: 100% }
+.stretto #impo { width: 100vw; height: 100dvh; max-height: none; border-width: 0; box-shadow: none; padding-top: env(safe-area-inset-top) } .stretto #impo[open] { grid-template: auto auto 1fr / 1fr }
+.stretto #impo nav { flex-direction: row; padding: 8px 10px; border-right: 0; border-bottom: var(--b) }
 .stretto #find { left: 8px; right: 8px } .stretto #q { flex: 1; width: 0 }
 .stretto #welcome { padding: 24px 16px 32px } .stretto .apertura { display: block } .stretto #welcome h1 { display: inline-block; font-size: min(17.5vw, 96px) } .stretto .invito { margin: -10px 0 0 16px; max-width: none }
 @media (max-width: 370px) { .stretto #bar button { padding-inline: 5px } .stretto #bar .ico { min-width: 28px } .stretto #page { width: 32px } .stretto #sotto button { padding-inline: 11px } }
 @media (max-height: 500px) { .stretto #txt { min-height: 42px } }
+
+/* stampa: solo i fogli preparati da stampa.js */
+#stampa { display: none }
+@media print {
+  html, body { display: block !important; position: static !important; height: auto !important; padding: 0 !important; overflow: visible !important; background: #fff !important }
+  body > :not(#stampa) { display: none !important }
+  #stampa { display: block }
+  #stampa div { break-inside: avoid; break-after: page; overflow: hidden } #stampa div:last-child { break-after: auto }
+  #stampa img { display: block; width: 100%; height: 100%; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+}
+/* ---------- guida iniziale */
+#guida { width: min(560px, 94vw); padding: 0; overflow: hidden }
+#guidad { position: relative; height: 218px; background: var(--giallo); border-bottom: 3px solid var(--line); overflow: hidden; display: grid; place-items: center; font: 600 14px/1.3 Archivo, "Segoe UI", sans-serif }
+#guidad .foglio { width: 190px; height: 172px; padding: 20px 18px; background: #fff; color: #000; border: 3px solid #000; box-shadow: 6px 6px 0 #000; display: flex; flex-direction: column; align-items: flex-start; gap: 13px }
+#guidad .r { display: block; height: 7px; background: #b9bbc6 } #guidad .tit { height: 13px; background: #000 } #guidad .evi { height: 15px; background: var(--correggi); margin: -4px 0 }
+#guidad .fogli { display: flex } #guidad .fogli .foglio + .foglio { margin: 18px 0 0 -46px; background: #dfe4ff }
+#guidad .scheda { position: absolute; left: calc(50% + 62px); top: 74px; padding: 9px 14px 10px; background: #fff; color: #000; border: 3px solid #000; border-left: 10px solid var(--correggi); display: grid; gap: 2px; box-shadow: 4px 4px 0 #000 } #guidad .scheda b { font-size: 12px }
+#guidad .scrivo { padding: 4px 7px; margin: -4px -7px; border: 2px solid #2140ff; white-space: nowrap } #guidad .scrivo u { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: #2140ff; text-decoration: none }
+#guidad .tasto { position: absolute; left: calc(50% + 58px); top: 34px; padding: 8px 15px; background: #2140ff; color: #fff; border: 3px solid #000; box-shadow: 4px 4px 0 #000 }
+#guida .testo { padding: 22px 26px 4px; min-height: 142px } #guida p { font-size: 16px; line-height: 1.45; color: var(--ink) }
+#guida .piede { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 14px 26px 22px } #guidan { margin-right: auto; color: var(--dim); font-size: 14px }
+#guida .piede button { border: var(--b) } #guida .piede > :first-child { margin-right: 4px }
+.stretto #guida .testo { padding: 18px 18px 0 } .stretto #guida .piede { padding: 12px 18px 18px } .stretto #guidad { height: 200px }

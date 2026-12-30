@@ -166,9 +166,9 @@ pub fn read(bytes: &[u8]) -> Result<Vec<Note>, String> {
     let mut out: Vec<Note> = vec![];
     for c in all.iter().filter(|c| padre(c).is_none()) {
         // I commenti scritti da Postilla tornano con il loro tipo.
-        let (tipo, resto) = [("[Correggi]", "correggi"), ("[Non chiaro]", "dubbio"), ("[Domanda]", "domanda")].iter()
+        let (tipo, resto) = [("[Correggi]", "correggi"), ("[Non chiaro]", "dubbio"), ("[Domanda]", "domanda"), ("[Fix]", "correggi"), ("[Unclear]", "dubbio"), ("[Question]", "domanda")].iter()
             .find_map(|(p, t)| Some((*t, c.testo.strip_prefix(p)?.trim_start()))).unwrap_or(("", &c.testo));
-        let (mut commento, risposta) = match resto.split_once("\nRisposta: ").filter(|_| !tipo.is_empty()) {
+        let (mut commento, risposta) = match resto.split_once("\nRisposta: ").or_else(|| resto.split_once("\nReply: ")).filter(|_| !tipo.is_empty()) {
             Some((a, b)) => (a.to_string(), b.to_string()),
             None => (resto.to_string(), String::new()),
         };

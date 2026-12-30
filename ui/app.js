@@ -1,12 +1,16 @@
+import { T, tr, EN, LOC } from "./testi.js"; // per primo: traduce la pagina
 import "./pdfjs/build/pdf.min.mjs";
 const pdfjs = globalThis.pdfjsLib;
 const { EventBus, PDFFindController, PDFLinkService, PDFViewer } = await import("./pdfjs/web/pdf_viewer.mjs");
-import { S, ricorda, adesso } from "./stato.js";
+import { S, ricorda, adesso, primoAvvio } from "./stato.js";
 import * as aspetto from "./aspetto.js";
 import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
 import { perDocumento } from "./margini.js";
 import * as modifica from "./modifica.js";
+import * as impostazioni from "./impostazioni.js";
+import * as stampa from "./stampa.js";
+import * as guida from "./guida.js";
 const { invoke } = window.__TAURI__.core;
 const win = window.__TAURI__.window.getCurrentWindow();
 const WEB = !!window.__TAURI__.web; // versione per il browser, iPhone e iPad: vedi web/piattaforma.js
@@ -15,7 +19,7 @@ const asset = p => new URL(`./pdfjs/${p}`, import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = asset("build/pdf.worker.min.mjs");
 pdfjs.GlobalWorkerOptions.rendererSrc = asset("build/pdf.renderer.min.mjs");
 
-const TIPI = { correggi: "Correggi", dubbio: "Non chiaro", domanda: "Domanda" };
+const TIPI = { correggi: T`Correggi`, dubbio: T`Non chiaro`, domanda: T`Domanda` };
 const box = $("container");
 let doc = null;        // { path, nome, impronta, doc_mtime, note_mtime }
 let notes = [];
@@ -82,7 +86,7 @@ async function openDoc(path, keepScroll = false) {
   if (!path || (path === doc?.path && !keepScroll) || !(keepScroll ? await commit() : await leave())) return;
   const turn = ++opening;
   savePos();
-  $("busytxt").textContent = /\.pdf$/i.test(path) ? "Apro il documento…" : "Word prepara le pagine… (solo la prima volta)";
+  $("busytxt").textContent = /\.pdf$/i.test(path) ? T`Apro il documento…` : T`Word prepara le pagine… (solo la prima volta)`;
   $("busy").hidden = false;
   try {
     const d = await invoke("open_doc", { path });
@@ -180,12 +184,12 @@ function drawTabs() {
   if (occupata) return;
   document.body.classList.toggle("schede", S.schede.length > (stretto() ? 1 : 0));
   const piu = document.createElement("button");
-  piu.id = "nuova"; piu.textContent = "+"; piu.title = "Apri un altro documento"; piu.setAttribute("aria-label", piu.title);
+  piu.id = "nuova"; piu.textContent = "+"; piu.title = T`Apri un altro documento`; piu.setAttribute("aria-label", piu.title);
   piu.onclick = pick;
   $("tabs").replaceChildren(...S.schede.map(s => {
     const t = el("tab"), n = document.createElement("span"), x = document.createElement("button");
-    t.setAttribute("role", "tab"); t.setAttribute("aria-selected", s.path === doc?.path); t.title = s.path + "\nTrascina per spostarla, doppio clic per rinominare il file"; t.dataset.path = s.path;
-    n.textContent = s.nome; x.textContent = "✕"; x.title = "Chiudi (Ctrl+W)"; x.setAttribute("aria-label", "Chiudi " + s.nome);
+    t.setAttribute("role", "tab"); t.setAttribute("aria-selected", s.path === doc?.path); t.title = s.path + "\n" + T`Trascina per spostarla, doppio clic per rinominare il file`; t.dataset.path = s.path;
+    n.textContent = s.nome; x.textContent = "✕"; x.title = T`Chiudi (Ctrl+W)`; x.setAttribute("aria-label", T`Chiudi ${s.nome}`);
     t.onclick = () => { if (!occupata && !mossa) vaiA(s.path); };
     t.onpointerdown = e => trascina(e, t);
     t.onauxclick = e => { if (e.button === 1) closeTab(s.path); };
@@ -249,7 +253,7 @@ function scriviNome(path) {
   const { nome } = S.schede.find(s => s.path === path), punto = nome.lastIndexOf(".");
   const base = punto > 0 ? nome.slice(0, punto) : nome, est = nome.slice(base.length);
   const i = document.createElement("input");
-  i.value = base; i.spellcheck = false; i.setAttribute("aria-label", "Nuovo nome del file");
+  i.value = base; i.spellcheck = false; i.setAttribute("aria-label", T`Nuovo nome del file`);
   t.querySelector("span").replaceWith(i); i.after(est);
   t.classList.add("rinomina"); occupata = true;
   i.focus(); i.select();
@@ -287,7 +291,7 @@ async function rinomina(path, nome, annulla = false) {
     await adesso().catch(() => {});
     drawTabs(); drawHome();
     libreria.aggiorna().then(drawHome).catch(() => {});
-    toast(`${annulla ? "Nome ripristinato" : "File rinominato"}: ${titolo}`, annulla ? {} : { button: "Annulla", run: () => rinomina(nuovo, vecchio.replace(/\.[^.]*$/, ""), true) });
+    toast(annulla ? T`Nome ripristinato: ${titolo}` : T`File rinominato: ${titolo}`, annulla ? {} : { button: "Annulla", run: () => rinomina(nuovo, vecchio.replace(/\.[^.]*$/, ""), true) });
     return true;
   } catch (e) { toast(e, { err: true }); return false; }
   finally { polling = false; }
@@ -329,9 +333,9 @@ const andiamoHome = async () => { if (doc && await leave()) home(); };
 /** "oggi 11:42", "ieri 9:05", "27 dic 2026, 11:42" */
 function quando(d) {
   if (isNaN(d)) return "";
-  const ora = d.toLocaleTimeString("it", { hour: "2-digit", minute: "2-digit" }), g = x => new Date(x).setHours(0, 0, 0, 0);
+  const ora = d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }), g = x => new Date(x).setHours(0, 0, 0, 0);
   const giorni = Math.round((g(Date.now()) - g(d)) / 864e5);
-  return giorni === 0 ? `oggi ${ora}` : giorni === 1 ? `ieri ${ora}` : `${d.toLocaleDateString("it", { day: "numeric", month: "short", year: "numeric" })}, ${ora}`;
+  return giorni === 0 ? T`oggi ${ora}` : giorni === 1 ? T`ieri ${ora}` : `${d.toLocaleDateString(LOC, { day: "numeric", month: "short", year: "numeric" })}, ${ora}`;
 }
 let giroHome = 0;
 async function drawHome() {
@@ -339,12 +343,12 @@ async function drawHome() {
   if (WEB) { await libreria.aggiorna().catch(() => {}); if (g !== giroHome) return; }
   const lista = (id, titolo, docs) => {
     $(id).replaceChildren(...docs.map(d => {
-      const w = S.pos[d.path], li = document.createElement("li"), info = w ? [`pagina ${w.p} di ${w.n}`, quando(new Date(w.t))] : [];
+      const w = S.pos[d.path], li = document.createElement("li"), info = w ? [T`pagina ${w.p} di ${w.n}`, quando(new Date(w.t))] : [];
       const b = libreria.riga(d, info.join(" · "));
       b.onclick = () => openDoc(d.path); li.append(b); righe.push({ d, b, info });
       if (WEB) {
         const x = document.createElement("button");
-        x.className = "via"; x.textContent = "Elimina"; x.setAttribute("aria-label", "Elimina " + d.nome); x.onclick = () => elimina(d);
+        x.className = "via"; x.textContent = T`Elimina`; x.setAttribute("aria-label", T`Elimina ${d.nome}`); x.onclick = () => elimina(d);
         li.append(x);
       }
       return li;
@@ -358,14 +362,14 @@ async function drawHome() {
   const stato = await invoke("summary", { paths: righe.map(r => r.d.path) }).catch(() => []);
   if (g !== giroHome) return;
   stato.forEach(([esiste, aperte, tutte], i) => {
-    const { d, b, info } = righe[i], note = aperte ? (aperte === 1 ? "1 nota aperta" : `${aperte} note aperte`) : tutte ? "note tutte risolte" : "";
+    const { d, b, info } = righe[i], note = aperte ? (aperte === 1 ? T`1 nota aperta` : T`${aperte} note aperte`) : tutte ? T`note tutte risolte` : "";
     b.classList.toggle("manca", !esiste);
-    b.querySelector("small").textContent = [...(esiste ? [info[0], note, info[1]] : ["file spostato o eliminato"]), libreria.cartella(d)].filter(Boolean).join(" · ");
+    b.querySelector("small").textContent = [...(esiste ? [info[0], note, info[1]] : [T`file spostato o eliminato`]), libreria.cartella(d)].filter(Boolean).join(" · ");
   });
 }
 /** Nel browser i documenti stanno dentro Postilla: è l'unico posto da cui toglierli. */
 async function elimina(d) {
-  if (!(await window.__TAURI__.chiedi(`Eliminare «${d.nome}»?`, "Spariscono da questo dispositivo il documento, le note e tutte le versioni salvate. Non si può annullare. Gli altri dispositivi e i file che hai esportato non cambiano.", [["si", "Elimina"]]))) return;
+  if (!(await window.__TAURI__.chiedi(T`Eliminare «${d.nome}»?`, T`Spariscono da questo dispositivo il documento, le note e tutte le versioni salvate. Non si può annullare. Gli altri dispositivi e i file che hai esportato non cambiano.`, [["si", T`Elimina`]]))) return;
   try {
     await invoke("elimina_doc", { path: d.path });
     for (const k of ["schede", "recenti"]) S[k] = S[k].filter(x => x.path !== d.path);
@@ -595,7 +599,8 @@ async function removeNote(id) {
 
 // Storia per documento: resta disponibile anche dopo aver chiuso l'app.
 const storia = () => S.storia[doc.path] ??= { u: [], r: [] };
-const COSA = { add: "nuova nota", del: "nota eliminata", mod: "modifica alla nota", testo: "modifica al testo" };
+const COSA = { add: T`nuova nota`, del: T`nota eliminata`, mod: T`modifica alla nota`, testo: T`modifica al testo` };
+const cosa = op => op.k === "testo" && op.id ? T`correzione dell'AI` : COSA[op.k];
 function record(op) {
   const h = storia();
   h.u.push(op); h.r = [];
@@ -604,9 +609,9 @@ function record(op) {
 }
 function drawHist() {
   const h = storia();
-  for (const [id, l, nome, tasto] of [["undo", h.u, "Annulla", "Ctrl+Z"], ["redo", h.r, "Ripeti", "Ctrl+Y"]]) {
+  for (const [id, l, nome, tasto] of [["undo", h.u, T`Annulla`, "Ctrl+Z"], ["redo", h.r, T`Ripeti`, "Ctrl+Y"]]) {
     $(id).disabled = !l.length;
-    $(id).title = l.length ? `${nome}: ${COSA[l.at(-1).k]} (${tasto})` : `${nome} (${tasto})`;
+    $(id).title = l.length ? `${nome}: ${cosa(l.at(-1))} (${tasto})` : `${nome} (${tasto})`;
   }
 }
 let replaying = false;
@@ -617,11 +622,13 @@ async function replay(back) {
   replaying = true;
   try {
     if (op.k === "testo") {
-      const fatto = await modifica.ripristina(back ? op.da : op.a); // se il file è bloccato va in errore qui: il passaggio resta e si può riprovare
+      const esito = await modifica.ripristina(...(back ? [op.a, op.da] : [op.da, op.a]), op.id && notes.some(n => n.id === op.id) ? () => write("patch_notes", { modifiche: [[op.id, back ? op.prima : op.dopo]] }) : undefined); // se il file è bloccato va in errore qui: il passaggio resta e si può riprovare
       from.pop();
-      if (!fatto) return toast("Questa modifica è di prima dell'ultima chiusura: per tornare indietro usa le versioni.", { button: "Versioni", run: () => $("salvap").showPopover() });
+      const versioni = { button: "Versioni", run: () => $("salvap").showPopover() };
+      if (esito === "cambiato") return toast(`Il documento è cambiato fuori da Postilla: ${back ? "non annullo" : "non ripeto"} la modifica al testo, per non cancellare quei cambiamenti.`, { ...versioni, err: true });
+      if (esito === "perso") return toast("Questa modifica è di prima dell'ultima chiusura: per tornare indietro usa le versioni.", versioni);
       to.push(op);
-      return toast(`${back ? "Annullata" : "Ripetuta"}: ${COSA.testo}`);
+      return toast(back ? T`Annullata: ${cosa(op)}` : T`Ripetuta: ${cosa(op)}`, { breve: true });
     }
     const c = notes.find(n => n.id === (op.id ?? op.n.id));
     let ok = true, id = op.id ?? op.n.id;
@@ -636,7 +643,7 @@ async function replay(back) {
     from.pop(); to.push(op);
     active = id; if (id) reveal(id);
     paintActive();
-    toast(`${back ? "Annullato" : "Ripetuto"}: ${COSA[op.k]}`);
+    toast(back ? T`Annullato: ${COSA[op.k]}` : T`Ripetuto: ${COSA[op.k]}`, { breve: true });
   } catch (e) { toast(e, { err: true }); }
   finally { replaying = false; ricorda(); drawHist(); }
 }
@@ -645,14 +652,59 @@ const toggleDone = id => {
   return n && editNote(id, { stato: n.stato === "risolta" ? "aperta" : "risolta" });
 };
 
+/**
+ * La risposta dell'AI può prendere il posto del passaggio: "certa" se l'AI l'ha detto, "forse" se la risposta è arrivata
+ * per un'altra via (file delle note, collegamento non aggiornato) e può anche essere una spiegazione: la conferma chi legge.
+ */
+function proposta(n) {
+  if (!n.risposta?.trim() || !n.testo || n.stato === "risolta" || orphans.has(n.id) || !/\.(pdf|docx)$/i.test(doc.path)) return "";
+  if (n.proposta === true) return tipoOf(n) === "domanda" ? "" : "certa";
+  return n.proposta === undefined && tipoOf(n) === "correggi" && !n.autore ? "forse" : "";
+}
+let applicando = false;
+async function applicaNota(id) {
+  if (applicando || !(await commit())) return;
+  const n = notes.find(n => n.id === id), p = n && proposta(n);
+  if (p === "certa") { if (await modifica.correggi(n)) toast(T`Correzione applicata`, { button: T`Annulla`, run: () => replay(true) }); }
+  else if (p) { active = id; reveal(id); paintActive(); await modifica.proponi(n); }
+}
+/** «Applica» in alto: mette nel testo le correzioni pronte; se non ce ne sono, prepara le note da dare all'AI. */
+async function applicaAI() {
+  if (!pdf || applicando || !(await commit())) return;
+  const { path } = doc, pronte = sorted(notes.filter(proposta)), certe = pronte.filter(n => proposta(n) === "certa");
+  if (WEB || !pronte.length) return copyForAI();
+  if (!certe.length) return applicaNota(pronte[0].id);
+  let fatte = 0;
+  applicando = true;
+  try {
+    for (const { id } of certe) {
+      const n = notes.find(n => n.id === id);
+      if (doc?.path !== path) return;
+      if (n && proposta(n) === "certa" && await modifica.correggi(n)) fatte++;
+    }
+  } finally { applicando = false; }
+  const restano = notes.filter(proposta).length;
+  if (!fatte) return; // l'avviso di che cosa non va è già a schermo
+  const testo = fatte === 1 ? T`Correzione applicata` : T`${fatte} correzioni applicate. Ctrl+Z le annulla una alla volta`;
+  toast(restano ? testo + "\n" + (restano === 1 ? T`1 è da controllare: premi Applica sulla sua nota` : T`${restano} sono da controllare: premi Applica sulla loro nota`) : testo, fatte === 1 ? { button: T`Annulla`, run: () => replay(true) } : {});
+}
+
 // ------------------------------------------------------------ disegno di evidenziazioni e margine
 const el = (cls, text) => { const e = document.createElement("div"); e.className = cls; if (text != null) e.textContent = text; return e; };
 const visible = () => notes.filter(n => showDone || n.stato !== "risolta");
 const tipoOf = n => TIPI[n.tipo] ? n.tipo : "correggi";
 
+/** Il pulsante dice quante correzioni sono pronte: l'elenco delle note non trovate cambia dopo il disegno. */
+function disegnaAI() {
+  const n = WEB || !doc ? 0 : notes.filter(proposta).length;
+  $("ai").textContent = WEB ? T`Copia per l'AI` : n ? T`Applica · ${n}` : T`Applica`;
+  $("ai").title = WEB ? T`Copia le note aperte, da incollare nella chat dell'AI (Ctrl+Maiusc+C)`
+    : n ? T`Applica le modifiche con l'AI: mette nel documento quelle proposte. Si annulla con Ctrl+Z` : T`Applica le modifiche con l'AI: copia le note aperte, da incollare nella sua chat (Ctrl+Maiusc+C)`;
+}
 function render() {
   const open = notes.filter(n => n.stato !== "risolta").length, done = notes.length - open;
-  $("filter").textContent = `${open} ${open === 1 ? "aperta" : "aperte"} · ${done} ${done === 1 ? "risolta" : "risolte"}`;
+  $("filter").textContent = (open === 1 ? T`1 aperta` : T`${open} aperte`) + " · " + (done === 1 ? T`1 risolta` : T`${done} risolte`);
+  disegnaAI();
   $("filter").setAttribute("aria-pressed", !showDone);
   $("cards").replaceChildren(...visible().map(n => {
     const c = el(`card t-${tipoOf(n)} ${n.stato === "risolta" ? "risolta" : ""}`);
@@ -662,17 +714,23 @@ function render() {
     c.append(el("com", n.commento));
     if (n.integrazione) c.append(el("mia", n.integrazione));
     if (n.risposta) c.append(el("ris", n.risposta));
-    if (orphans.has(n.id)) c.append(el("warn", `${n.aree.length ? "Testo cambiato" : "Punto non trovato nelle pagine"}: «${n.testo.slice(0, 60)}»`));
-    else if (n.autore && !n.testo) c.append(el("warn", "Word non indica il punto di questo commento"));
+    if (proposta(n)) {
+      const a = document.createElement("button");
+      a.className = "applica"; a.textContent = T`Applica`; a.title = T`Mette questa proposta al posto del passaggio. Si annulla con Ctrl+Z`;
+      a.onclick = e => { e.stopPropagation(); applicaNota(n.id); };
+      c.append(a);
+    }
+    if (orphans.has(n.id)) c.append(el("warn", n.aree.length ? T`Testo cambiato: «${n.testo.slice(0, 60)}»` : T`Punto non trovato nelle pagine: «${n.testo.slice(0, 60)}»`));
+    else if (n.autore && !n.testo) c.append(el("warn", T`Word non indica il punto di questo commento`));
     const b = document.createElement("button");
-    b.className = "ok"; b.textContent = "✓"; b.title = n.stato === "risolta" ? "Riapri (R)" : "Segna risolta (R)";
+    b.className = "ok"; b.textContent = "✓"; b.title = n.stato === "risolta" ? T`Riapri (R)` : T`Segna risolta (R)`;
     b.setAttribute("aria-label", b.title);
     b.onclick = e => { e.stopPropagation(); toggleDone(n.id); };
     c.append(b);
     c.onclick = () => { mostraElenco(false); edit(n.id); };
     return c;
   }));
-  $("noteb").textContent = notes.length ? `Note · ${open}` : "Note";
+  $("noteb").textContent = notes.length ? T`Note · ${open}` : T`Note`;
   $("elencov").hidden = !!notes.length;
   layout();
 }
@@ -758,7 +816,7 @@ function openPop(n, ripresa) {
   $("txt").value = ripresa?.testo ?? draft[campo(draft)] ?? "";
   $("revisore").hidden = !draft.autore;
   if (draft.autore) { const b = document.createElement("b"); b.textContent = draft.autore; $("revisore").replaceChildren(b, draft.commento); }
-  $("txt").placeholder = draft.autore ? "La tua risposta, o come gestirlo (facoltativo)" : "Cosa non va qui?";
+  $("txt").placeholder = draft.autore ? T`La tua risposta, o come gestirlo (facoltativo)` : T`Cosa non va qui?`;
   $("preply").textContent = draft.risposta || "";
   $("pdel").hidden = !draft.id;
   setTipo(draft.tipo);
@@ -958,7 +1016,7 @@ function fineArea(e) {
 addEventListener("mouseup", async e => {
   if (e.button || !pdf) return;
   if (area) return fineArea(e);
-  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #aspettop, #trads, #sotto, #elenco, #annota, #riscrivi")) return;
+  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi")) return;
   if (modifica.attiva()) { if (giu && box.contains(e.target)) modifica.tocca(giu, { x: e.clientX, y: e.clientY }); return; }
   if (committing) await committing;
   if (draft) return;
@@ -1083,17 +1141,18 @@ function step(d) {
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea");
   if (e.ctrlKey || e.metaKey) {
-    const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => WEB || trad.attiva(), p: libreria.apriLibreria, f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
+    const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => WEB || trad.attiva(), p: stampaDoc, k: libreria.apriLibreria, ",": () => impostazioni.apri(), f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
       0: () => { fit = true; fitWidth(); }, r: () => {} }[k];
     if (e.shiftKey && k === "c") { e.preventDefault(); copyForAI(); }
     else if ((k === "y" || (k === "z" && e.shiftKey)) && !typing) { e.preventDefault(); replay(false); }
     else if (k === "z" && !typing) { e.preventDefault(); replay(true); }
-    else if (f && (pdf || "opr".includes(k) || ["tab", "pageup", "pagedown"].includes(k))) { e.preventDefault(); f(); }
+    else if (f && (pdf || "opkr,".includes(k) || ["tab", "pageup", "pagedown"].includes(k))) { e.preventDefault(); f(); }
     return;
   }
   if (k === "f2" && doc && !occupata) { e.preventDefault(); return scriviNome(doc.path); }
   if (k === "f5" || k === "f3" || k === "f7") return e.preventDefault();
   if (k === "f1") { e.preventDefault(); return $("keys").showModal(); }
+  if (k === "escape" && stampa.annulla()) return;
   if (k === "escape" && !$("find").hidden) return closeFind();
   if (typing || e.altKey || document.querySelector("dialog[open]")) return;
   if (k === "t") return e.shiftKey ? aspetto.prossimoStile() : aspetto.prossimoTema();
@@ -1109,6 +1168,12 @@ addEventListener("keydown", e => {
 });
 
 // ------------------------------------------------------------ ricerca
+async function stampaDoc() {
+  if (!pdf) return toast("Apri un documento per stamparlo");
+  if (!(await commit())) return;
+  const p = pdf;
+  if (p) await stampa.stampa(p, { toast, ancora: () => p === pdf });
+}
 const find = (type, prev = false) => bus.dispatch("find", { source: window, type, query: $("q").value, caseSensitive: false, entireWord: false, highlightAll: true, findPrevious: prev, matchDiacritics: false });
 function openFind() { $("find").hidden = false; $("q").select(); $("q").focus(); if ($("q").value) find(""); }
 function closeFind() { $("find").hidden = true; bus.dispatch("findbarclose", { source: window }); box.focus(); }
@@ -1121,30 +1186,33 @@ bus.on("updatefindcontrolstate", e => count(e.matchesCount));
 
 // ------------------------------------------------------------ AI ed esportazione
 function aiText(list) {
-  const isPdf = /\.pdf$/i.test(doc.path);
-  const risposta = WEB ? "Non puoi leggere né modificare il mio file: rispondi qui, nota per nota, con il numero della nota e il testo sostitutivo o la risposta."
-    : `Se puoi scrivere sui file, dopo ogni nota aggiorna in quel JSON solo "stato" ("risolta") e "risposta" (cosa hai fatto, in una frase). Se hai un dubbio lascia "aperta" e scrivilo in "risposta".`;
-  const head = `Ho revisionato questo documento e ho lasciato ${list.length === 1 ? "una nota" : list.length + " note"}.
-
-Documento: ${doc.path}${WEB ? "" : `\nFile delle note: ${doc.path}.note.json`}
-
-Per ogni nota trova il passaggio citato e agisci secondo il tipo:
-- Correggi: correggi il testo.
-- Non chiaro: il passaggio non si capisce, riscrivilo oppure spiegami il problema se non puoi risolverlo da solo.
-- Domanda: rispondi soltanto, senza modificare il testo.
-Modifica solo ciò che serve per la nota e mantieni formattazione, citazioni e campi del documento. ${isPdf
-    ? "Il documento è un PDF: applica le correzioni al file sorgente da cui è stato generato, se lo hai; altrimenti scrivi il testo sostitutivo nella risposta."
-    : ""}
-Le citazioni vengono dalle pagine impaginate: spazi e trattini di fine riga possono differire dal file.
-${list.some(n => n.autore) ? "Alcune note sono commenti di un revisore, letti dal file Word: la mia indicazione, quando c'è, dice come gestirli e vale più del commento.\n" : ""}${risposta}`;
-  return head + "\n" + list.map(n => `
-## ${n.id} · ${TIPI[tipoOf(n)]} · pagina ${n.pagina}${n.sezione ? ` · ${n.sezione}` : ""}
-${n.autore && !n.aree.length && !n.testo ? "Punto del testo non indicato." : n.testo ? `Testo: «${oneLine(n.testo)}»\nContesto: …${n.prima} [[…]] ${n.dopo}…` : `Area della pagina (figura o tabella): ${n.aree.map(a => {
+  const righe = [
+    list.length === 1 ? T`Ho revisionato questo documento e ho lasciato una nota.` : T`Ho revisionato questo documento e ho lasciato ${list.length} note.`, "",
+    T`Documento: ${doc.path}`, !WEB && T`File delle note: ${doc.path + ".note.json"}`, "",
+    T`Per ogni nota trova il passaggio citato e agisci secondo il tipo:`,
+    T`- Correggi: correggi il testo.`,
+    T`- Non chiaro: il passaggio non si capisce, riscrivilo oppure spiegami il problema se non puoi risolverlo da solo.`,
+    T`- Domanda: rispondi soltanto, senza modificare il testo.`,
+    T`Modifica solo ciò che serve per la nota e mantieni formattazione, citazioni e campi del documento.`,
+    /\.pdf$/i.test(doc.path) && T`Il documento è un PDF: applica le correzioni al file sorgente da cui è stato generato, se lo hai; altrimenti scrivi il testo sostitutivo nella risposta.`,
+    !WEB && T`Se hai lo strumento «postilla», usa quello: scrivi le risposte lì e non toccare il documento, le correzioni le applico io.`,
+    T`Le citazioni vengono dalle pagine impaginate: spazi e trattini di fine riga possono differire dal file.`,
+    list.some(n => n.autore) && T`Alcune note sono commenti di un revisore, letti dal file Word: la mia indicazione, quando c'è, dice come gestirli e vale più del commento.`,
+    WEB ? T`Non puoi leggere né modificare il mio file: rispondi qui, nota per nota, con il numero della nota e il testo sostitutivo o la risposta.`
+      : T`Se puoi scrivere sui file, dopo ogni nota aggiorna in quel JSON solo "stato" ("risolta") e "risposta" (cosa hai fatto, in una frase). Se hai un dubbio lascia "aperta" e scrivilo in "risposta".`,
+  ];
+  const zona = a => {
     const v = viewer.getPageView(a.pagina - 1).viewport.clone({ scale: 1 }), q = toView(v, a.rett[0]);
     const pc = (x, m) => Math.round(100 * x / m);
-    return `da ${pc(Math.min(q[1], q[3]), v.height)}% a ${pc(Math.max(q[1], q[3]), v.height)}% dell'altezza, da ${pc(Math.min(q[0], q[2]), v.width)}% a ${pc(Math.max(q[0], q[2]), v.width)}% della larghezza`;
-  }).join("; ")}`}
-${n.autore ? `Commento di ${n.autore}: ${n.commento}${n.integrazione ? `\nMia indicazione: ${n.integrazione}` : ""}` : `Nota: ${n.commento || "(solo evidenziato, senza commento)"}`}${n.risposta ? `\nRisposta precedente: ${n.risposta}` : ""}`).join("\n") + "\n";
+    return T`da ${pc(Math.min(q[1], q[3]), v.height)}% a ${pc(Math.max(q[1], q[3]), v.height)}% dell'altezza, da ${pc(Math.min(q[0], q[2]), v.width)}% a ${pc(Math.max(q[0], q[2]), v.width)}% della larghezza`;
+  };
+  for (const n of list) righe.push("", `## ${n.id} · ${TIPI[tipoOf(n)]} · ${T`pagina ${n.pagina}`}${n.sezione ? ` · ${n.sezione}` : ""}`,
+    ...n.testo ? [T`Testo: «${oneLine(n.testo)}»`, T`Contesto: …${n.prima} [[…]] ${n.dopo}…`]
+      : [n.autore && !n.aree.length ? T`Punto del testo non indicato.` : T`Area della pagina (figura o tabella): ${n.aree.map(zona).join("; ")}`],
+    n.autore ? T`Commento di ${n.autore}: ${n.commento}` : T`Nota: ${n.commento || T`(solo evidenziato, senza commento)`}`,
+    !!n.autore && !!n.integrazione && T`Mia indicazione: ${n.integrazione}`,
+    !!n.risposta && T`Risposta precedente: ${n.risposta}`);
+  return righe.filter(r => r !== false).join("\n") + "\n";
 }
 const sorted = l => l.map(n => ({ n, y: screenRects(n)[0]?.y ?? 0 })).sort((a, b) => a.n.pagina - b.n.pagina || a.y - b.y).map(x => x.n);
 async function copyForAI() {
@@ -1153,8 +1221,32 @@ async function copyForAI() {
   if (!list.length) return toast("Non ci sono note aperte da copiare.");
   try { await navigator.clipboard.writeText(aiText(list)); }
   catch { return toast("Il browser non mi ha lasciato copiare.", { err: true, button: "Copia", run: copyForAI }); }
-  toast(`${list.length === 1 ? "1 nota copiata" : list.length + " note copiate"}: incolla nella chat dell'AI.`);
+  toast(list.length === 1 ? T`1 nota copiata: incolla nella chat dell'AI.` : T`${list.length} note copiate: incolla nella chat dell'AI.`, WEB ? {} : { button: T`Collega la tua AI`, run: collega });
 }
+// Collega: un messaggio che dice all'AI dell'utente come aggiungere Postilla ai suoi strumenti. Il resto è in src/ai.rs.
+async function collega() {
+  try {
+    const [exe, dati] = await invoke("collegamento");
+    $("colltxt").value = EN ? `Connect to Postilla, the program on my PC that I use to annotate PDF and Word files. Add this local (stdio) server to your MCP servers, for all projects:
+name: postilla
+command: ${exe}
+argument: ai${dati ? `\nenvironment variable: POSTILLA_DATI=${dati}` : ""}
+If it is already there, update it. Do not change any other setting.
+Then tell me whether I should restart you or open a new chat: there I will ask you to answer my notes. If you cannot add it from here, explain how I can do it by hand.` : `Collegati a Postilla, il programma sul mio PC con cui annoto PDF e Word. Aggiungi ai tuoi server MCP, per tutti i progetti, questo server locale (stdio):
+nome: postilla
+comando: ${exe}
+argomento: ai${dati ? `\nvariabile d'ambiente: POSTILLA_DATI=${dati}` : ""}
+Se c'è già, aggiornalo. Non cambiare altre impostazioni.
+Poi dimmi se devo riavviarti o aprire una nuova chat: lì ti chiederò di rispondere alle mie note. Se da qui non puoi aggiungerlo, spiegami come farlo a mano.`;
+  } catch (e) { return toast(e, { err: true }); }
+  $("impo").close(); $("collcopia").textContent = T`Copia il messaggio`;
+  $("collegap").showModal(); $("collcopia").focus();
+}
+$("collcopia").onclick = async () => {
+  try { await navigator.clipboard.writeText($("colltxt").value); $("collcopia").textContent = T`Copiato: incollalo nella tua AI`; }
+  catch { $("colltxt").select(); $("collcopia").textContent = T`Premi Ctrl+C per copiare`; }
+};
+$("collega").onclick = collega;
 // Salva: una versione di documento e note, riapribile in qualsiasi momento.
 async function salva() {
   if (!pdf || !(await commit())) return;
@@ -1172,16 +1264,16 @@ $("salvap").addEventListener("beforetoggle", e => {
 async function versioni() {
   const path = doc.path, nota = t => $("versioni").replaceChildren(el("nota", t));
   let l;
-  try { l = await invoke("versions", { path }); } catch (e) { return nota(String(e)); }
+  try { l = await invoke("versions", { path }); } catch (e) { return nota(tr(e)); }
   if (doc?.path !== path) return;
-  if (!l.length) return nota("Ancora nessuna. Premi Salva per tenere una copia di documento e note a cui tornare.");
+  if (!l.length) return nota(T`Ancora nessuna. Premi Salva per tenere una copia di documento e note a cui tornare.`);
   $("versioni").replaceChildren(...l.map((v, i) => {
     const r = el("versione"), t = el(""), s = document.createElement("small");
-    t.textContent = `Versione ${v.n} · ${quando(new Date(v.quando))}`;
-    s.textContent = [v.motivo, v.totale ? `${v.totale === 1 ? "1 nota" : v.totale + " note"}, ${v.aperte} da risolvere` : "nessuna nota", i && v.impronta !== l[i - 1].impronta ? "documento modificato" : ""].filter(Boolean).join(" · ");
+    t.textContent = T`Versione ${v.n} · ${quando(new Date(v.quando))}`;
+    s.textContent = [tr(v.motivo ?? ""), v.totale ? (v.totale === 1 ? T`1 nota, ${v.aperte} da risolvere` : T`${v.totale} note, ${v.aperte} da risolvere`) : T`nessuna nota`, i && v.impronta !== l[i - 1].impronta ? T`documento modificato` : ""].filter(Boolean).join(" · ");
     t.append(s);
     const b = (nome, titolo, f) => { const b = document.createElement("button"); b.textContent = nome; b.title = titolo; b.onclick = () => { $("salvap").hidePopover(); f(v); }; return b; };
-    r.append(t, b("Apri copia", "La apre in un'altra scheda, come file a parte", apriVersione), b("Torna qui", "Riporta documento e note a questa versione", tornaA));
+    r.append(t, b(T`Apri copia`, T`La apre in un'altra scheda, come file a parte`, apriVersione), b(T`Torna qui`, T`Riporta documento e note a questa versione`, tornaA));
     return r;
   }).reverse());
 }
@@ -1193,7 +1285,7 @@ async function apriVersione(v) {
   } catch (e) { toast(e, { err: true }); }
 }
 async function tornaA(v) {
-  $("torna").querySelector("h2").textContent = `Tornare alla versione ${v.n} (${quando(new Date(v.quando))})?`;
+  $("torna").querySelector("h2").textContent = T`Tornare alla versione ${v.n} (${quando(new Date(v.quando))})?`;
   $("torna").returnValue = ""; $("torna").showModal();
   if (!(await new Promise(r => { $("torna").onclose = () => r($("torna").returnValue === "ok"); })) || !(await commit())) return;
   while (polling) await new Promise(r => setTimeout(r, 20));
@@ -1239,12 +1331,12 @@ async function salvaNelCloud() {
   let l;
   try { l = await invoke("cloud_folders"); } catch (e) { return toast(e, { err: true }); }
   const gia = l.find(c => dentro(doc.path, c.cartella));
-  $("nuvinfo").textContent = !l.length ? "Su questo PC non trovo cartelle di un cloud. Installa il programma del tuo, per esempio «Google Drive per computer», accedi lì e riapri questa finestra."
-    : gia ? `Questo documento è già nella cartella di ${gia.nome}, con le sue note e le versioni.` : "";
+  $("nuvinfo").textContent = !l.length ? T`Su questo PC non trovo cartelle di un cloud. Installa il programma del tuo, per esempio «Google Drive per computer», accedi lì e riapri questa finestra.`
+    : gia ? T`Questo documento è già nella cartella di ${gia.nome}, con le sue note e le versioni.` : "";
   $("nuvinfo").hidden = !$("nuvinfo").textContent;
   $("nuvole").replaceChildren(...[...l, null].map(c => {
     const b = document.createElement("button");
-    b.textContent = c ? c.nome : "Un'altra cartella…";
+    b.textContent = c ? c.nome : T`Un'altra cartella…`;
     if (c) { const s = document.createElement("small"); s.textContent = c.cartella; b.append(s); }
     b.onclick = () => { $("nuvola").close(); document.querySelector("#nuvcosa :checked").value === "progetto" ? salvaProgetto(c) : saveAs(c); };
     return b;
@@ -1253,13 +1345,13 @@ async function salvaNelCloud() {
 }
 const dentro = (file, cartella) => file.toLowerCase().startsWith(cartella.toLowerCase().replace(/\\*$/, "\\"));
 /** Postilla sa solo di aver scritto il file: del caricamento risponde il programma del cloud. */
-const caricamento = (out, cloud) => cloud && dentro(out, cloud.cartella) ? `\nÈ nella cartella di ${cloud.nome}: lo carica il suo programma.` : "";
+const caricamento = (out, cloud) => cloud && dentro(out, cloud.cartella) ? "\n" + T`È nella cartella di ${cloud.nome}: lo carica il suo programma.` : "";
 async function salvaProgetto(cloud) {
   if (!pdf || salvando || !(await commit())) return;
   salvando = true;
   const { path } = doc;
   try {
-    const out = await invoke("ask_save", { path, cartella: cloud?.cartella, progetto: true });
+    const out = await invoke("ask_save", { path, cartella: cloud?.cartella, progetto: true, titolo: T`Salva il progetto` });
     if (!out) return;
     await invoke("save_project", { path, out, quando: locale(new Date()), posizione: where() });
     toast(`Salvato ${out.split(/[\\/]/).pop()} con documento, note e versioni.` + caricamento(out, cloud), { button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
@@ -1273,16 +1365,17 @@ async function saveAs(cloud) {
   salvando = true;
   const { path, impronta } = doc, list = sorted(notes.filter(n => n.stato !== "risolta")), persi = [...orphans].filter(id => list.some(n => n.id === id));
   try {
-    const out = await invoke("ask_save", { path, cartella: cloud?.cartella });
+    const out = await invoke("ask_save", { path, cartella: cloud?.cartella, titolo: T`Salva con i commenti` });
     if (!out) return;
     // In un PDF conta la posizione: le note il cui testo non si trova più finirebbero nel punto sbagliato.
     const inPdf = /\.pdf$/i.test(out), perse = inPdf ? persi : [], note = list.filter(n => !perse.includes(n.id));
     // Nel Word restano i commenti del revisore: quelli che hai risolto risultano risolti anche lì.
     if (!inPdf) note.push(...notes.filter(n => n.word && n.stato === "risolta"));
-    const missing = [...perse, ...await invoke("save_as", { path, impronta, out, autore: S.autore, ora: locale(new Date()),
-      note: note.map(n => n.autore || !n.creata ? n : { ...n, creata: locale(new Date(n.creata)) }) })], n = list.length - missing.length;
-    const testo = `${WEB ? "Pronto" : "Salvato"} ${out.split(/[\\/]/).pop()} con ${n === 1 ? "1 commento" : n + " commenti"}.` + (missing.length
-      ? `\n${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}. ${WEB ? "Restano in Postilla." : "Restano nel file delle note."}` : "") + caricamento(out, cloud);
+    const missing = [...perse, ...await invoke("save_as", { path, impronta, out, autore: S.autore || T`Revisione`, ora: locale(new Date()),
+      note: note.map(n => ({ ...n, en: EN, ...!n.autore && n.creata && { creata: locale(new Date(n.creata)) } })) })], n = list.length - missing.length,
+          nome = out.split(/[\\/]/).pop(), quanti = n === 1 ? T`1 commento` : T`${n} commenti`;
+    const testo = (WEB ? T`Pronto ${nome} con ${quanti}.` : T`Salvato ${nome} con ${quanti}.`) + (missing.length
+      ? "\n" + T`${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}.` + " " + (WEB ? T`Restano in Postilla.` : T`Restano nel file delle note.`) : "") + caricamento(out, cloud);
     if (WEB) return await offri(out, testo, !!missing.length);
     toast(testo, { err: !!missing.length, button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
   } catch (e) { toast(e, { err: true }); }
@@ -1315,28 +1408,29 @@ setInterval(async () => {
 }, 1500);
 
 modifica.avvia({ box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
+  nota: (id, m) => write("patch_notes", { modifiche: [[id, m]] }),
   /** Dopo una modifica: stessa pagina, stesso punto, note riagganciate. */
   riapri: async path => { while (polling) await new Promise(r => setTimeout(r, 20)); polling = true; try { active = null; await openDoc(path, true); } finally { polling = false; } } });
 
 // ------------------------------------------------------------ varie
 let toastTimer;
-function toast(msg, { err = false, button, run, resta = false } = {}) {
-  $("toasttxt").textContent = typeof msg === "string" ? msg : msg?.message ?? String(msg);
+function toast(msg, { err = false, button, run, resta = false, breve = false } = {}) {
+  $("toasttxt").textContent = tr(msg);
   $("toast").classList.toggle("err", err);
-  $("toastbtn").hidden = !button; $("toastbtn").textContent = button ?? "";
+  $("toastbtn").hidden = !button; $("toastbtn").textContent = tr(button ?? "");
   $("toastbtn").onclick = () => { $("toast").hidden = true; run?.(); };
   $("toast").hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $("toast").hidden = true; }, resta ? 60000 : err ? 12000 : 4500);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, resta ? 60000 : err ? 12000 : breve ? 2000 : 4500);
 }
 $("toast").onclick = () => { $("toast").hidden = true; };
 $("open").onclick = $("open2").onclick = pick;
 $("zin").onclick = () => zoom(1.15); $("zout").onclick = () => zoom(1 / 1.15);
 $("zfit").onclick = () => { fit = true; fitWidth(); };
 $("filter").onclick = () => { showDone = !showDone; render(); };
-$("ai").onclick = copyForAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("nuvolab").onclick = () => { $("salvap").hidePopover(); salvaNelCloud(); }; $("chinomeb").onclick = () => { $("salvap").hidePopover(); chiediNome(); };
-$("salva").onclick = salva; $("casa").onclick = andiamoHome; $("chiset").onclick = chiediNome; $("help").onclick = () => $("keys").showModal();
-$("sugg").onclick = $("sugg2").onclick = () => invoke("suggerisci").catch(e => toast(e, { err: true }));
+$("ai").onclick = applicaAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("stampab").onclick = () => { $("salvap").hidePopover(); stampaDoc(); }; $("nuvolab").onclick = () => { $("salvap").hidePopover(); salvaNelCloud(); };
+$("salva").onclick = salva; $("casa").onclick = andiamoHome; $("help").onclick = () => $("keys").showModal();
+impostazioni.avvia({ toast, lascia: leave, cartelle: () => libreria.apriLibreria(true), impronta: () => doc?.impronta, ridisegna: () => { drawHome(); if (doc) drawHist(); } });
 $("page").onfocus = e => e.target.select();
 $("page").onkeydown = e => {
   if (e.key !== "Enter") return;
@@ -1365,16 +1459,17 @@ if (WEB) {
   $("esporta").onclick = () => { $("salvap").hidePopover(); esporta(); };
   $("rinominab").onclick = async () => {
     $("salvap").hidePopover();
-    const base = doc.nome.replace(/\.[^.]*$/, ""), n = prompt("Nuovo nome del documento", base)?.trim().replace(/\.pdf$/i, "");
+    const base = doc.nome.replace(/\.[^.]*$/, ""), n = prompt(T`Nuovo nome del documento`, base)?.trim().replace(/\.pdf$/i, "");
     if (n && n !== base) rinomina(doc.path, n);
   };
-  $("invito").textContent = "Apri un PDF o un progetto .postilla. Documenti e note restano su questo dispositivo.";
-  $("pc").textContent = "Tutti i documenti"; $("dalpct").textContent = "Sul dispositivo";
-  $("export").textContent = "Copia PDF con i commenti…";
-  document.querySelector("#stili [data-s=windows]").textContent = "Come il dispositivo";
+  $("invito").textContent = T`Apri un PDF o un progetto .postilla. Documenti e note restano su questo dispositivo.`;
+  $("pc").textContent = T`Tutti i documenti`; $("dalpct").textContent = T`Sul dispositivo`;
+  $("export").textContent = T`Copia PDF con i commenti…`;
+  document.querySelector("#stili [data-s=windows]").textContent = T`Come il dispositivo`;
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) {
+    $("stampab").hidden = true; // da qui si stampa con «Condividi», dopo «Copia PDF con i commenti»
     $("installa").hidden = matchMedia("(display-mode: standalone)").matches || !!navigator.standalone;
-    $("installa").textContent = "Prima di iniziare: in Safari tocca Condividi, poi «Aggiungi alla schermata Home», e usa Postilla da quell'icona. Da una pagina di Safari i documenti possono essere cancellati dopo 7 giorni senza usarla, e non passano da qui all'icona.";
+    $("installa").textContent = T`Prima di iniziare: in Safari tocca Condividi, poi «Aggiungi alla schermata Home», e usa Postilla da quell'icona. Da una pagina di Safari i documenti possono essere cancellati dopo 7 giorni senza usarla, e non passano da qui all'icona.`;
   }
 }
 
@@ -1389,5 +1484,7 @@ else if (S.aperto) {
   if (doc && w?.p > 1) toast(`Ripreso da pagina ${w.p}`, { button: "Vai all'inizio", run: () => { box.scrollTop = 0; } });
   else if (!doc) { S.aperto = null; ricorda(); }
 }
+// Chi apre un documento con doppio clic vuole leggere quello, chi aggiorna Postilla la conosce già.
+guida.avvia({ toast, scegli: pick, apri: openMany }, primoAvvio && !S.recenti.length && !daAprire);
 // Documenti aperti da Esplora file mentre Postilla è già aperta.
 setInterval(async () => { const r = await invoke("requests").catch(() => []); if (r.length) openMany(r); }, 600);

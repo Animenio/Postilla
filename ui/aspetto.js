@@ -1,11 +1,15 @@
 // Stile del programma; tema delle pagine e luminosità, a mano o in base alla luce della stanza.
 import { S, ricorda } from "./stato.js";
+import { T } from "./testi.js";
 const { invoke } = window.__TAURI__.core;
 const $ = id => document.getElementById(id);
 const TEMI = ["chiaro", "grigio", "scuro"];
 const STILI = ["bianco", "grigio", "antracite", "nero"], scuroWin = matchMedia("(prefers-color-scheme: dark)");
 const stileOra = () => STILI.includes(S.stile) ? S.stile : scuroWin.matches ? "nero" : "bianco";
+let inStampa = false; // stampando, il sistema si dichiara chiaro: lo schermo non deve cambiare
+addEventListener("beforeprint", () => { inStampa = true; }); addEventListener("afterprint", () => { inStampa = false; vesti(); });
 function vesti() {
+  if (inStampa) return;
   document.documentElement.dataset.stile = stileOra();
   for (const b of document.querySelectorAll("#stili button")) b.setAttribute("aria-pressed", b.dataset.s === (STILI.includes(S.stile) ? S.stile : "windows"));
 }
@@ -23,7 +27,7 @@ function mostra() {
   for (const b of document.querySelectorAll("#temi button")) b.setAttribute("aria-pressed", b.dataset.t === tema);
   $("lum").value = Math.round(lum * 100); $("lumv").textContent = Math.round(lum * 100) + "%";
   $("auto").setAttribute("aria-pressed", S.auto);
-  $("autoinfo").textContent = S.auto ? auto?.testo ?? "Leggo la luce…" : "Luce automatica spenta: scegli tu.";
+  $("autoinfo").textContent = S.auto ? auto?.testo ?? T`Leggo la luce…` : T`Luce automatica spenta: scegli tu.`;
 }
 
 // Soglie in lux, diverse in salita e in discesa: un'ombra non fa cambiare tema.
@@ -37,7 +41,7 @@ async function leggi() {
   if (lux == null) {
     const h = new Date().getHours();
     const tema = h >= 8 && h < 18 ? "chiaro" : h >= 7 && h < 21 ? "grigio" : "scuro";
-    auto = { tema, lum: { chiaro: 1, grigio: .9, scuro: .8 }[tema], testo: "Nessun sensore di luce: uso l'ora del giorno." };
+    auto = { tema, lum: { chiaro: 1, grigio: .9, scuro: .8 }[tema], testo: T`Nessun sensore di luce: uso l'ora del giorno.` };
     return mostra();
   }
   const l = Math.log10(lux + 1);
@@ -46,7 +50,7 @@ async function leggi() {
   // Il tema cambia solo se due letture di seguito sono d'accordo.
   const tema = !auto || nuovo === auto.tema || nuovo === candidato ? nuovo : auto.tema;
   candidato = nuovo;
-  auto = { tema, lum: Math.min(1, .75 + .25 * media / Math.log10(301)), testo: `Luce nella stanza: ${Math.round(lux)} lux` };
+  auto = { tema, lum: Math.min(1, .75 + .25 * media / Math.log10(301)), testo: T`Luce nella stanza: ${Math.round(lux)} lux` };
   mostra();
 }
 export function usaAuto(on) { S.auto = on; auto = media = candidato = null; ricorda(); mostra(); leggi(); }

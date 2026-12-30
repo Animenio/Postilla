@@ -6,17 +6,18 @@ Ultimo aggiornamento: 30 dicembre 2026
 
 ## Che cosa resta sul tuo dispositivo
 
-- **Documenti**: Postilla legge solo quelli che apri, e ne cambia il testo solo quando usi «Modifica». Se dai il consenso alla ricerca nel PC, legge nomi e date dei PDF e dei Word nelle cartelle che scegli, non il contenuto. Il consenso si revoca dalla stessa finestra.
+- **Documenti**: Postilla legge solo quelli che apri, e ne cambia il testo solo quando usi «Modifica» o «Applica». Se dai il consenso alla ricerca nel PC, legge nomi e date dei PDF e dei Word nelle cartelle che scegli, non il contenuto. Il consenso si revoca dalla stessa finestra.
 - **Note e versioni**: stanno in file accanto al documento (`.note.json` e `.postilla`). Nella versione web stanno nell'archivio del browser.
+- **Copie temporanee dei Word (solo Windows)**: per mostrare un documento Word, Postilla ne tiene una copia in PDF in `%LOCALAPPDATA%\it.postilla.app\pdf`. Contiene tutto il testo. Quelle create da più di 30 giorni vengono eliminate quando apri un Word nuovo o modificato; puoi eliminarle prima in Impostazioni > Documenti.
 - **Cartelle del cloud (solo Windows)**: quando apri «Salva nel cloud», Postilla cerca dove sono le cartelle di Google Drive, OneDrive e simili. Ne legge la posizione, non il contenuto.
-- **Preferenze**: stile, ultima posizione, documenti recenti, il nome che scegli per i commenti.
+- **Preferenze**: lingua, stile, posizione della finestra, ultima posizione, documenti aperti e recenti, il nome che scegli per i commenti, la nota che stai scrivendo e la storia di Annulla, che può contenere il testo delle note. Su Windows stanno in `%APPDATA%\it.postilla.app`.
 - **Sensore di luce**: se attivi «Auto», la lettura serve solo a regolare il tema e non viene conservata.
 
 ## Quando Postilla usa la rete
 
 - **Traduzione (solo Windows)**: scarica da Mozilla l'elenco delle lingue e, quando lo chiedi, i modelli. La traduzione avviene sul PC: il testo non viene inviato. Mozilla riceve i dati tecnici di ogni collegamento, come l'indirizzo IP: vedi la [sua informativa](https://www.mozilla.org/privacy/).
 - **Versione web**: la pagina è ospitata da GitHub, che riceve i dati tecnici del collegamento: vedi la [sua informativa](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- **Suggerimenti**: il pulsante apre GitHub nel browser. Ciò che scrivi lì è pubblico.
+- **Suggerimenti, versioni e codice**: i pulsanti in Impostazioni aprono GitHub nel browser. Ciò che scrivi nei suggerimenti è pubblico. Postilla non controlla gli aggiornamenti da sola.
 
 ## Salvare nel cloud
 
@@ -24,11 +25,13 @@ Ultimo aggiornamento: 30 dicembre 2026
 
 ## Le tue note e l'AI
 
-Postilla non contiene un'AI e non invia nulla a servizi di AI. «Copia per l'AI» mette le note negli appunti: decidi tu se e dove incollarle. Da quel momento vale l'informativa del servizio che usi.
+Postilla non contiene un'AI e non invia nulla a servizi di AI. Il pulsante «Applica» in alto, quando non ci sono ancora proposte, e `Ctrl+Maiusc+C` copiano le note negli appunti: decidi tu se e dove incollarle. Da quel momento vale l'informativa del servizio che usi.
+
+«Collega la tua AI» permette all'AI che scegli tu di leggere le note e il testo dei documenti aperti nelle schede di Postilla, anche quando Postilla è chiusa, e di scrivere le risposte. Ciò che l'AI legge arriva al servizio che la fornisce. Postilla non si collega a internet per questo e non riceve nulla. Il collegamento dà accesso solo a questo, ma un'AI che lavora sul PC può avere altri permessi, che decidi nel suo programma. Per scollegarla, chiedile di togliere «postilla» dai suoi server MCP.
 
 ## Cancellare i dati
 
-Elimina i file delle note e i progetti accanto ai documenti e disinstalla Postilla. Nella versione web elimina i dati del sito dal browser.
+Elimina i file delle note e i progetti accanto ai documenti. Su Windows elimina anche `Postilla.exe` e le cartelle `%APPDATA%\it.postilla.app` e `%LOCALAPPDATA%\it.postilla.app`, che contengono preferenze, copie temporanee e lingue scaricate. Nella versione web elimina i dati del sito dal browser.
 
 ## Contatti
 

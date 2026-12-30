@@ -15,12 +15,12 @@ Postilla nasce per togliere questi passaggi:
 1. **Leggi** il documento così com'è, senza rischiare di modificarlo: il testo si cambia solo quando accendi **Modifica**.
 2. **Annoti** in un gesto solo: selezioni, scrivi, Invio.
 3. **Affidi le note a un'AI**: ogni nota porta con sé il passaggio, la pagina, la sezione e il testo intorno, quindi l'AI sa dove intervenire.
-4. **Controlli** le risposte accanto al testo e segni risolto ciò che va bene.
+4. **Controlli** le risposte accanto al testo: con **Applica** metti una correzione nel documento, o segni risolto ciò che va bene.
 
 Tre principi guidano il progetto:
 
 - **Fluidità**: niente finestre di conferma inutili; tutto si salva da solo e riprendi da dove eri.
-- **Il documento è tuo**: l'originale non viene mai ritoccato mentre leggi e annoti, e prima di una modifica al testo ne viene salvata una versione. Documenti, note e traduzioni restano sul tuo dispositivo; esce solo ciò che copi tu.
+- **Il documento è tuo**: l'originale non viene mai ritoccato mentre leggi e annoti, e prima di una modifica al testo ne viene salvata una versione. Documenti, note e traduzioni restano sul tuo dispositivo; esce solo ciò che copi tu o che fai leggere alla tua AI.
 - **Dall'inizio alla fine**: i commenti di un revisore in Word diventano note, e le note tornano commenti veri in Word o PDF.
 
 Postilla non contiene un'AI e non è legata a un servizio: usi quella che preferisci.
@@ -62,7 +62,9 @@ Premi **Modifica** (`E`) e clicca un paragrafo: scrivi, cancella, aggiungi e pre
 - La modifica va **nel documento aperto**. Prima di toccarlo Postilla ne salva una versione, a cui torni dal menu ▾ di Salva; `Ctrl+Z` e `Ctrl+Y` valgono finché non chiudi il programma.
 - **PDF**: il vecchio testo viene tolto dal file, non coperto. Il paragrafo si reimpagina con lo stesso carattere; se a quel carattere manca una lettera, la parola usa quello più simile. In un PDF le righe sotto non si spostano: se il testo nuovo non ci sta, Postilla dice di quanto accorciarlo.
 - **Word** (`.docx`): cambiano solo le parole toccate e la formattazione resta. Il testo prodotto da un campo, come una citazione di Zotero, è protetto. Se il file è aperto in Word, chiudilo prima.
-- Non si modificano scansioni, PDF protetti o firmati, testo dentro le figure, caselle di testo di Word, `.doc`, `.rtf` e `.odt`. Sottolineature e collegamenti di un PDF restano dove erano.
+- **Formule**: cambi lettere e numeri, anche dentro frazioni, radici ed esponenti. Nel riquadro di un Word la formula è su una riga, per esempio `(p+q)/n`; frazioni, radici ed esponenti nuovi si fanno da Word. In un PDF le frazioni dentro una frase si spostano con il testo, mentre in una formula su una riga a parte puoi mettere solo qualcosa che occupi più o meno lo stesso spazio.
+- Numeri delle note a piè di pagina, punti e numeri degli elenchi restano dove sono: li gestisce Word. Le caselle di testo di Word si modificano come gli altri paragrafi. In un PDF sottolineature, evidenziature e collegamenti seguono le parole.
+- Non si modificano scansioni, PDF protetti o firmati, testo dentro le figure, grafici, `.doc`, `.rtf` e `.odt`.
 
 ## Su iPhone e iPad
 
@@ -80,21 +82,27 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 ![Postilla nello stile nero, con le pagine scure](docs/nero.png)
 
-- **Aspetto**: stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
-- **Auto** (`A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
+- **Aspetto** (Impostazioni): stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
+- **Regola con la luce della stanza** (Impostazioni > Aspetto, o `A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
 - **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase.
   Usa il motore di Firefox (Bergamot) sul PC: da Mozilla si scaricano l'elenco delle lingue e, quando lo chiedi, i modelli (circa 25 MB per direzione).
-- **Documenti del PC** (`Ctrl+P`): dopo il consenso, elenca PDF e Word delle cartelle scelte. Legge nomi e date, non il contenuto. Si revoca da "Cartelle…".
+- **Stampa** (`Ctrl+P`, o menu ▾ di Salva): apre la finestra di stampa, dove scegli stampante, pagine e copie. Stampa il documento su fondo bianco, senza le note.
+- **Documenti del PC** (`Ctrl+K`): dopo il consenso, elenca PDF e Word delle cartelle scelte. Legge nomi e date, non il contenuto. Si revoca da "Cartelle…".
 - **Ripresa**: tutto si salva da solo. Alla riapertura ritrovi documento, pagina, zoom e anche la nota che stavi scrivendo.
+- **Guida iniziale**: alla prima apertura cinque passi mostrano come si usa Postilla, con un documento su cui provare. Si può saltare e rivedere da Impostazioni > Generale.
+- **Impostazioni** (rotella, o `Ctrl+,`): lingua del programma (italiano o inglese), nome da revisore, aspetto, AI, documenti, privacy e versione.
 - **Annulla / Ripeti** (`Ctrl+Z` / `Ctrl+Y`): fino a 100 passi sulle note di ogni documento, anche dopo la chiusura.
 
 ## Dare le note all'AI
 
-- **Copia per l'AI** (`Ctrl+Maiusc+C`): copia le note aperte con istruzioni, passaggi citati e percorsi dei file.
+- **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`).
+- **Collega la tua AI** (Impostazioni > AI): dà un messaggio breve da incollare nella tua AI, che aggiunge da sola Postilla ai suoi strumenti. Poi basta chiederle di rispondere alle note: le risposte compaiono accanto al testo. Funziona con le AI che lavorano sul PC e usano server MCP, come Claude Code, Codex e Gemini CLI.
+  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note.
+- **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.
 - **File delle note**: `NomeDocumento.docx.note.json`, accanto al documento e aggiornato a ogni nota.
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.
 - **Salva** (`Ctrl+S`): tiene una versione di documento, note e punto di lettura in `Nome.docx.postilla`, accanto al documento. Dal menu ▾ si torna a una versione o se ne apre una copia; prima di tornare indietro lo stato attuale viene salvato. Il file `.postilla` si apre anche da solo, su un altro PC: ricrea il documento dall'ultima versione.
-- **Salva con nome** (`Ctrl+Maiusc+S`, o menu ▾ di Salva): scegli nome, cartella e formato (Word o PDF) di una copia con le note aperte come commenti veri. L'originale non cambia. La prima volta chiede il nome che firma i commenti; si cambia dal menu ▾ di Salva.
+- **Salva con nome** (`Ctrl+Maiusc+S`, o menu ▾ di Salva): scegli nome, cartella e formato (Word o PDF) di una copia con le note aperte come commenti veri. L'originale non cambia. La prima volta chiede il nome che firma i commenti; si cambia in Impostazioni > Account.
 - **Salva nel cloud** (menu ▾ di Salva): mette il documento con i commenti, o tutto il progetto, nella cartella di Google Drive, OneDrive, Dropbox, iCloud o di un altro cloud presente sul PC. Serve il programma di quel cloud, che pensa al caricamento: Postilla non accede al tuo account.
 - **Commenti di un revisore**: aprendo un `.docx`, i commenti già presenti diventano note con il nome di chi li ha scritti e le risposte ricevute. Un clic per aggiungere la tua risposta o come gestirli. Salvando in Word, la tua risposta entra nella conversazione e i commenti risolti risultano risolti.
 
@@ -103,7 +111,7 @@ quelli che non esistono più restano a margine con l'avviso "Testo cambiato".
 
 ## Suggerimenti e problemi
 
-Hai un'idea o qualcosa non funziona? Usa **Suggerisci un miglioramento** nella pagina iniziale o in `F1`, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
+Hai un'idea o qualcosa non funziona? Usa **Suggerisci un miglioramento** in Impostazioni > Informazioni, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
 
 ## Limiti
 

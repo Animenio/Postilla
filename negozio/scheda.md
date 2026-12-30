@@ -28,7 +28,7 @@ COME SI USA POSTILLA
 CHE COSA PUOI FARE
 
 • Annotare testo, figure, tabelle e pagine scansionate.
-• Modificare il testo di un PDF o di un file .docx: clicchi un paragrafo e lo riscrivi, mantenendo carattere e formattazione.
+• Modificare il testo di un PDF o di un file .docx: clicchi un paragrafo e lo riscrivi, mantenendo carattere e formattazione. Nelle formule cambi lettere e numeri.
 • Selezionare un passaggio che continua nella pagina dopo: intestazioni, piè di pagina e numeri di pagina restano fuori dalla nota.
 • Trasformare in note i commenti che un revisore ha lasciato in un file Word, rispondere e riportarli in Word.
 • Tradurre una parola o una frase mentre leggi. La traduzione avviene sul PC.
@@ -58,7 +58,7 @@ Serve Microsoft Word?
 Solo per aprire i file Word (.docx, .doc, .rtf, .odt). Per i PDF non serve altro.
 
 In che lingua è l'app?
-L'interfaccia è in italiano. I documenti possono essere in qualsiasi lingua.
+L'interfaccia è in italiano e in inglese: si sceglie in Impostazioni > Generale. I documenti possono essere in qualsiasi lingua.
 
 Postilla è un progetto indipendente, non affiliato a Microsoft né ai servizi di AI e di cloud citati.
 

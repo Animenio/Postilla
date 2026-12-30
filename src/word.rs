@@ -104,7 +104,15 @@ fn run_word(input: &Path, output: &Path) -> Result<(), String> {
     Err(format!("Word non riesce ad aprire il documento: {}", msg.trim()))
 }
 
-/// Elimina dalla cache i PDF non più usati da 30 giorni.
+/// Toglie dalla cache tutte le copie, tranne quella con l'impronta `tieni`. Restituisce i byte liberati.
+pub fn svuota(cache: &Path, tieni: Option<&str>) -> u64 {
+    let Ok(dir) = fs::read_dir(cache) else { return 0 };
+    dir.flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "pdf" || x == "part") && p.file_stem().and_then(|s| s.to_str()) != tieni)
+        .map(|p| { let n = fs::metadata(&p).map_or(0, |m| m.len()); if fs::remove_file(&p).is_ok() { n } else { 0 } }).sum()
+}
+
+/// Elimina dalla cache i PDF creati più di 30 giorni fa.
 fn prune(cache: &Path) {
     let Ok(dir) = fs::read_dir(cache) else { return };
     for e in dir.flatten() {

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
 mod appstate;
 mod cloud;
 mod comments;
@@ -65,10 +66,16 @@ fn startup_file() -> Option<PathBuf> {
         .and_then(|p| std::path::absolute(p).ok())
 }
 
+/// Ciò che serve a un'AI per collegarsi: questo programma e, se non sono i soliti, la cartella dei dati.
+#[tauri::command]
+fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
+    Ok((std::env::current_exe().map_err(|e| e.to_string())?, std::env::var_os("POSTILLA_DATI").map(PathBuf::from)))
+}
+
 #[tauri::command]
 async fn pick_files() -> Vec<PathBuf> {
     rfd::AsyncFileDialog::new()
-        .add_filter("PDF, Word e progetti Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla"])
+        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla"])
         .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
 }
 
@@ -130,6 +137,20 @@ async fn write_doc(path: PathBuf, impronta: String, dati: String) -> Res<String>
     blocking(move || edit::write(&path, &impronta, &edit::base64(&dati).ok_or("Dati non validi")?)).await
 }
 
+/// Il documento di prova della guida. Se c'è già resta com'è, con le sue note.
+#[tauri::command]
+async fn esempio(app: AppHandle, nome: String, dati: String) -> Res<PathBuf> {
+    let dir = data(&app, "esempio")?;
+    blocking(move || {
+        let p = dir.join(Path::new(&nome).file_name().ok_or("Nome non valido")?);
+        if !p.is_file() {
+            fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            appstate::write_atomic(&p, &edit::base64(&dati).ok_or("Dati non validi")?)?;
+        }
+        Ok(p)
+    }).await
+}
+
 #[tauri::command]
 fn stat(path: PathBuf) -> (u64, u64) {
     (mtime(&path), mtime(&store::sidecar(&path)))
@@ -168,15 +189,15 @@ async fn delete_note(path: PathBuf, id: String) -> Res<Notes> {
 /// Chiede nome e cartella della copia commentata o del progetto; `None` se si annulla.
 /// Parte da `cartella`, o da quella del documento.
 #[tauri::command]
-async fn ask_save(window: tauri::WebviewWindow, path: PathBuf, cartella: Option<PathBuf>, progetto: Option<bool>) -> Option<PathBuf> {
+async fn ask_save(window: tauri::WebviewWindow, path: PathBuf, cartella: Option<PathBuf>, progetto: Option<bool>, titolo: String) -> Option<PathBuf> {
     let dir = cartella.or_else(|| path.parent().map(Path::to_path_buf))?;
     let progetto = progetto.unwrap_or(false);
     let s = if progetto { dir.join(project::file(&path).file_name()?) } else { export::suggested(&path, &dir) };
     let mut d = rfd::AsyncFileDialog::new().set_parent(&window)
-        .set_title(if progetto { "Salva il progetto" } else { "Salva con i commenti" })
+        .set_title(titolo)
         .set_directory(&dir).set_file_name(s.file_name()?.to_string_lossy());
     if progetto {
-        return d.add_filter("Progetto Postilla", &["postilla"]).save_file().await.map(|f| f.path().to_path_buf());
+        return d.add_filter("Postilla", &["postilla"]).save_file().await.map(|f| f.path().to_path_buf());
     }
     if ext(&s) == "docx" {
         d = d.add_filter("Word", &["docx"]);
@@ -321,6 +342,13 @@ async fn lux() -> Option<f32> {
     None
 }
 
+/// Elimina le copie in PDF dei documenti Word, tranne quella del documento aperto. Restituisce i byte liberati.
+#[tauri::command]
+async fn svuota_copie(app: AppHandle, tieni: Option<String>) -> Res<u64> {
+    let cache = cache(&app)?;
+    blocking(move || Ok(word::svuota(&cache, tieni.as_deref()))).await
+}
+
 /// Cartelle proposte per l'elenco dei documenti: si leggono solo dopo il consenso.
 #[tauri::command]
 fn default_folders(app: AppHandle) -> Vec<PathBuf> {
@@ -361,31 +389,89 @@ async fn mt_read(app: AppHandle, da: String, a: String) -> Res<Response> {
     blocking(move || translate::read(&d, &da, &a).map(Response::new)).await
 }
 
-/// Apre nel browser la pagina dei suggerimenti: l'indirizzo è fisso, non arriva mai dall'interfaccia.
+/// Apre nel browser una pagina di Postilla: gli indirizzi sono fissi, non arrivano mai dall'interfaccia.
 #[tauri::command]
-fn suggerisci() -> Res<()> {
+fn apri_pagina(quale: String) -> Res<()> {
+    let url = match &*quale {
+        "suggerisci" => "https://github.com/Animenio/Postilla/issues/new/choose",
+        "privacy" => "https://github.com/Animenio/Postilla/blob/main/PRIVACY.md",
+        "versioni" => "https://github.com/Animenio/Postilla/releases/latest",
+        "codice" => "https://github.com/Animenio/Postilla",
+        _ => return Err("Pagina non prevista".into()),
+    };
     std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", "https://github.com/Animenio/Postilla/issues/new/choose"])
+        .args(["url.dll,FileProtocolHandler", url])
         .spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
 }
 
+const FINESTRA: &str = "finestra.json";
+
+/// Mette la finestra dov'era l'ultima volta, o al centro, sempre tutta visibile sopra la barra di Windows.
+/// `posto`: x, y, larghezza e altezza esterne, in pixel dello schermo.
+fn disponi(w: &tauri::WebviewWindow, posto: Option<[i32; 4]>) -> tauri::Result<()> {
+    let area = |m: &tauri::Monitor| { let a = m.work_area(); [a.position.x, a.position.y, a.size.width as i32, a.size.height as i32] };
+    let schermi = w.available_monitors()?;
+    let vecchio = posto.and_then(|p| {
+        let (x, y) = (p[0] + p[2] / 2, p[1] + p[3] / 2);
+        schermi.iter().find(|m| { let a = area(m); x >= a[0] && x < a[0] + a[2] && y >= a[1] && y < a[1] + a[3] }).map(|m| (p, m.clone()))
+    });
+    let (fuori, dentro) = (w.outer_size()?, w.inner_size()?);
+    let bordi = [(fuori.width - dentro.width) as i32, (fuori.height - dentro.height) as i32];
+    let (p, a) = match vecchio {
+        Some((p, m)) => (p, area(&m)),
+        None => {
+            let Some(m) = w.primary_monitor()?.or_else(|| schermi.first().cloned()) else { return Ok(()) };
+            let (a, s) = (area(&m), m.scale_factor());
+            let (l, h) = (((1280.0 * s) as i32 + bordi[0]).min(a[2]), ((900.0 * s) as i32 + bordi[1]).min(a[3]));
+            ([a[0] + (a[2] - l) / 2, a[1] + (a[3] - h) / 2, l, h], a)
+        }
+    };
+    let (l, h) = (p[2].min(a[2]), p[3].min(a[3]));
+    w.set_position(tauri::PhysicalPosition::new(p[0].clamp(a[0], a[0] + a[2] - l), p[1].clamp(a[1], a[1] + a[3] - h)))?;
+    w.set_size(tauri::PhysicalSize::new(l - bordi[0], h - bordi[1]))
+}
+
+fn ricorda_finestra(w: &tauri::Window) -> Res<()> {
+    let p = data(w.app_handle(), FINESTRA)?;
+    let mut v = appstate::load(&p);
+    if !v.is_object() {
+        v = serde_json::json!({});
+    }
+    v["massima"] = w.is_maximized().unwrap_or(false).into();
+    if v["massima"] == false && !w.is_minimized().unwrap_or(false) {
+        let (o, s) = (w.outer_position().map_err(|e| e.to_string())?, w.outer_size().map_err(|e| e.to_string())?);
+        v["posto"] = serde_json::json!([o.x, o.y, s.width, s.height]);
+    }
+    appstate::save(&p, &v)
+}
+
 fn main() {
+    // L'AI dell'utente avvia Postilla così: risponde a lei, senza aprire finestre
+    if std::env::args_os().nth(1).is_some_and(|a| a == "ai") { return ai::servi() }
     tauri::Builder::default()
         .setup(|app| {
             single_instance(app.handle()).unwrap_or_default();
-            tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
+            let w = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
                 .title("Postilla")
                 .inner_size(1280.0, 900.0)
                 .min_inner_size(720.0, 480.0)
+                .visible(false)
                 .build()?;
+            let come = data(app.handle(), FINESTRA).map(|p| appstate::load(&p)).unwrap_or_default();
+            let _ = disponi(&w, serde_json::from_value(come["posto"].clone()).ok());
+            if come["massima"] == true {
+                let _ = w.maximize();
+            }
+            w.show()?;
             Ok(())
         })
+        .on_window_event(|w, e| if let tauri::WindowEvent::CloseRequested { .. } = e { let _ = ricorda_finestra(w); })
         .invoke_handler(tauri::generate_handler![
-            startup_file, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
+            startup_file, collegamento, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
-            detect_lang, mt_catalog, mt_install, mt_read, suggerisci
+            esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito");
