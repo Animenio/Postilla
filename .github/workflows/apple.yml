@@ -54,10 +54,10 @@ jobs:
           open "$APP" --args -AppleLanguages "(it)"; sleep 12
           tasti 'keystroke "," using command down'   # Impostazioni
           tasti 'key code 126'                       # freccia in su: l'ultima voce, Informazioni
-          for i in 1 2 3 4 5; do tasti 'key code 48 using option down'; done   # fino a «Leggi la licenza»
           screencapture -x foto/licenza.png
-          tasti 'key code 49'; sleep 15              # spazio: la apre nel browser
-          screencapture -x foto/licenza-aperta.png
+          tasti 'click at {429, 508}'                # «Leggi la licenza», con lo schermo di 1024 × 768 di questo Mac
+          sleep 20; screencapture -x foto/licenza-aperta.png
+          pgrep -x Safari                            # se il browser non si è aperto, la prova fallisce
           pkill -x postilla
       - uses: actions/upload-artifact@v7
         if: always()
