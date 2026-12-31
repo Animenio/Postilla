@@ -1,6 +1,6 @@
 [package]
 name = "postilla"
-version = "1.2.0"
+version = "1.2.1"
 description = "Lettore di PDF e Word per revisioni veloci: evidenzi, scrivi, l'AI corregge."
 edition = "2021"
 default-run = "postilla"

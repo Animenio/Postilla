@@ -277,6 +277,8 @@ export default {
   "Suggerisci un miglioramento": "개선 사항 제안",
   "Codice su GitHub": "GitHub의 코드",
   "Gli altri pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.": "다른 버튼은 브라우저에서 GitHub를 엽니다. Postilla는 스스로 업데이트를 확인하지 않습니다.",
+  "Licenza": "라이선스", "Leggi la licenza": "라이선스 읽기",
+  "Gratuita per uso personale, studio e ricerca. Anche l'uso professionale è gratuito, finché la licenza professionale non sarà in vendita.": "개인 사용, 학습, 연구에는 무료입니다. 업무용 라이선스 판매가 시작될 때까지는 업무용으로도 무료입니다.",
   "Componenti di altri": "타사 구성 요소",
   "PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT o Apache 2.0)": "PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT 또는 Apache 2.0)",
   ". Le licenze complete sono nel codice su GitHub.": ". 전체 라이선스는 GitHub의 코드에 있습니다.",

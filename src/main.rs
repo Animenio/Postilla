@@ -548,6 +548,9 @@ fn apri_pagina(quale: String) -> Res<()> {
         "suggerisci" => "https://github.com/Animenio/Postilla/issues/new/choose",
         "privacy" => "https://github.com/Animenio/Postilla/blob/main/PRIVACY.md",
         "privacy-en" => "https://github.com/Animenio/Postilla/blob/main/PRIVACY.en.md",
+        // La licenza di questa versione, anche se quella delle versioni dopo sarà diversa.
+        "licenza" => concat!("https://github.com/Animenio/Postilla/blob/v", env!("CARGO_PKG_VERSION"), "/LICENZA.md"),
+        "licenza-en" => concat!("https://github.com/Animenio/Postilla/blob/v", env!("CARGO_PKG_VERSION"), "/LICENSE.md"),
         "versioni" => "https://github.com/Animenio/Postilla/releases/latest",
         "codice" => "https://github.com/Animenio/Postilla",
         _ => return Err("Pagina non prevista".into()),
