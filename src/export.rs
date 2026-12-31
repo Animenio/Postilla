@@ -22,12 +22,13 @@ fn etichetta(n: &Note, autore: &str) -> String {
         let mia = risposta(n);
         return if mia.is_empty() { n.commento.clone() } else { format!("{}\n↳ {autore}: {mia}", n.commento) };
     }
-    // `en` lo aggiunge l'interfaccia quando Postilla è in inglese; comments.rs riconosce entrambe le lingue.
-    let en = n.extra.get("en").is_some_and(|v| v == true);
-    let tipo = match n.tipo.as_str() { "dubbio" => ["Non chiaro", "Unclear"], "domanda" => ["Domanda", "Question"], _ => ["Correggi", "Fix"] }[en as usize];
+    // `voci` la aggiunge l'interfaccia, nella sua lingua (ui/lingue.js); comments.rs le riconosce tutte.
+    let voci = n.extra.get("voci").and_then(|v| v.as_array());
+    let voce = |i: usize| voci.and_then(|v| v.get(i)?.as_str()).unwrap_or(crate::comments::VOCI[0][i]);
+    let tipo = voce(match n.tipo.as_str() { "dubbio" => 1, "domanda" => 2, _ => 0 });
     let mut s = format!("[{tipo}] {}", n.commento);
     if !n.risposta.is_empty() {
-        s.push_str(if en { "\nReply: " } else { "\nRisposta: " });
+        s.push_str(&format!("\n{}: ", voce(3)));
         s.push_str(&n.risposta);
     }
     s
@@ -38,15 +39,15 @@ fn risposta(n: &Note) -> String {
     [campo(n, "integrazione"), n.risposta.trim()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join("\n")
 }
 
-/// Nome proposto in `dir`: `Tesi.docx` -> `Tesi.commentato.docx`, senza indicare un file esistente.
+/// Nome proposto in `dir`: `Tesi.docx` -> `Tesi.commentato.docx`, con `parola` nella lingua dell'utente, senza indicare un file esistente.
 /// Nei formati in cui non si possono scrivere commenti (.doc, .rtf, .odt) si propone un PDF.
-pub fn suggested(doc: &Path, dir: &Path) -> PathBuf {
+pub fn suggested(doc: &Path, dir: &Path, parola: &str) -> PathBuf {
     let stem = doc.file_stem().unwrap_or_default().to_string_lossy();
     let ext = if ext(doc) == "docx" { "docx" } else { "pdf" };
     (1..)
         .map(|i| match i {
-            1 => dir.join(format!("{stem}.commentato.{ext}")),
-            _ => dir.join(format!("{stem}.commentato ({i}).{ext}")),
+            1 => dir.join(format!("{stem}.{parola}.{ext}")),
+            _ => dir.join(format!("{stem}.{parola} ({i}).{ext}")),
         })
         .find(|p| !p.exists())
         .unwrap()
@@ -475,8 +476,8 @@ mod tests {
         let (a, b) = (d.join("Tesi.docx"), d.join("Nuova.docx"));
         let bytes = make("<w:p><w:r><w:t>uno due tre</w:t></w:r></w:p>");
         fs::write(&a, &bytes).unwrap();
-        assert_eq!(suggested(&a, &d), d.join("Tesi.commentato.docx"));
-        assert_eq!(suggested(&d.join("Vecchia.doc"), &d), d.join("Vecchia.commentato.pdf"));
+        assert_eq!(suggested(&a, &d, "commentato"), d.join("Tesi.commentato.docx"));
+        assert_eq!(suggested(&d.join("Vecchia.doc"), &d, "commented"), d.join("Vecchia.commented.pdf"));
         assert!(save_as(&a, &a, &d.join("TESI.DOCX"), &[], F).is_err());
         assert!(save_as(&a, &a, &d.join("x.txt"), &[], F).is_err());
         assert!(save_as(&a, &a, &b, &[note("n1", "due")], F).unwrap().is_empty());
@@ -572,13 +573,13 @@ mod tests {
     }
 
     #[test]
-    fn english_comments_come_back_with_their_type() {
+    fn comments_in_every_language_come_back_with_their_type() {
         let d = make("<w:p><w:r><w:t>uno due tre</w:t></w:r></w:p>");
-        for (tipo, inglese) in [("correggi", "[Fix] x"), ("dubbio", "[Unclear] x"), ("domanda", "[Question] x")] {
+        for (voci, (i, tipo)) in comments::VOCI.iter().flat_map(|v| ["correggi", "dubbio", "domanda"].into_iter().enumerate().map(move |t| (v, t))) {
             let mut a = note("n1", "due");
             (a.tipo, a.risposta) = (tipo.into(), "done".into());
-            a.extra.insert("en".into(), true.into());
-            assert_eq!(etichetta(&a, "A"), format!("{inglese}\nReply: done"));
+            a.extra.insert("voci".into(), voci.to_vec().into());
+            assert_eq!(etichetta(&a, "A"), format!("[{}] x\n{}: done", voci[i], voci[3]));
             let found = comments::read(&docx(&d, &[a], F).unwrap().0).unwrap();
             assert_eq!((&*found[0].tipo, &*found[0].commento, &*found[0].risposta), (tipo, "x", "done"));
         }

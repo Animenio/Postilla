@@ -43,7 +43,7 @@ export async function usa(si) {
   } else if (!(await applica())) return;
   accesa = si; mostra(null);
   document.body.classList.toggle("modifica", si);
-  $("modb").setAttribute("aria-pressed", si);
+  q.disegnaModi();
 }
 
 /** Punto della finestra -> pagina e coordinate del PDF. */
@@ -285,13 +285,12 @@ export async function ripristina(ora, meta, dopo) {
 /** Il documento a schermo è cambiato: con un altro documento la modalità si spegne. */
 export function cambiato(altro) {
   sotto = null; mostra(null);
-  if (altro) { motore = null; if (aperto) chiudi(); if (accesa) { accesa = false; document.body.classList.remove("modifica"); $("modb").setAttribute("aria-pressed", false); } }
+  if (altro) { motore = null; if (aperto) chiudi(); if (accesa) { accesa = false; document.body.classList.remove("modifica"); q.disegnaModi(); } }
 }
 
 export function avvia(contesto) {
   q = contesto;
   const x = $("nuovotesto");
-  $("modb").onclick = () => usa(!accesa);
   $("rsi").onclick = () => applica(); $("rno").onclick = lascia;
   $("rvuota").onclick = () => { x.value = ""; x.focus(); };
   x.addEventListener("input", () => { $("rerr").textContent = ""; });

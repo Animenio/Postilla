@@ -6,27 +6,37 @@
          IgnorableNamespaces="uap rescap">
   <Identity Name="__NOME__" Publisher="__EDITORE__" Version="__VERSIONE__" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Postilla</DisplayName>
+    <DisplayName>ms-resource:Nome</DisplayName>
     <PublisherDisplayName>__EDITORE_NOME__</PublisherDisplayName>
-    <Description>Lettore di PDF e Word per revisioni veloci: evidenzi, scrivi la nota, la passi alla tua AI.</Description>
+    <Description>ms-resource:Descrizione</Description>
     <Logo>immagini\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Resources>
+    <!-- La prima è quella di partenza. I testi sono in negozio/testi, uno per lingua -->
+    <Resource Language="en-US" />
     <Resource Language="it-IT" />
+    <Resource Language="es-ES" />
+    <Resource Language="fr-FR" />
+    <Resource Language="de-DE" />
+    <Resource Language="pt-BR" />
+    <Resource Language="pt-PT" />
+    <Resource Language="zh-CN" />
+    <Resource Language="ja-JP" />
+    <Resource Language="ko-KR" />
   </Resources>
   <Applications>
     <Application Id="Postilla" Executable="Postilla.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Postilla" Description="Lettore di PDF e Word per revisioni veloci" BackgroundColor="#2140FF"
+      <uap:VisualElements DisplayName="ms-resource:Nome" Description="ms-resource:Descrizione" BackgroundColor="#2140FF"
                           Square150x150Logo="immagini\Square150x150Logo.png" Square44x44Logo="immagini\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="immagini\Wide310x150Logo.png" ShortName="Postilla" />
       </uap:VisualElements>
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="documenti">
-            <uap:DisplayName>Documento</uap:DisplayName>
+            <uap:DisplayName>ms-resource:Documento</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType>.pdf</uap:FileType>
               <uap:FileType>.docx</uap:FileType>
@@ -38,7 +48,7 @@
         </uap:Extension>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="progetto">
-            <uap:DisplayName>Progetto Postilla</uap:DisplayName>
+            <uap:DisplayName>ms-resource:Progetto</uap:DisplayName>
             <uap:Logo>immagini\Square44x44Logo.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType>.postilla</uap:FileType>

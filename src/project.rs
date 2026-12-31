@@ -1,5 +1,6 @@
 //! Versioni salvate: `Tesi.docx.postilla`, accanto al documento, contiene documento e note di ogni salvataggio.
-//! È uno zip: `indice.json`, `documenti/<impronta>` (una sola copia se il documento non cambia) e `note/<n>.json`.
+//! È uno zip: `indice.json`, `documenti/<impronta>` (una sola copia se il documento non cambia), `note/<n>.json` e,
+//! se ci sono evidenze della Modalità Ricerca, `ricerca/<n>.json`. Le versioni senza evidenze restano leggibili com'erano.
 
 use crate::{appstate::write_atomic, ext, store::{self, NoteFile}, word::fingerprint};
 use serde::{Deserialize, Serialize};
@@ -60,9 +61,10 @@ pub fn save(doc: &Path, quando: &str, posizione: Value, motivo: &str) -> Result<
     let mut note = store::load(doc)?;
     note.istruzioni.clear();
     let json = serde_json::to_vec_pretty(&note).map_err(|e| e.to_string())?;
+    let ricerca = fs::read(store::ricerca(doc)).ok();
     let (mut i, mut old) = if p.exists() { open(&p).map(|(i, z)| (i, Some(z)))? } else { (Index::default(), None) };
     if let (Some(v), Some(z)) = (i.versioni.last(), &mut old) {
-        if v.impronta == impronta && entry(z, &format!("note/{}.json", v.n)).is_ok_and(|b| b == json) {
+        if v.impronta == impronta && entry(z, &format!("note/{}.json", v.n)).is_ok_and(|b| b == json) && entry(z, &format!("ricerca/{}.json", v.n)).ok() == ricerca {
             return Ok((v.n, false));
         }
     }
@@ -91,19 +93,23 @@ pub fn save(doc: &Path, quando: &str, posizione: Value, motivo: &str) -> Result<
     };
     if !presente { put(&nome, &bytes, CompressionMethod::Stored)? } // PDF e Word sono già compressi
     put(&format!("note/{n}.json"), &json, CompressionMethod::Deflated)?;
+    if let Some(r) = &ricerca { put(&format!("ricerca/{n}.json"), r, CompressionMethod::Deflated)? }
     put("indice.json", &serde_json::to_vec_pretty(&i).map_err(|e| e.to_string())?, CompressionMethod::Deflated)?;
     write_atomic(&p, &out.finish().map_err(bad)?.into_inner())?;
     Ok((n, true))
 }
 
-fn read(p: &Path, n: Option<u32>) -> Result<(Version, Vec<u8>, NoteFile, String), String> {
+/// Una versione salvata: documento, note, evidenze (se c'erano) e nome del documento.
+type Letta = (Version, Vec<u8>, NoteFile, Option<Vec<u8>>, String);
+fn read(p: &Path, n: Option<u32>) -> Result<Letta, String> {
     let (i, mut z) = open(p)?;
     let v = match n { Some(n) => i.versioni.iter().find(|v| v.n == n), None => i.versioni.last() }
         .ok_or("Questa versione non esiste più")?.clone();
     let doc = entry(&mut z, &format!("documenti/{}", v.impronta))?;
     if fingerprint(&doc) != v.impronta { return Err("Versione danneggiata: il documento non corrisponde.".into()) }
     let note = serde_json::from_slice(&entry(&mut z, &format!("note/{}.json", v.n))?).map_err(|e| format!("Versione danneggiata: {e}"))?;
-    Ok((v, doc, note, i.documento))
+    let ricerca = entry(&mut z, &format!("ricerca/{}.json", v.n)).ok();
+    Ok((v, doc, note, ricerca, i.documento))
 }
 
 fn put_notes(doc: &Path, note: NoteFile) -> Result<(), String> {
@@ -116,14 +122,20 @@ fn put_notes(doc: &Path, note: NoteFile) -> Result<(), String> {
     }).map(drop)
 }
 
-/// Riporta documento e note alla versione `n`, dopo aver salvato lo stato attuale.
+/// Una versione senza evidenze non cancella quelle raccolte dopo.
+fn put_ricerca(doc: &Path, r: Option<Vec<u8>>) -> Result<(), String> {
+    r.map_or(Ok(()), |r| write_atomic(&store::ricerca(doc), &r))
+}
+
+/// Riporta documento, note ed evidenze alla versione `n`, dopo aver salvato lo stato attuale.
 pub fn restore(doc: &Path, n: u32, quando: &str, posizione: Value) -> Result<Version, String> {
-    let (v, bytes, note, _) = read(&file(doc), Some(n))?;
+    let (v, bytes, note, ricerca, _) = read(&file(doc), Some(n))?;
     save(doc, quando, posizione, &format!("prima di tornare alla versione {n}"))?;
     if fs::read(doc).ok().as_deref() != Some(&bytes) {
         write_atomic(doc, &bytes).map_err(|e| format!("Il documento non è cambiato: se è aperto in Word, chiudilo lì e riprova. ({e})"))?;
     }
     put_notes(doc, note)?;
+    put_ricerca(doc, ricerca)?;
     // L'ultima versione deve essere sempre lo stato in uso: è quella che un progetto riapre altrove.
     save(doc, quando, v.posizione.clone(), &format!("ritorno alla versione {n}"))?;
     Ok(v)
@@ -131,14 +143,15 @@ pub fn restore(doc: &Path, n: u32, quando: &str, posizione: Value) -> Result<Ver
 
 /// Scrive la versione `n` come documento a parte, accanto all'originale.
 pub fn copy(doc: &Path, n: u32) -> Result<(PathBuf, Version), String> {
-    let (v, bytes, note, _) = read(&file(doc), Some(n))?;
+    let (v, bytes, note, ricerca, _) = read(&file(doc), Some(n))?;
     let (stem, e) = (doc.file_stem().unwrap_or_default().to_string_lossy(), doc.extension().unwrap_or_default().to_string_lossy());
     let out = (1..).map(|i| doc.with_file_name(match i {
         1 => format!("{stem} (versione {n}).{e}"),
         _ => format!("{stem} (versione {n}, copia {i}).{e}"),
-    })).find(|p| !p.exists() && !store::sidecar(p).exists()).unwrap();
+    })).find(|p| !p.exists() && !store::sidecar(p).exists() && !store::ricerca(p).exists()).unwrap();
     write_atomic(&out, &bytes)?;
     put_notes(&out, note)?;
+    put_ricerca(&out, ricerca)?;
     Ok((out, v))
 }
 
@@ -161,9 +174,10 @@ pub fn unpack(p: &Path) -> Result<(PathBuf, Option<Version>), String> {
         if !known(&doc) { return Err("Progetto senza un documento leggibile".into()) }
     }
     if doc.exists() { return Ok((doc, None)) }
-    let (v, bytes, note, _) = read(p, None)?;
+    let (v, bytes, note, ricerca, _) = read(p, None)?;
     write_atomic(&doc, &bytes)?;
     if !store::sidecar(&doc).exists() { put_notes(&doc, note)? }
+    if !store::ricerca(&doc).exists() { put_ricerca(&doc, ricerca)? }
     Ok((doc, Some(v)))
 }
 
@@ -171,6 +185,31 @@ pub fn unpack(p: &Path) -> Result<(PathBuf, Option<Version>), String> {
 mod tests {
     use super::*;
     use crate::store::{add, load, update, Note};
+
+    #[test]
+    fn versions_keep_evidence() {
+        let d = std::env::temp_dir().join(format!("postilla-evidenze-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("altrove")).unwrap();
+        let (doc, r) = (d.join("Paper.pdf"), |s: &str| fs::write(store::ricerca(&d.join("Paper.pdf")), s).unwrap());
+        fs::write(&doc, "uno").unwrap();
+        let salva = || save(&doc, "t", Value::Null, "").unwrap();
+        let letta = || fs::read_to_string(store::ricerca(&doc)).unwrap();
+        assert_eq!(salva(), (1, true)); // ancora senza evidenze
+        r("{\"a\":1}");
+        assert_eq!((salva(), salva()), ((2, true), (2, false)), "una nuova evidenza è un cambiamento");
+        r("{\"a\":2}");
+        restore(&doc, 2, "t", Value::Null).unwrap();
+        assert_eq!(letta(), "{\"a\":1}");
+        restore(&doc, 3, "t", Value::Null).unwrap();
+        assert_eq!(letta(), "{\"a\":2}", "lo stato di prima del ritorno è salvo");
+        restore(&doc, 1, "t", Value::Null).unwrap();
+        assert_eq!(letta(), "{\"a\":2}", "una versione senza evidenze non cancella quelle raccolte dopo");
+        export(&doc, &d.join("altrove/Paper.pdf.postilla"), "t", Value::Null).unwrap();
+        let (p, _) = unpack(&d.join("altrove/Paper.pdf.postilla")).unwrap();
+        assert_eq!(fs::read_to_string(store::ricerca(&p)).unwrap(), "{\"a\":2}");
+        fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn versions_roundtrip() {

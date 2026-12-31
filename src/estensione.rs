@@ -4,6 +4,7 @@
 
 mod ai;
 mod appstate;
+mod proposte;
 mod store;
 mod text;
 

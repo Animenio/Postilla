@@ -1,4 +1,5 @@
 // Caratteri di un PDF: larghezze, che lettera è ogni codice e quali lettere si possono scrivere.
+import { ASIA, gemelli } from "./testo.js";
 const NOMI = Object.fromEntries(("space: |exclam:!|quotedbl:\"|numbersign:#|dollar:$|percent:%|ampersand:&|quotesingle:'|quoteright:’|quoteleft:‘|parenleft:(|parenright:)|asterisk:*|plus:+|comma:,|hyphen:-|sfthyphen:-|minus:−|period:.|slash:/|colon::|semicolon:;|less:<|equal:=|greater:>|question:?|at:@|bracketleft:[|backslash:\\|bracketright:]|asciicircum:^|underscore:_|grave:`|braceleft:{|bar:∣|braceright:}|asciitilde:~|" +
   "zero:0|one:1|two:2|three:3|four:4|five:5|six:6|seven:7|eight:8|nine:9|endash:–|emdash:—|quotedblleft:“|quotedblright:”|quotesinglbase:‚|quotedblbase:„|guillemotleft:«|guillemotright:»|guilsinglleft:‹|guilsinglright:›|bullet:•|ellipsis:…|dagger:†|daggerdbl:‡|section:§|paragraph:¶|degree:°|copyright:©|registered:®|trademark:™|Euro:€|sterling:£|yen:¥|cent:¢|" +
   "ff:ff|fi:fi|fl:fl|ffi:ffi|ffl:ffl|germandbls:ß|ae:æ|AE:Æ|oe:œ|OE:Œ|oslash:ø|Oslash:Ø|aring:å|Aring:Å|ccedilla:ç|Ccedilla:Ç|ntilde:ñ|Ntilde:Ñ|dotlessi:ı|multiply:×|divide:÷|plusminus:±|mu:µ|periodcentered:·|nbspace:\u00a0|onehalf:½|onequarter:¼|threequarters:¾|onesuperior:¹|twosuperior:²|threesuperior:³|ordfeminine:ª|ordmasculine:º|exclamdown:¡|questiondown:¿|fraction:⁄|logicalnot:¬|brokenbar:¦|currency:¤|lslash:ł|Lslash:Ł")
@@ -20,10 +21,11 @@ STD[39] = "’"; STD[96] = "‘";
 for (const [i, c] of Object.entries({ 161: "¡", 162: "¢", 163: "£", 164: "⁄", 165: "¥", 167: "§", 169: "'", 170: "“", 171: "«", 172: "‹", 173: "›", 174: "fi", 175: "fl", 177: "–", 178: "†", 179: "‡", 180: "·", 182: "¶", 183: "•", 184: "‚", 185: "„", 186: "”", 187: "»", 188: "…", 208: "—", 225: "Æ", 233: "Ø", 234: "Œ", 241: "æ", 245: "ı", 249: "ø", 250: "œ", 251: "ß" })) STD[i] = c;
 for (const t of [WIN, MAC]) t[173] ??= "-";
 /** Le legature restano una cosa sola nel PDF ma nel testo sono le loro lettere. */
-const sciogli = s => s.replace(/[\uFB00-\uFB06]/g, c => c.normalize("NFKC")).replace(/\0/g, "");
+const sciogli = s => gemelli(s).replace(/[\uFB00-\uFB06]/g, c => c.normalize("NFKC")).replace(/\0/g, "");
 
 const latin = b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
 export { latin };
+export const COREA = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
 
 /** Tabella ToUnicode: codice (stringa di byte) -> testo. */
 export function leggiCMap(s) {
@@ -58,6 +60,11 @@ export function carattere(L, d, f, misura) {
   if (tipo === "Type0") {
     F.nb = 2;
     const enc = nome(get(f, "Encoding"));
+    if (/^Uni\w+-(?:UTF16|UCS2)-H$/.test(enc) && !get(desc, "FontFile3") && !get(desc, "FontFile2")) { // il carattere di riserva di modifica-pdf.js: ogni codice è la lettera
+      F.uni = { get: b => String.fromCharCode(b.charCodeAt(0) << 8 | b.charCodeAt(1)) }; F.larg = () => 1000;
+      F.scrivibili = { get: u => u.length === 1 && (ASIA.test(u) || COREA.test(u)) ? String.fromCharCode(u.charCodeAt(0) >> 8, u.charCodeAt(0) & 255) : undefined };
+      return F;
+    }
     if (!/^Identity-/.test(enc) || (cmap.lun && cmap.lun !== 2)) F.ok = false;
     const w = new Map(), W = get(disc, "W"), dw = num(get(disc, "DW"), 1000);
     if (W instanceof PDFArray) for (let i = 0; i < W.size();) {

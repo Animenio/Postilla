@@ -31,7 +31,7 @@ Postilla non contiene un'AI e non è legata a un servizio: usi quella che prefer
 |---|---|
 | Windows 11 (64 bit) | Sì. Per i file Word serve Microsoft Word installato |
 | Windows 10 | Dovrebbe funzionare, ma non è stata provata |
-| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF e note. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
+| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF, con note, Modifica e Ricerca. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
 | Mac, Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
 
 Il programma per Windows è quello completo. La versione web ha la stessa interfaccia, adattata al dito, ma non apre i Word e non traduce: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
@@ -53,6 +53,60 @@ Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-ip
 - `Ctrl+trascina`: nota su un'area, per figure, tabelle e scansioni.
 - `J`/`K` scorre le note, `R` risolve, `Canc` elimina, `Ctrl+Z` annulla. `F1` elenca tutto.
 
+Nella barra scegli che cosa succede quando selezioni: **Lettura** non annota nulla, **Revisione** apre una nota, **Modifica** (`E`) cambia il testo, **Ricerca** (`C`) raccoglie evidenze.
+
+## Modalità Ricerca
+
+![Un documento in modalità Ricerca: passaggi colorati per categoria e pannello delle evidenze](docs/ricerca.png)
+
+Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, continua a leggere**. Le evidenze sono separate dalle note di revisione.
+
+- **Cattura rapida**: seleziona e premi `Alt` + la lettera della categoria, per esempio `Alt+G` per Research Gap. È già salvata, con file, pagina, righe, sezione e citazione originale.
+- **Con parafrasi e note**: seleziona e clicca la categoria, o premi `Alt+E`. `Invio` salva, `Esc` rinuncia.
+- `Ctrl+Z` annulla, `J`/`K` scorre le evidenze, `Canc` elimina. Un clic sul passaggio colorato lo riapre per correggerlo o cambiargli categoria: la citazione non cambia mai.
+- **Categorie**: nomi, colori, scorciatoie, codici e definizioni si cambiano. Le evidenze già raccolte ricordano con quale versione dello schema sono state codificate.
+- **Numeri di riga**: a margine, per pagina o per tutto il documento. Non dipendono da zoom, finestra o schermo. Se le righe non sono certe, Postilla lo scrive.
+- **Dati**: titolo, autori, anno, DOI e rivista. Postilla riempie solo ciò che può verificare nel file.
+- **Esporta**: Excel, CSV per R, Python o SPSS, oppure JSON completo, e il testo numerato per controllare ogni citazione.
+
+### Chiedi alla tua AI
+
+![Due passaggi trovati dall'AI, tratteggiati sul testo e nel pannello, con i pulsanti Accetta, Cambia e Scarta](docs/proposte.png)
+
+La tua AI può cercare gap, limitazioni e le altre categorie al posto tuo. Decidi tu che cosa resta.
+
+1. Seleziona una parte del testo e premi **Chiedi alla tua AI**. Dal pannello, lo stesso pulsante vale per tutto il documento.
+2. Scegli le categorie, aggiungi un'indicazione se serve e copia il messaggio nella tua AI.
+3. I passaggi compaiono da soli, tratteggiati sul testo. Per ognuno: **Accetta**, **Cambia** o **Scarta**. `Ctrl+Z` annulla.
+
+Postilla rifiuta le citazioni che non sono nel testo alla lettera, e pagina e righe le calcola lei. Le evidenze accettate ricordano che le ha trovate l'AI, con quale modello e se le hai cambiate. Se la tua AI non è collegata, o usi la versione web, copi un messaggio che contiene il testo e incolli la risposta. Nella codifica indipendente l'AI non si può usare: influenzerebbe il tuo giudizio.
+
+### Progetti con molti documenti
+
+![Il dataset di un progetto: tutte le evidenze di tre documenti in una tabella, con pagina, righe, categoria e citazione](docs/dataset.png)
+
+Premi `D` o il pulsante **Progetti** nel pannello delle evidenze. Un progetto è facoltativo: senza, tutto funziona documento per documento.
+
+- **Documenti**: aggiungi file, cartelle intere o le schede aperte. Per ognuno vedi stato, passaggi, idee e tempo stimato. Se sposti o rinomini un documento, Postilla lo riconosce dal contenuto.
+- **Dataset**: tutte le evidenze in una tabella. Cerchi, filtri, scegli le colonne, correggi le celle (`F2`) o molte righe insieme. La citazione originale è protetta: `Invio` apre il passaggio nel documento.
+- **Idee**: più passaggi, anche di documenti diversi, possono sostenere la stessa idea. Mentre salvi un passaggio scegli l'idea a cui collegarlo; dopo puoi unirle o separarle.
+- **Stato del documento**: segna le categorie che hai cercato e non ci sono. Nel dataset valgono 0; quelle non ancora guardate restano vuote.
+- **Tempo di lavoro**: spento finché non lo accendi. È una stima e si ferma da sola quando non lavori.
+- **Copia del progetto** (`.postilla-ricerca`), con o senza i documenti: serve a passare a un altro PC o alla versione web. Riaprendola le evidenze si uniscono, senza doppioni.
+
+### Più ricercatori e confronto
+
+1. Nelle **Impostazioni** del progetto accendi **Codifica indipendente** e scrivi il tuo codice, per esempio `R1`. Da quel momento vedi solo le tue evidenze. Se nel progetto ce ne sono di raccolte prima, senza codice, Postilla lo dice e **Firma come R1** te le assegna.
+2. Dai agli altri il progetto con **Altro → Salva una copia → Per un altro ricercatore**: contiene schema e documenti, non le tue evidenze. Ognuno scrive il proprio codice.
+3. Finito il lavoro, in **Confronto** premi **Congela la mia codifica** e poi **Salva il file per gli altri**. Una codifica congelata non si cambia più; se la riapri, nasce una versione nuova.
+4. **Importa codifiche**: i file `.postilla-codifica` degli altri, oppure CSV e JSON preparati da ChatGPT, Codex, Claude o altri programmi. **Controlla le citazioni** dice quali ci sono davvero nel documento.
+5. In **Corrispondenze** Postilla affianca i passaggi che stanno nello stesso punto. Se l'idea è la stessa lo decidi tu, e scegli che cosa entra nel dataset finale. Si fa anche da tastiera; gli originali non cambiano mai.
+6. **Misure di accordo** mostra accordo percentuale, kappa di Cohen, alfa di Krippendorff, precision, recall e F1, con i numeri da cui nascono. Quando non hanno senso, lo dice.
+
+Tutto passa da file che vi scambiate voi: non servono server né account.
+
+Le evidenze si salvano da sole in `NomeDocumento.pdf.ricerca.json`, accanto al documento: se sposti il documento, sposta anche quello. Colonne, metodo delle righe, limiti e verifiche sono in [docs/ricerca.md](docs/ricerca.md).
+
 ## Modificare il testo
 
 ![Un paragrafo aperto in modifica](docs/modifica.png)
@@ -72,7 +126,7 @@ La versione web è una pagina che si aggiunge alla schermata Home e poi si apre 
 
 1. Apri in Safari **<https://animenio.github.io/Postilla/>**, tocca **Condividi → Aggiungi alla schermata Home** e usa Postilla da quell'icona. Fallo prima di aggiungere documenti: Safari e l'icona hanno archivi separati, e quello di Safari può essere svuotato dopo 7 giorni senza usarlo.
 2. **Apri un documento** e scegli un PDF. Per un file Word, prima salvalo come PDF.
-3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi.
+3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi. Con **Ricerca** raccogli evidenze, apri i progetti e ne porti una copia sul PC.
 4. **Copia per l'AI** copia le note aperte: l'AI risponde nella chat, perché non può leggere i file del telefono.
 
 Documenti, note e versioni stanno dentro il browser del dispositivo e non vengono inviati da nessuna parte. Per questo **non si sincronizzano** e si perdono se elimini l'icona o i dati del sito: dal menu ▾ di Salva, **Esporta il progetto** crea un file `.postilla` da tenere come copia o da aprire in Postilla su un altro dispositivo.
@@ -82,22 +136,23 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 ![Postilla nello stile nero, con le pagine scure](docs/nero.png)
 
+- **Barra in alto**: schede e comandi della finestra stanno nella stessa barra, con i colori dello stile scelto. Trascina la parte vuota per spostare la finestra, doppio clic per ingrandirla.
 - **Aspetto** (Impostazioni): stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
 - **Regola con la luce della stanza** (Impostazioni > Aspetto, o `A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
-- **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase.
+- **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase. Funziona in Lettura, Revisione e Ricerca; in Ricerca il riquadro sta in fondo all'elenco delle evidenze.
   Usa il motore di Firefox (Bergamot) sul PC: da Mozilla si scaricano l'elenco delle lingue e, quando lo chiedi, i modelli (circa 25 MB per direzione).
 - **Stampa** (`Ctrl+P`, o menu ▾ di Salva): apre la finestra di stampa, dove scegli stampante, pagine e copie. Stampa il documento su fondo bianco, senza le note.
 - **Documenti del PC** (`Ctrl+K`): dopo il consenso, elenca PDF e Word delle cartelle scelte. Legge nomi e date, non il contenuto. Si revoca da "Cartelle…".
 - **Ripresa**: tutto si salva da solo. Alla riapertura ritrovi documento, pagina, zoom e anche la nota che stavi scrivendo.
 - **Guida iniziale**: alla prima apertura cinque passi mostrano come si usa Postilla, con un documento su cui provare. Si può saltare e rivedere da Impostazioni > Generale.
-- **Impostazioni** (rotella, o `Ctrl+,`): lingua del programma (italiano o inglese), nome da revisore, aspetto, AI, documenti, privacy e versione.
+- **Impostazioni** (rotella, o `Ctrl+,`): lingua del programma (dieci lingue; di partenza quella del dispositivo, altrimenti l'inglese), nome da revisore, aspetto, AI, documenti, privacy e versione.
 - **Annulla / Ripeti** (`Ctrl+Z` / `Ctrl+Y`): fino a 100 passi sulle note di ogni documento, anche dopo la chiusura.
 
 ## Dare le note all'AI
 
 - **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`).
 - **Collega la tua AI** (Impostazioni > AI): dà un messaggio breve da incollare nella tua AI, che aggiunge da sola Postilla ai suoi strumenti. Poi basta chiederle di rispondere alle note: le risposte compaiono accanto al testo. Funziona con le AI che lavorano sul PC e usano server MCP, come Claude Code, Codex e Gemini CLI.
-  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note.
+  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. In Ricerca, se glielo chiedi, propone le evidenze. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
 - **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.
 - **File delle note**: `NomeDocumento.docx.note.json`, accanto al documento e aggiornato a ogni nota.
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.
@@ -111,7 +166,9 @@ quelli che non esistono più restano a margine con l'avviso "Testo cambiato".
 
 ## Suggerimenti e problemi
 
-Hai un'idea o qualcosa non funziona? Usa **Suggerisci un miglioramento** in Impostazioni > Informazioni, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
+Qualcosa non funziona? **Segnala un problema** (Impostazioni > Informazioni, oppure `F1`): lo racconti in una frase, copi il messaggio per la tua AI e lei cerca la causa nel codice pubblico e scrive la segnalazione. Se è collegata a Postilla, il testo compare da solo nella finestra; altrimenti lo incolli tu. Poi premi **Proponi su GitHub** (o **Prepara l'email**, nelle versioni che hanno un indirizzo). Se l'AI trova la correzione, può proporla con una pull request, solo se le dici di sì. Funziona anche senza AI. Postilla non invia nulla da sola, e i dati tecnici che aggiunge si vedono prima.
+
+Hai un'idea? Usa **Suggerisci un miglioramento** in Impostazioni > Informazioni, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
 
 ## Limiti
 
@@ -138,10 +195,11 @@ Servono [Rust](https://rustup.rs) e i Build Tools di Visual Studio (C++).
 
 ```
 cargo test
+node --test "test/*.test.mjs"
 cargo build --release
 ```
 
-L'eseguibile è `target/release/postilla.exe`. La logica è in Rust (`src/`, con [Tauri](https://tauri.app)), l'interfaccia in `ui/`.
+L'eseguibile è `target/release/postilla.exe`. La logica è in Rust (`src/`, con [Tauri](https://tauri.app)), l'interfaccia in `ui/`; i test dell'interfaccia (`test/`) richiedono [Node](https://nodejs.org).
 
 La versione web usa la stessa interfaccia, con `web/piattaforma.js` al posto della parte in Rust. Con [Node](https://nodejs.org) si prepara in `web/dist`, una cartella di file statici da pubblicare su un indirizzo `https`:
 
@@ -149,7 +207,7 @@ La versione web usa la stessa interfaccia, con `web/piattaforma.js` al posto del
 node web/costruisci.mjs
 ```
 
-Il pacchetto per il Microsoft Store si prepara con `negozio/impacchetta.ps1`, oppure dalla scheda Actions con «Windows e Store». I testi della scheda sono in `negozio/scheda.md`; l'icona si rigenera con `python3 icons/crea.py`.
+Il pacchetto per il Microsoft Store si prepara con `negozio/impacchetta.ps1`, oppure dalla scheda Actions con «Windows e Store». Le schede in dieci lingue, le schermate e le istruzioni sono in `negozio/LEGGIMI.md`; l'icona si rigenera con `python3 icons/crea.py`.
 
 ## Componenti di altri
 

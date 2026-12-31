@@ -1,5 +1,6 @@
 // Differenze tra due testi, parola per parola: serve a cambiare solo ciò che è cambiato davvero.
-const parole = s => s.match(/\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu) ?? [];
+// In cinese e in giapponese non ci sono spazi: ogni ideogramma vale come una parola.
+const parole = s => s.match(/\s+|[\u3040-\u30ff\u3400-\u9fff]|(?:(?![\u3040-\u30ff\u3400-\u9fff])[\p{L}\p{N}])+|[^\s\p{L}\p{N}]/gu) ?? [];
 
 /** Tratti da sostituire: [{ da, a, testo }], con posizioni nel testo vecchio, in ordine e senza sovrapposizioni. */
 export function differenze(vecchio, nuovo) {
@@ -8,7 +9,7 @@ export function differenze(vecchio, nuovo) {
   while (j > i && k > i && vecchio[j - 1] === nuovo[k - 1]) { j--; k--; }
   if (i === j && i === k) return [];
   // Si ragiona a parole intere: una lettera uguale per caso non deve tenersi il suo vecchio stile. Le lettere delle formule, come 𝑎, sono coppie da non spezzare.
-  const L_ = /[\p{L}\p{N}\p{M}\ud800-\udfff]/u, dentro = (s, p) => p > 0 && p < s.length && L_.test(s[p - 1]) && L_.test(s[p]);
+  const L_ = /(?![\u3040-\u30ff\u3400-\u9fff])[\p{L}\p{N}\p{M}\ud800-\udfff]/u, dentro = (s, p) => p > 0 && p < s.length && L_.test(s[p - 1]) && L_.test(s[p]);
   while (i > 0 && (dentro(vecchio, i) || dentro(nuovo, i))) i--;
   while (j < vecchio.length && (dentro(vecchio, j) || dentro(nuovo, k))) { j++; k++; }
   const A = parole(vecchio.slice(i, j)), B = parole(nuovo.slice(i, k));

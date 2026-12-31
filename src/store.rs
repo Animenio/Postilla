@@ -64,7 +64,7 @@ static LOCK: Mutex<()> = Mutex::new(());
 
 /// Una scrittura alla volta, anche tra Postilla e il collegamento con l'AI, che è un altro programma.
 /// Se il file che fa da blocco non si apre si va avanti: la nota conta di più.
-fn turno() -> (MutexGuard<'static, ()>, Option<fs::File>) {
+pub fn turno() -> (MutexGuard<'static, ()>, Option<fs::File>) {
     let g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let f = fs::File::create(std::env::temp_dir().join("postilla-note.lock")).ok().filter(|f| f.lock().is_ok());
     (g, f)
@@ -80,6 +80,13 @@ pub fn sidecar(doc: &Path) -> PathBuf {
 pub fn versioni(doc: &Path) -> PathBuf {
     let mut s = doc.as_os_str().to_owned();
     s.push(".postilla");
+    s.into()
+}
+
+/// Le evidenze della Modalità Ricerca, separate dalle note.
+pub fn ricerca(doc: &Path) -> PathBuf {
+    let mut s = doc.as_os_str().to_owned();
+    s.push(".ricerca.json");
     s.into()
 }
 
@@ -138,7 +145,7 @@ pub fn patch(notes: &mut [Note], id: &str, patch: Map<String, Value>) -> Result<
     Ok(())
 }
 
-/// Rinomina il documento (estensione esclusa) insieme al file delle note, senza mai sovrascrivere nulla.
+/// Rinomina il documento (estensione esclusa) insieme a note, evidenze e versioni, senza mai sovrascrivere nulla.
 pub fn rename(doc: &Path, nome: &str) -> Result<PathBuf, String> {
     let nome = nome.trim();
     let base = nome.split('.').next().unwrap_or("").trim_end().to_uppercase();
@@ -155,7 +162,7 @@ pub fn rename(doc: &Path, nome: &str) -> Result<PathBuf, String> {
     let new = doc.with_file_name(file);
     let to = sidecar(&new);
     // Il documento per primo: è quello che può essere aperto altrove.
-    let pairs = [(doc.to_path_buf(), new.clone()), (sidecar(doc), to.clone()), (versioni(doc), versioni(&new))];
+    let pairs = [(doc.to_path_buf(), new.clone()), (sidecar(doc), to.clone()), (versioni(doc), versioni(&new)), (ricerca(doc), ricerca(&new))];
     {
         let _g = turno();
         let same = |a: &Path, b: &Path| matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b);

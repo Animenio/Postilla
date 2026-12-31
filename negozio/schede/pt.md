@@ -1,0 +1,64 @@
+# Name
+Postilla
+# Subtitle
+Notas rápidas em PDF e Word
+# Short description
+O Postilla é um leitor gratuito de PDF e Word para revisões rápidas. Você seleciona um trecho, escreve a nota e pressiona Enter. Depois passa as notas à sua IA ou as salva como comentários reais no arquivo.
+# Description
+O Postilla é um aplicativo gratuito para ler, anotar, corrigir e revisar documentos PDF e Word. Foi pensado para quem trabalha com textos longos: teses, artigos científicos, relatórios, contratos, capítulos de livro.
+
+Selecione um trecho, escreva o que está errado, pressione Enter e continue lendo. Cada nota guarda o texto citado, a página e o contexto, então quem a recebe, uma pessoa ou uma IA, sabe onde agir.
+
+COMO USAR
+
+1. Abra um PDF ou um documento do Word, ou arraste-o para a janela.
+2. Selecione o texto e escreva a nota: uma correção, um ponto pouco claro ou uma pergunta.
+3. Passe todas as notas à sua IA ou salve uma cópia do documento com os comentários dentro.
+4. Confira as respostas ao lado do texto e aplique as que convencerem você.
+
+O QUE VOCÊ PODE FAZER
+
+• Anotar texto, figuras, tabelas e páginas digitalizadas.
+• Editar o texto de um PDF ou de um arquivo .docx: clique em um parágrafo e reescreva-o, mantendo fonte e formatação.
+• Transformar em notas os comentários de um revisor no Word, responder e devolvê-los no arquivo.
+• Traduzir uma palavra ou uma frase enquanto lê, no próprio dispositivo.
+• Salvar versões do documento com suas notas e voltar atrás quando quiser.
+• Manter vários documentos abertos em abas, com estilo claro ou escuro.
+
+PARA A PESQUISA
+
+O modo Pesquisa transforma cada seleção em uma evidência, com categoria, página e linha. Reúna documentos em projetos, crie seu esquema de codificação, peça à sua IA que procure lacunas e limitações, compare a codificação de vários pesquisadores e exporte tudo para Excel, CSV ou JSON.
+
+SEUS DOCUMENTOS CONTINUAM SEUS
+
+Sem conta, sem publicidade, sem estatísticas. O Postilla não envia seus documentos: eles ficam no dispositivo, com as notas ao lado. Ele não contém uma IA: você escolhe qual usar e o que dar a ela. Se você conectar um assistente de IA no PC, ele poderá ler os documentos abertos no Postilla, mesmo com o aplicativo fechado, e o que ele lê chega ao provedor dele: antes, feche as abas confidenciais.
+
+Os arquivos do Word (.docx, .doc, .rtf, .odt) exigem o Microsoft Word no mesmo computador. Para PDFs não é preciso mais nada.
+
+O Postilla é um projeto independente, sem vínculo com a Microsoft nem com os serviços de IA e de nuvem citados.
+# What's new
+Primeira versão na loja. O Postilla fala dez idiomas, edita o texto de PDF e Word e tem um modo Pesquisa com projetos, evidências, dataset e comparação entre pesquisadores.
+# Features
+- Notas em PDF e Word: selecione, escreva, Enter
+- Edição do texto de PDF e arquivos .docx no próprio lugar
+- Três tipos de nota: Corrigir, Não está claro, Pergunta
+- Todas as notas prontas para a sua IA, com trecho e página
+- Comentários reais no Word e no PDF, sem tocar no original
+- Notas em figuras, tabelas e digitalizações
+- Modo Pesquisa com categorias, página e linha de cada citação
+- Projetos de pesquisa, dataset e ideias
+- Exportação para Excel, CSV e JSON
+- Codificação independente e concordância entre pesquisadores
+- Tradução no dispositivo enquanto você lê
+- Versões salvas do documento e das notas
+- Sem conta e sem publicidade
+# Search terms
+anotar pdf
+comentários word
+revisão de textos
+editar pdf
+leitor de pdf
+revisar tese
+codificação qualitativa
+# Keywords
+anotar,comentários,revisão,corrigir,tese,artigo,destacar,pesquisa,codificação,ia,leitor,docx

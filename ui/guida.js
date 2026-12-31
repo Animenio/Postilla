@@ -1,6 +1,6 @@
 // Guida iniziale: cinque passi alla prima apertura, da saltare quando si vuole. Si rivede da Impostazioni › Generale.
 import { S, ricorda } from "./stato.js";
-import { T, EN } from "./testi.js";
+import { T, LINGUA } from "./testi.js";
 const { invoke } = window.__TAURI__.core;
 const WEB = !!window.__TAURI__.web, $ = id => document.getElementById(id);
 const DITO = WEB && matchMedia("(pointer: coarse)").matches;
@@ -35,8 +35,10 @@ const chiudi = () => $("guida").close();
 /** Un PDF su cui provare: ogni paragrafo dice che cosa fare. Si crea la prima volta e poi resta quello, con le sue note. */
 async function esempio() {
   const { PDFDocument, StandardFonts, rgb } = await import("./pdflib/pdf-lib.esm.min.js");
+  // I caratteri di base dei PDF non hanno gli ideogrammi: in cinese, giapponese e coreano il documento di prova è in inglese.
+  const en = ["zh", "ja", "ko"].includes(LINGUA) && (await import("./testi-en.js")).default, X = en ? ([k]) => en[k] : T;
   const d = await PDFDocument.create(), g = d.addPage([595, 842]), N = await d.embedFont(StandardFonts.Helvetica), B = await d.embedFont(StandardFonts.HelveticaBold);
-  d.setTitle(T`Prova Postilla`);
+  d.setTitle(X`Prova Postilla`);
   let y = 750;
   const testo = (s, f, sz, passo) => {
     let r = "";
@@ -45,14 +47,14 @@ async function esempio() {
       g.drawText(r, { x: 72, y, size: sz, font: f, color: rgb(0, 0, 0) }); y -= passo; r = w;
     }
   };
-  testo(T`Prova Postilla`, B, 26, 44);
+  testo(X`Prova Postilla`, B, 26, 44);
   for (const [t, p] of [
-    [T`1. Scrivi una nota`, DITO ? T`Tieni premuto su questa frase troppo lunga, tocca Annota e scrivi: più breve. La nota compare accanto al testo.` : T`Seleziona questa frase troppo lunga con il mouse, scrivi: più breve, e premi Invio. La nota compare qui a destra.`],
-    [T`2. Cambia il testo`, DITO ? T`Tocca Modifica in alto, poi questo paragrafo. Cambia una parola e tocca Applica: la parola cambia dentro il documento.` : T`Premi Modifica in alto, poi clicca questo paragrafo. Cambia una parola e premi Invio: la parola cambia dentro il documento.`],
-    [T`3. Torna indietro`, T`Premi la freccia Annulla in alto: la modifica sparisce e torna il testo di prima. Vale anche per le note.`],
-    [T`4. Salva`, T`Premi Salva in alto per conservare una versione. Quando hai finito di provare, chiudi questa scheda e apri un tuo documento.`],
+    [X`1. Scrivi una nota`, DITO ? X`Tieni premuto su questa frase troppo lunga, tocca Annota e scrivi: più breve. La nota compare accanto al testo.` : X`Seleziona questa frase troppo lunga con il mouse, scrivi: più breve, e premi Invio. La nota compare qui a destra.`],
+    [X`2. Cambia il testo`, DITO ? X`Tocca Modifica in alto, poi questo paragrafo. Cambia una parola e tocca Applica: la parola cambia dentro il documento.` : X`Premi Modifica in alto, poi clicca questo paragrafo. Cambia una parola e premi Invio: la parola cambia dentro il documento.`],
+    [X`3. Torna indietro`, X`Premi la freccia Annulla in alto: la modifica sparisce e torna il testo di prima. Vale anche per le note.`],
+    [X`4. Salva`, X`Premi Salva in alto per conservare una versione. Quando hai finito di provare, chiudi questa scheda e apri un tuo documento.`],
   ]) { testo(t, B, 14, 21); testo(p, N, 11.5, 17); y -= 18; }
-  return invoke("esempio", { nome: EN ? "Try Postilla.pdf" : "Prova Postilla.pdf", dati: await d.saveAsBase64() });
+  return invoke("esempio", { nome: T`Prova Postilla` + ".pdf", dati: await d.saveAsBase64() });
 }
 
 /** `serve`: il programma è appena stato installato e non sta aprendo un documento. */

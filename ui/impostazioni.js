@@ -1,6 +1,7 @@
 // Impostazioni: tutto ciò che si regola una volta e poi si dimentica.
 import { S, ricorda, adesso } from "./stato.js";
-import { T } from "./testi.js";
+import { LINGUA, T } from "./testi.js";
+import { LINGUE } from "./lingue.js";
 const { invoke } = window.__TAURI__.core;
 const $ = id => document.getElementById(id);
 const pannelli = () => [...$("impo").querySelectorAll("section")];
@@ -26,6 +27,7 @@ export function avvia(q) {
     const l = [...nav.children].filter(b => b.offsetWidth), b = l[(l.indexOf(document.activeElement) + d + l.length) % l.length];
     mostra(b.dataset.v); b.focus();
   };
+  $("impolingua").append(...Object.entries(LINGUE).map(([l, { nome }]) => { const o = new Option(nome, l); o.lang = l; return o; }).sort((a, b) => a.text.localeCompare(b.text)));
   $("impob").onclick = () => apri();
   $("impo").onclick = e => { if (e.target === $("impo")) $("impo").close(); };
   $("impolingua").onchange = async e => {
@@ -38,7 +40,7 @@ export function avvia(q) {
   // Finché non si scrive nulla resta null: al primo «Salva con nome» Postilla chiede il nome.
   $("imponome").oninput = e => { S.autore = e.target.value.trim(); ricorda(); };
   const pagina = quale => () => invoke("apri_pagina", { quale }).catch(e => q.toast(e, { err: true }));
-  $("impoprivacy").onclick = pagina("privacy"); $("impoversioni").onclick = pagina("versioni"); $("impocodice").onclick = pagina("codice"); $("sugg").onclick = pagina("suggerisci");
+  $("impoprivacy").onclick = pagina(LINGUA === "it" ? "privacy" : "privacy-en"); $("impoversioni").onclick = pagina("versioni"); $("impocodice").onclick = pagina("codice"); $("sugg").onclick = pagina("suggerisci");
   const esito = t => { $("impoesito").textContent = t; };
   $("impo").onclose = () => esito("");
   $("impocartelle").onclick = () => { $("impo").close(); q.cartelle(); };

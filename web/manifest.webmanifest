@@ -1,8 +1,8 @@
 {
   "name": "Postilla",
   "short_name": "Postilla",
-  "description": "Leggi un PDF, evidenzi, scrivi la nota e passi tutto alla tua AI.",
-  "lang": "it",
+  "description": "Read a PDF, highlight, write a note and hand everything to your AI.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

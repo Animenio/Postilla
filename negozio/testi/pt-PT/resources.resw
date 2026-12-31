@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nome" xml:space="preserve"><value>Postilla</value></data>
+  <data name="Descrizione" xml:space="preserve"><value>Leitor de PDF e Word para revisões rápidas: destaque, escreva a nota e passe-a à sua IA.</value></data>
+  <data name="Documento" xml:space="preserve"><value>Documento</value></data>
+  <data name="Progetto" xml:space="preserve"><value>Projeto do Postilla</value></data>
+</root>

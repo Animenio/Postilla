@@ -3,9 +3,15 @@ gen/schemas/
 
 # documenti e note di chi usa il programma
 *.note.json
+*.ricerca.json
 *.postilla
+*.postilla-ricerca
+*.postilla-codifica
 *.docx
 *.doc
 *.pdf
 
 web/dist/
+
+# video per gli store: 37 MB, si tengono solo sul PC
+negozio/video/

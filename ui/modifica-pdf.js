@@ -1,12 +1,14 @@
 // Modifica il testo di un PDF: riconosce i paragrafi e riscrive quello cambiato dentro la pagina.
 // Il vecchio testo viene tolto davvero, non coperto. Le righe che non cambiano restano intatte, byte per byte.
 import { operatori, lettere, linee, forme, inversa, per } from "./pdf-pagina.js";
-import { carattere, codice, latin } from "./pdf-font.js";
+import { carattere, codice, COREA, latin } from "./pdf-font.js";
+import { ASIA } from "./testo.js";
 import { differenze } from "./confronto.js";
 
 let L, prova; // pdf-lib si carica solo quando serve
 const mediana = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 const VOCE = /^(?:[•·▪◦‣–]|\(?\d{1,3}[.)]|\(?[a-z][.)]|\[\d{1,3}\])\s/i;
+const APRE = /[（「『《〈【〔［｛“‘(]$/, CHIUDE = /^[、。，．・：；？！）」』》〉】〕］｝”’ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ…,.;:!?)]/;
 const TRATTO = /[-\u00ad\u2010]$/;
 
 export async function apri(bytes) {
@@ -50,10 +52,24 @@ export async function apri(bytes) {
 
   /** Carattere di riserva, aggiunto alla pagina con un nome suo. */
   function riserva(pag, nome) {
+    if (nome.startsWith("Asia-")) return asiatica(pag, nome);
     if (!nuovi.has(nome)) nuovi.set(nome, d.embedStandardFont(nome));
     const f = nuovi.get(nome), chiave = "Postilla" + nome.replace(/\W/g, "");
     pag.nodo.setFontDictionary(N.of(chiave), f.ref);
     return { chiave, larg: u => f.widthOfTextAtSize(u, 1000), scrivi: u => { const c = latin(f.encodeText(u).asBytes()); if (c === "?" && u !== "?") throw Error(); return c; } };
+  }
+
+  /** Le lettere di cinese, giapponese e coreano sono troppe per portarle nel file: si usa il carattere di chi legge, come prevede il formato PDF. */
+  function asiatica(pag, nome) {
+    const [, l, stile, peso] = nome.split("-"), [ordine, mappa, serie, piano] = { zh: ["GB1", "UniGB", "STSong-Light", "AdobeHeitiStd-Regular"], ja: ["Japan1", "UniJIS", "HeiseiMin-W3", "HeiseiKakuGo-W5"], ko: ["Korea1", "UniKS", "HYSMyeongJo-Medium", "HYGoThic-Medium"] }[l];
+    if (!nuovi.has(nome)) {
+      const base = (stile === "serie" ? serie : piano) + (peso ? ",Bold" : ""), o = v => d.context.obj(v);
+      const desc = d.context.register(o({ Type: "FontDescriptor", FontName: base, Flags: stile === "serie" ? 6 : 4, FontBBox: [-25, -254, 1000, 880], ItalicAngle: 0, Ascent: 880, Descent: -120, CapHeight: 700, StemV: peso ? 140 : 80 }));
+      const cid = d.context.register(o({ Type: "Font", Subtype: "CIDFontType0", BaseFont: base, CIDSystemInfo: { Registry: L.PDFString.of("Adobe"), Ordering: L.PDFString.of(ordine), Supplement: 2 }, FontDescriptor: desc, DW: 1000 }));
+      nuovi.set(nome, d.context.register(o({ Type: "Font", Subtype: "Type0", BaseFont: `${base}-${mappa}-UTF16-H`, Encoding: `${mappa}-UTF16-H`, DescendantFonts: [cid] })));
+    }
+    const chiave = "Postilla" + nome.replace(/\W/g, ""); pag.nodo.setFontDictionary(N.of(chiave), nuovi.get(nome));
+    return { chiave, larg: () => 1000, scrivi: u => String.fromCharCode(u.charCodeAt(0) >> 8, u.charCodeAt(0) & 255) };
   }
 
   return {
@@ -183,7 +199,7 @@ function finisci(b, id, box) {
     if (!poi) return;
     const fine = car.at(-1), prima = car.at(-2)?.u ?? "", dopo = poi.g[0]?.u ?? "";
     if (fine && TRATTO.test(fine.u) && /\p{L}$/u.test(prima) && /^\p{Ll}/u.test(dopo)) { fine.u = ""; fine.tratto = true; }
-    else if (fine?.u !== " ") car.push({ u: " ", r, capo: true });
+    else if (fine?.u !== " " && !(fine && ASIA.test(fine.u) && ASIA.test(dopo))) car.push({ u: " ", r, capo: true });
   });
   let at = 0;
   for (const c of car) { c.at = at; at += c.u.length; }
@@ -326,7 +342,7 @@ function componi(pag, b, nuovo, riserva, simile) {
   if (!seq.length) r0 = 0;
   else {
     if (primo < 0) primo = seq.length;
-    let w = Math.max(0, primo - 1); while (w > 0 && seq[w].u !== " ") w--;
+    let w = Math.max(0, primo - 1); while (w > 0 && seq[w].u !== " " && !ASIA.test(seq[w].u)) w--;
     r0 = seq[w]?.r ?? seq.slice(0, primo + 1).findLast(s => s.r !== undefined)?.r ?? 0;
   }
   const inizio = seq.findIndex(s => s.k !== undefined && s.k >= b.righe[r0].da), daQui = seq.length ? seq.slice(r0 === 0 ? 0 : inizio < 0 ? seq.length : Math.min(inizio, primo)) : [];
@@ -341,12 +357,14 @@ function componi(pag, b, nuovo, riserva, simile) {
     const lega = p && atomi.find(a => a.k0 !== undefined && p.c.some(x => nel(x, a.k0, a.k1)) && nel(s, a.k0, a.k1)); // dentro una formula non si va a capo
     if (s.u === " " && lega) { p.vuoto = true; continue; }
     if (s.u === " ") { p = null; stacco = s.capo ? undefined : s.k; if (s.g || s.st) (parole.at(-1) ?? {}).sp = s.st ?? s.g; continue; }
-    if (!p) { parole.push(p = { c: [], stacco }); stacco = undefined; }
+    const u = p?.c.at(-1)?.u, attacco = !!u && !p.vuoto && (ASIA.test(s.u) || ASIA.test(u)) && !CHIUDE.test(s.u) && !APRE.test(u); // in cinese e in giapponese si va a capo dopo ogni lettera
+    if (!p || attacco) { parole.push(p = { c: [], stacco, attacco }); stacco = undefined; }
     if (p.vuoto) { s.vuoto = true; p.vuoto = false; }
     p.c.push(s);
   }
   const normale = spazio();
-  const risolte = new Map();
+  const risolte = new Map(), qui = pag.let.map(g => g.u ?? "").join("") + nuovo, lingua = COREA.test(qui) ? "ko" : /[\u3040-\u30ff]/.test(qui) ? "ja" : "zh";
+  const asiatico = F => `Asia-${lingua}-${F.grazie ? "serie" : "piano"}${F.grassetto ? "-bold" : ""}`;
   /** Una lettera nuova in una formula: nel corsivo matematico, se è quello delle altre; poi nello stesso carattere, anche di un altro pezzo della pagina. */
   const inFormula = (s, v) => {
     const g = s.st, corsiva = [g.u, v?.u].some(u => /[\u{1D434}-\u{1D467}\u210e]/u.test(u ?? "")), n = s.u.codePointAt(0);
@@ -358,14 +376,14 @@ function componi(pag, b, nuovo, riserva, simile) {
   for (const w of parole) {
     if (w.box) { w.p = []; w.larg = w.box.x2 - w.box.x1; continue; }
     for (const [i, s] of w.c.entries()) if (s.nuovo && MATE.test(s.st.F.base)) { s.f = inFormula(s, w.c[i - 1]); s.u = s.f.u; s.st = s.f.g; }
-    const manca = w.c.some(s => s.nuovo && !s.f && codice(s.st.F, s.u) === undefined);
+    const lontana = u => ASIA.test(u) || COREA.test(u), asia = w.c.some(s => lontana(s.u)), manca = !asia && w.c.some(s => s.nuovo && !s.f && codice(s.st.F, s.u) === undefined);
     let x = 0; w.p = [];
     w.c.forEach((s, i) => {
       const g = s.st, v = w.c[i - 1];
       let c, larg, fn;
       if (s.vuoto && !(v && !s.nuovo && !v.nuovo)) x += normale;
-      if (s.f?.altro || !s.f && (manca && !MATE.test(g.F.base) || g.F !== w.c[0].st.F && s.nuovo && codice(g.F, s.u) === undefined)) {
-        const n = simile(g.F, undefined, s.f?.corsivo); if (!risolte.has(n)) risolte.set(n, riserva(n));
+      if (s.f?.altro || !s.f && ((manca || asia && s.nuovo && codice(g.F, s.u) === undefined) && !MATE.test(g.F.base) || g.F !== w.c[0].st.F && s.nuovo && codice(g.F, s.u) === undefined)) {
+        const n = lontana(s.u) ? asiatico(g.F) : simile(g.F, undefined, s.f?.corsivo); if (!risolte.has(n)) risolte.set(n, riserva(n));
         const R = risolte.get(n); fn = R.chiave;
         try { c = [...s.u].map(u => R.scrivi(u)).join(""); larg = [...s.u].reduce((t, u) => t + R.larg(u), 0) / 1000 * g.sz * g.hz; }
         catch { throw Error(`Il carattere «${s.u}» non è disponibile in questo PDF.`); }
@@ -390,6 +408,7 @@ function componi(pag, b, nuovo, riserva, simile) {
     return !b.giustificato && s.length ? mediana(s) : n || .25 * b.sz;
   }
   const tra = (a, c) => { // accanto a una frazione resta lo spazio che c'era; se il testo non è giustificato, anche tra le altre parole
+    if (c.attacco) { const v = a.c.at(-1), s = c.c[0]; return v.g && s.g && s.k === v.k + 1 && s.r === v.r ? s.g.x - v.g.x - v.g.w : 0; }
     if (a.box || c.box) return a.box?.dx ?? c.box?.sx ?? normale;
     if (b.giustificato || c.stacco === undefined) return normale;
     const r = b.car[c.stacco].r, s = b.car.slice(0, c.stacco).findLast(x => x.g && x.u.trim()), d = b.car.slice(c.stacco).find(x => x.g && x.u.trim());
@@ -430,7 +449,7 @@ function componi(pag, b, nuovo, riserva, simile) {
   let esito, str = 1;
   for (str of [1, .97, .94, .91]) { esito = impagina(str); if (esito.troppo === undefined) break; }
   if (esito.troppo !== undefined) {
-    const oltre = parole.slice(esito.troppo).reduce((t, w) => t + w.c.length + 1, 0);
+    const oltre = parole.slice(esito.troppo).reduce((t, w) => t + w.c.length + !w.attacco, 0);
     throw Error(`Il testo è troppo lungo per lo spazio di questo paragrafo: in un PDF le righe sotto non si spostano. Accorcialo di circa ${oltre} caratteri.`);
   }
 
@@ -460,8 +479,8 @@ function componi(pag, b, nuovo, riserva, simile) {
         for (const q of qui) posti.push({ s: q.s, x1: q.x, x2: q.x + q.larg * str, l });
         if (P.box) segui(P.box, x - P.box.x1);
         else for (const a of mossi) { const m = a.k0 === undefined ? [] : qui.filter(q => nel(q.s, a.k0, a.k1)); if (!m.length || a.nuovo) continue; const x1 = Math.min(...m.map(q => q.x)), x2 = Math.max(...m.map(q => q.x + q.larg * str)), g0 = b.car[a.k0].g, g1 = b.car[a.k1].g; a.stira = [x1 - g0.x, x2 - g1.x - g1.w]; segui(a, (a.stira[0] + a.stira[1]) / 2); }
-        if (w + 1 < l.fin && parole[w].p.length) { // lo spazio si scrive, se il carattere ce l'ha: chi copia il testo lo ritrova
-          const u = parole[w].p.at(-1), c = u.fn === u.g.fn ? codice(u.g.F, " ") : " ";
+        if (w + 1 < l.fin && parole[w].p.length && !parole[w + 1].attacco) { // lo spazio si scrive, se il carattere ce l'ha: chi copia il testo lo ritrova
+          const u = parole[w].p.at(-1), c = u.fn === u.g.fn ? codice(u.g.F, " ") : u.fn.startsWith("PostillaAsia") ? undefined : " ";
           if (c !== undefined) pezzi.push({ ...u, x: x + parole[w].larg * str, c, larg: u.fn === u.g.fn ? u.g.F.larg(c) / 1000 * u.g.sz * u.g.hz : .25 * u.g.sz });
         }
         x += parole[w].larg * str + (w + 1 < l.fin ? tra(P, parole[w + 1]) * str + sp - normale * str : 0);

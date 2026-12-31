@@ -7,7 +7,11 @@ mod comments;
 mod edit;
 mod export;
 mod library;
+mod progetti;
 mod project;
+mod proposte;
+mod ricerca;
+mod segnala;
 mod store;
 mod text;
 mod translate;
@@ -56,6 +60,10 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Res<T> + Send + 'static
 #[derive(Serialize)]
 struct Doc { path: PathBuf, nome: String, impronta: String, doc_mtime: u64, note_mtime: u64, note: Vec<Note>, importati: usize, avviso: Option<String> }
 
+/// Evidenze di un documento, con le impronte SHA-256 del file e, per un Word, delle pagine che se ne vedono.
+#[derive(Serialize)]
+struct Ricerca { dati: Value, sha256: String, peso: usize, pagine: Option<String> }
+
 #[derive(Serialize)]
 struct Notes { note: Vec<Note>, note_mtime: u64 }
 
@@ -75,13 +83,13 @@ fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
 #[tauri::command]
 async fn pick_files() -> Vec<PathBuf> {
     rfd::AsyncFileDialog::new()
-        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla"])
+        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla", progetti::EST])
         .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
 }
 
 #[tauri::command]
 async fn open_doc(app: AppHandle, path: PathBuf) -> Res<Doc> {
-    let cache = cache(&app)?;
+    let (cache, fermi) = (cache(&app)?, data(&app, PAGINE)?);
     blocking(move || {
         let kind = ext(&path);
         if !supported(&path) {
@@ -92,6 +100,7 @@ async fn open_doc(app: AppHandle, path: PathBuf) -> Res<Doc> {
         let bytes = fs::read(&path).map_err(|e| format!("Non riesco ad aprire {}: {e}", path.display()))?;
         let impronta = word::fingerprint(&bytes);
         if kind != "pdf" {
+            let _ = ricerca::scongela(&cache, &fermi, &impronta); // se non riesce, lo riconverte Word
             word::to_pdf(&path, &bytes, &impronta, &cache)?;
         }
         // I commenti già nel file Word diventano note; un problema qui non impedisce di leggere.
@@ -123,6 +132,147 @@ async fn read_pdf(app: AppHandle, path: PathBuf, impronta: String) -> Res<Respon
     blocking(move || {
         let p = if ext(&path) == "pdf" { path } else { word::cached_pdf(&cache, &impronta) };
         fs::read(&p).map(Response::new).map_err(|e| e.to_string())
+    }).await
+}
+
+/// Dove restano le pagine dei Word su cui si sono raccolte evidenze.
+const PAGINE: &str = "ricerca-pagine";
+
+#[tauri::command]
+async fn load_research(app: AppHandle, path: PathBuf, impronta: String) -> Res<Ricerca> {
+    let cache = cache(&app)?;
+    blocking(move || {
+        let bytes = fs::read(&path).map_err(|e| format!("Non riesco ad aprire {}: {e}", path.display()))?;
+        if word::fingerprint(&bytes) != impronta { return Err("Il documento è cambiato nel frattempo: aprilo di nuovo e riprova.".into()) }
+        let pagine = if ext(&path) == "pdf" { None } else {
+            Some(ricerca::sha256(&fs::read(word::cached_pdf(&cache, &impronta)).map_err(|e| e.to_string())?))
+        };
+        Ok(Ricerca { dati: ricerca::load(&path)?, sha256: ricerca::sha256(&bytes), peso: bytes.len(), pagine })
+    }).await
+}
+
+/// `cambi`: raccolta -> id -> campi. Restituisce tutti i dati aggiornati.
+#[tauri::command]
+async fn save_research(app: AppHandle, path: PathBuf, impronta: String, cambi: Map<String, Value>) -> Res<Value> {
+    let (cache, fermi) = (cache(&app)?, data(&app, PAGINE)?);
+    blocking(move || {
+        if ext(&path) != "pdf" { ricerca::congela(&cache, &fermi, &impronta)? }
+        ricerca::update(&path, cambi)
+    }).await
+}
+
+/// Le evidenze chieste all'AI su un documento e non ancora accettate o scartate: vedi `proposte.rs`.
+#[tauri::command]
+async fn load_ai(app: AppHandle, path: PathBuf) -> Res<Value> {
+    let d = data(&app, "")?;
+    blocking(move || Ok(proposte::senza_testo(proposte::load(&d, &path)))).await
+}
+
+#[tauri::command]
+async fn save_ai(app: AppHandle, path: PathBuf, cambi: Map<String, Value>) -> Res<Value> {
+    let d = data(&app, "")?;
+    blocking(move || proposte::cambia(&d, &path, |_| Ok(cambi)).map(proposte::senza_testo)).await
+}
+
+/// Le evidenze di più documenti, anche non aperti.
+#[tauri::command]
+async fn read_research(paths: Vec<PathBuf>) -> Res<Vec<progetti::Letto>> {
+    blocking(move || Ok(progetti::leggi(&paths))).await
+}
+
+/// Come `save_research`, per documenti che possono non essere aperti: percorso -> cambi. Si ferma al primo che non riesce.
+#[tauri::command]
+async fn update_research(modifiche: Vec<(PathBuf, Map<String, Value>)>) -> Res<Vec<Value>> {
+    blocking(move || modifiche.into_iter().map(|(p, c)| {
+        if !p.is_file() && !store::ricerca(&p).exists() { return Err(format!("Il documento non c'è più: {}", p.display())) }
+        ricerca::update(&p, c)
+    }).collect()).await
+}
+
+/// Progetti della Modalità Ricerca.
+const PROGETTI: &str = "progetti";
+
+#[tauri::command]
+async fn research_projects(app: AppHandle) -> Res<Vec<Value>> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || Ok(progetti::elenco(&d))).await
+}
+#[tauri::command]
+async fn save_research_project(app: AppHandle, id: String, cambi: Map<String, Value>) -> Res<Value> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::aggiorna(&d, &id, cambi)).await
+}
+#[tauri::command]
+async fn delete_research_project(app: AppHandle, id: String) -> Res<()> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::elimina(&d, &id)).await
+}
+#[tauri::command]
+async fn describe_docs(paths: Vec<PathBuf>) -> Res<Vec<progetti::Descritto>> {
+    blocking(move || Ok(progetti::descrivi(&paths))).await
+}
+/// Una codifica congelata o importata, o le decisioni del confronto su un documento.
+#[tauri::command]
+async fn save_research_set(app: AppHandle, id: String, nome: String, testo: String) -> Res<()> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::salva_codifica(&d, &id, &nome, &testo)).await
+}
+#[tauri::command]
+async fn read_research_sets(app: AppHandle, id: String, prefisso: String) -> Res<Vec<(String, String)>> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::leggi_codifiche(&d, &id, &prefisso)).await
+}
+#[tauri::command]
+async fn delete_research_set(app: AppHandle, id: String, nome: String) -> Res<()> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::togli_codifica(&d, &id, &nome)).await
+}
+/// Le codifiche di altri ricercatori o di un'AI da confrontare.
+#[tauri::command]
+async fn pick_research_sets() -> Vec<PathBuf> {
+    rfd::AsyncFileDialog::new().add_filter("Postilla, CSV, JSON", &["postilla-codifica", "csv", "json", "txt", "tsv"])
+        .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
+}
+/// PDF e Word dentro una cartella e le sue sottocartelle.
+#[tauri::command]
+async fn folder_docs(cartella: PathBuf) -> Res<Vec<PathBuf>> {
+    blocking(move || { let mut l: Vec<_> = library::scan(&[cartella]).into_iter().map(|e| e.path).collect(); l.sort(); Ok(l) }).await
+}
+#[tauri::command]
+async fn find_docs(mancanti: Vec<progetti::Manca>, cartelle: Vec<PathBuf>, profonda: bool) -> Res<std::collections::HashMap<String, PathBuf>> {
+    blocking(move || progetti::cerca(&mancanti, &cartelle, profonda)).await
+}
+/// Chiede dove salvare e scrive il pacchetto; `None` se si annulla, altrimenti il file e quanti documenti mancavano.
+#[tauri::command]
+async fn export_research_project(app: AppHandle, id: String, out: PathBuf, documenti: bool, per_altri: bool) -> Res<usize> {
+    let (d, fermi) = (data(&app, PROGETTI)?, data(&app, PAGINE)?);
+    blocking(move || progetti::esporta(&d, &fermi, &id, &out, documenti, per_altri)).await
+}
+#[tauri::command]
+async fn peek_research_project(app: AppHandle, path: PathBuf) -> Res<Value> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::anteprima(&d, &path)).await
+}
+#[tauri::command]
+async fn import_research_project(app: AppHandle, path: PathBuf, cartella: PathBuf) -> Res<Value> {
+    let (d, fermi) = (data(&app, PROGETTI)?, data(&app, PAGINE)?);
+    blocking(move || progetti::importa(&d, &fermi, &path, &cartella)).await
+}
+
+/// Chiede dove scrivere un'esportazione; `None` se si annulla.
+#[tauri::command]
+async fn ask_save_text(window: tauri::WebviewWindow, path: Option<PathBuf>, nome: String, titolo: String) -> Option<PathBuf> {
+    let e = ext(Path::new(&nome));
+    let mut d = rfd::AsyncFileDialog::new().set_parent(&window).set_title(titolo).set_file_name(&nome);
+    if let Some(p) = path.as_deref().and_then(Path::parent).filter(|p| p.is_dir()) { d = d.set_directory(p) }
+    d.add_filter(e.to_uppercase(), &[&*e]).save_file().await.map(|f| f.path().to_path_buf())
+}
+
+#[tauri::command]
+async fn write_export(out: PathBuf, dati: String) -> Res<()> {
+    blocking(move || {
+        if !matches!(&*ext(&out), "csv" | "txt" | "xlsx" | "json" | "postilla-codifica") { return Err("Si esporta solo come .csv, .xlsx, .json o .txt.".into()) }
+        appstate::write_atomic(&out, &edit::base64(&dati).ok_or("Dati non validi")?).map_err(|e| format!("Esportazione NON riuscita: se il file è aperto in un altro programma, per esempio Excel, chiudilo e riprova. ({e})"))
     }).await
 }
 
@@ -189,10 +339,10 @@ async fn delete_note(path: PathBuf, id: String) -> Res<Notes> {
 /// Chiede nome e cartella della copia commentata o del progetto; `None` se si annulla.
 /// Parte da `cartella`, o da quella del documento.
 #[tauri::command]
-async fn ask_save(window: tauri::WebviewWindow, path: PathBuf, cartella: Option<PathBuf>, progetto: Option<bool>, titolo: String) -> Option<PathBuf> {
+async fn ask_save(window: tauri::WebviewWindow, path: PathBuf, cartella: Option<PathBuf>, progetto: Option<bool>, titolo: String, parola: Option<String>) -> Option<PathBuf> {
     let dir = cartella.or_else(|| path.parent().map(Path::to_path_buf))?;
     let progetto = progetto.unwrap_or(false);
-    let s = if progetto { dir.join(project::file(&path).file_name()?) } else { export::suggested(&path, &dir) };
+    let s = if progetto { dir.join(project::file(&path).file_name()?) } else { export::suggested(&path, &dir, parola.as_deref().unwrap_or("commented")) };
     let mut d = rfd::AsyncFileDialog::new().set_parent(&window)
         .set_title(titolo)
         .set_directory(&dir).set_file_name(s.file_name()?.to_string_lossy());
@@ -271,9 +421,11 @@ fn title_bar(window: tauri::WebviewWindow, scura: Option<bool>) -> Res<()> {
 
 /// Rinomina documento e note; restituisce il nuovo percorso, il nome e la data del file delle note.
 #[tauri::command]
-async fn rename_doc(path: PathBuf, nome: String) -> Res<(PathBuf, String, u64)> {
+async fn rename_doc(app: AppHandle, path: PathBuf, nome: String) -> Res<(PathBuf, String, u64)> {
+    let progetti = data(&app, PROGETTI)?;
     blocking(move || {
         let new = store::rename(&path, &nome)?;
+        progetti::sposta(&progetti, &path, &new);
         let nome = new.file_name().unwrap_or_default().to_string_lossy().into();
         let t = mtime(&store::sidecar(&new));
         Ok((new, nome, t))
@@ -395,13 +547,45 @@ fn apri_pagina(quale: String) -> Res<()> {
     let url = match &*quale {
         "suggerisci" => "https://github.com/Animenio/Postilla/issues/new/choose",
         "privacy" => "https://github.com/Animenio/Postilla/blob/main/PRIVACY.md",
+        "privacy-en" => "https://github.com/Animenio/Postilla/blob/main/PRIVACY.en.md",
         "versioni" => "https://github.com/Animenio/Postilla/releases/latest",
         "codice" => "https://github.com/Animenio/Postilla",
         _ => return Err("Pagina non prevista".into()),
     };
+    apri_indirizzo(url)
+}
+
+fn apri_indirizzo(url: &str) -> Res<()> {
     std::process::Command::new("rundll32.exe")
         .args(["url.dll,FileProtocolHandler", url])
         .spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
+}
+
+/// Dove inviare una segnalazione per email; vuoto se non è previsto.
+#[tauri::command]
+fn posta() -> &'static str {
+    segnala::posta()
+}
+
+/// Apre il programma di posta o il browser con la segnalazione già scritta. `true` se il testo ci stava tutto.
+#[tauri::command]
+fn invia_segnalazione(dove: String, titolo: String, testo: String, breve: String) -> Res<bool> {
+    let (url, intero) = segnala::indirizzo(segnala::posta(), &dove, &titolo, &testo, &breve)?;
+    apri_indirizzo(&url)?;
+    Ok(intero)
+}
+
+/// La segnalazione in corso, che l'AI collegata legge e completa (`ai.rs`). `chiusa`: è stata inviata, si elimina.
+#[tauri::command]
+fn segnalazione(app: AppHandle, nuova: Option<Value>, chiusa: Option<bool>) -> Res<Value> {
+    let p = data(&app, ai::SEGNALAZIONE)?;
+    if chiusa == Some(true) {
+        let _ = fs::remove_file(&p);
+    }
+    if let Some(v) = nuova {
+        appstate::save(&p, &v)?;
+    }
+    Ok(appstate::load(&p))
 }
 
 const FINESTRA: &str = "finestra.json";
@@ -455,6 +639,7 @@ fn main() {
                 .title("Postilla")
                 .inner_size(1280.0, 900.0)
                 .min_inner_size(720.0, 480.0)
+                .decorations(false) // la barra è la fascia delle schede: vedi ui/finestra.js
                 .visible(false)
                 .build()?;
             let come = data(app.handle(), FINESTRA).map(|p| appstate::load(&p)).unwrap_or_default();
@@ -471,7 +656,12 @@ fn main() {
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
-            esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie
+            load_research, save_research, read_research, update_research, ask_save_text, write_export,
+            research_projects, save_research_project, delete_research_project, describe_docs, folder_docs, find_docs,
+            save_research_set, read_research_sets, delete_research_set, pick_research_sets,
+            export_research_project, peek_research_project, import_research_project,
+            esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie,
+            load_ai, save_ai, posta, segnalazione, invia_segnalazione
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito");

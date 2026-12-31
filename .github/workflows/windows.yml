@@ -12,6 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cargo test --locked
+      - run: node --test "test/*.test.mjs"
       - run: cargo build --release --locked
       - name: Pacchetto MSIX
         shell: pwsh

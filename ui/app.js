@@ -1,13 +1,22 @@
-import { T, tr, EN, LOC } from "./testi.js"; // per primo: traduce la pagina
+import { T, tr, adatta as tasti, LINGUA, LOC } from "./testi.js"; // per primo: traduce la pagina
 import "./pdfjs/build/pdf.min.mjs";
 const pdfjs = globalThis.pdfjsLib;
 const { EventBus, PDFFindController, PDFLinkService, PDFViewer } = await import("./pdfjs/web/pdf_viewer.mjs");
+import { MESSAGGI } from "./messaggi.js";
+import { LINGUE } from "./lingue.js";
 import { S, ricorda, adesso, primoAvvio } from "./stato.js";
 import * as aspetto from "./aspetto.js";
 import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
+import "./finestra.js";
+import * as segnala from "./segnala.js";
 import { perDocumento } from "./margini.js";
+import { perDocumento as righeDi } from "./righe.js";
 import * as modifica from "./modifica.js";
+import * as ricerca from "./ricerca.js";
+import * as archivio from "./archivio.js";
+import * as progetti from "./progetti.js";
+import { norm, clean, gemelli, oneLine } from "./testo.js";
 import * as impostazioni from "./impostazioni.js";
 import * as stampa from "./stampa.js";
 import * as guida from "./guida.js";
@@ -18,6 +27,12 @@ const $ = id => document.getElementById(id);
 const asset = p => new URL(`./pdfjs/${p}`, import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = asset("build/pdf.worker.min.mjs");
 pdfjs.GlobalWorkerOptions.rendererSrc = asset("build/pdf.renderer.min.mjs");
+
+const apriPdf = data => pdfjs.getDocument({ data: new Uint8Array(data), cMapUrl: asset("cmaps/"), standardFontDataUrl: asset("standard_fonts/"), wasmUrl: asset("wasm/"), iccUrl: asset("iccs/") }).promise.then(async pdf => {
+  const P = Object.getPrototypeOf(await pdf.getPage(1)); // tutto il testo passa di qui: strato da selezionare, ricerca, righe
+  if (!P.originale) { P.originale = P.streamTextContent; P.streamTextContent = function (x) { return this.originale(x).pipeThrough(new TransformStream({ transform(v, c) { for (const i of v.items) if (i.str) i.str = gemelli(i.str); c.enqueue(v); } })); }; }
+  return pdf;
+});
 
 const TIPI = { correggi: T`Correggi`, dubbio: T`Non chiaro`, domanda: T`Domanda` };
 const box = $("container");
@@ -50,7 +65,7 @@ function fitWidth() {
   const v = viewer.getPageView(0)?.viewport;
   if (!v) return;
   const margin = parseFloat(getComputedStyle($("viewer")).paddingRight) + 14;
-  viewer.currentScale = Math.min(1.8, Math.max(.4, (box.clientWidth - margin) / (v.width / viewer.currentScale)));
+  viewer.currentScale = Math.min(1.8, Math.max(.4, (box.clientWidth - margin - 3) / (v.width / viewer.currentScale))); // 3: pdf.js arrotonda la pagina per eccesso, e un punto in più farebbe comparire la barra di scorrimento
 }
 const zoom = f => { fit = false; viewer.currentScale = Math.min(6, Math.max(.3, viewer.currentScale * f)); };
 
@@ -80,6 +95,13 @@ function goTo(w) {
 bus.on("scalechanging", () => requestAnimationFrame(layout));
 bus.on("pagechanging", e => { if (document.activeElement !== $("page")) $("page").value = e.pageNumber; });
 new ResizeObserver(() => { if (pdf) { if (fit) fitWidth(); layout(); } }).observe(box);
+function barra() {
+  const b = $("bar"), larga = () => b.scrollWidth > b.clientWidth;
+  b.classList.remove("poca", "minima");
+  if (larga()) b.classList.add("poca");
+  if (larga()) b.classList.add("minima");
+}
+{ const o = new ResizeObserver(barra); for (const id of ["bar", "filter", "ai", "salva", "pages", "trad"]) o.observe($(id)); }
 
 // ------------------------------------------------------------ apertura
 async function openDoc(path, keepScroll = false) {
@@ -91,10 +113,7 @@ async function openDoc(path, keepScroll = false) {
   try {
     const d = await invoke("open_doc", { path });
     const data = await invoke("read_pdf", { path: d.path, impronta: d.impronta });
-    const next = await pdfjs.getDocument({
-      data: new Uint8Array(data), cMapUrl: asset("cmaps/"), standardFontDataUrl: asset("standard_fonts/"),
-      wasmUrl: asset("wasm/"), iccUrl: asset("iccs/"),
-    }).promise;
+    const next = await apriPdf(data);
     if (turn !== opening) return next.loadingTask.destroy();
     savePos();
     const old = pdf, qui = S.schede.findIndex(s => s.path === doc?.path);
@@ -105,8 +124,11 @@ async function openDoc(path, keepScroll = false) {
     pdf = next; margini = perDocumento(next); active = null; outline = []; orphans.clear();
     restore = forzata ?? S.pos[doc.path] ?? null; forzata = null;
     fit = restore?.fit ?? true;
-    linguaDoc = null;
+    leggi(null); linguaDoc = null;
     S.aperto = doc.path;
+    ricerca.cambiato();
+    if (!modifica.attiva()) ricerca.usa(S.modo === "ricerca"); // Modifica si è spenta cambiando documento
+    disegnaModi();
     document.body.classList.remove("empty");
     viewer.setDocument(pdf); links.setDocument(pdf); finder.setDocument(pdf);
     old?.loadingTask.destroy();
@@ -122,7 +144,8 @@ async function openDoc(path, keepScroll = false) {
     if (turn !== opening) return;
     if (d.avviso) toast(d.avviso, { err: true });
     else if (d.importati) toast(d.importati === 1 ? "1 commento di Word aggiunto alle note" : `${d.importati} commenti di Word aggiunti alle note`);
-    outline = await readOutline(next).catch(() => []);
+    const indice = await readOutline(next).catch(() => []);
+    if (turn === opening) outline = indice;
     if (turn === opening) await reanchor(next);
     if (turn === opening) resumeDraft();
     const first = await (await next.getPage(1)).getTextContent();
@@ -166,6 +189,8 @@ function resumeDraft() {
 async function openMany(scelti) {
   const paths = [];
   for (const p of scelti) {
+    if (/\.postilla-ricerca$/i.test(p)) { await progetti.importa(p); continue; }
+    if (/\.postilla-codifica$/i.test(p)) { await progetti.codifiche([p]); continue; }
     if (!/\.postilla$/i.test(p)) { paths.push(p); continue; }
     try { // un progetto apre il suo documento, ricreandolo se manca
       const [path, v] = await invoke("open_project", { path: p });
@@ -174,6 +199,7 @@ async function openMany(scelti) {
     } catch (e) { toast(e, { err: true }); }
   }
   if (!paths.length) return;
+  progetti.chiudi();
   await openDoc(paths[0]);
   for (const path of paths.slice(1))
     if (!S.schede.some(s => s.path === path)) S.schede.push({ path, nome: path.split(/[\\/]/).pop() });
@@ -283,10 +309,12 @@ async function rinomina(path, nome, annulla = false) {
   try {
     const vecchio = S.schede.find(s => s.path === path)?.nome ?? path.split(/[\\/]/).pop();
     const [nuovo, titolo, t] = await invoke("rename_doc", { path, nome });
-    for (const m of [S.pos, S.storia]) if (path in m && nuovo !== path) { m[nuovo] = m[path]; delete m[path]; }
+    for (const m of [S.pos, S.storia, S.storiaRicerca ??= {}]) if (path in m && nuovo !== path) { m[nuovo] = m[path]; delete m[path]; }
     for (const d of [...S.schede, ...S.recenti]) if (d.path === path) { d.path = nuovo; d.nome = titolo; }
-    if (S.bozza?.path === path) S.bozza.path = nuovo;
+    for (const b of [S.bozza, S.bozzaRicerca]) if (b?.path === path) b.path = nuovo;
     if (S.aperto === path) S.aperto = nuovo;
+    for (const h of Object.values(S.storiaRicerca)) for (const op of [...h.u, ...h.r]) for (const o of op.ops ?? []) if (o.path === path) o.path = nuovo;
+    await archivio.carica().then(archivio.leggi).catch(() => {});
     if (doc?.path === path) { doc.path = nuovo; doc.nome = titolo; doc.note_mtime = t; win.setTitle(titolo + " – Postilla"); }
     await adesso().catch(() => {});
     drawTabs(); drawHome();
@@ -315,9 +343,10 @@ async function closeTab(path) {
 function home() {
   opening++;
   const old = pdf;
-  S.aperto = doc = pdf = null; notes = []; outline = []; active = null; restore = null; orphans.clear();
+  leggi(null); S.aperto = doc = pdf = null; notes = []; outline = []; active = null; restore = null; orphans.clear();
   document.body.classList.add("empty");
   viewer.setDocument(null); links.setDocument(null); finder.setDocument(null);
+  ricerca.cambiato();
   old?.loadingTask.destroy();
   $("marks").replaceChildren(); $("cards").replaceChildren(); $("busy").hidden = true;
   $("find").hidden = true;
@@ -373,8 +402,9 @@ async function elimina(d) {
   try {
     await invoke("elimina_doc", { path: d.path });
     for (const k of ["schede", "recenti"]) S[k] = S[k].filter(x => x.path !== d.path);
-    delete S.pos[d.path]; delete S.storia[d.path];
+    delete S.pos[d.path]; delete S.storia[d.path]; delete S.storiaRicerca?.[d.path];
     if (S.bozza?.path === d.path) S.bozza = null;
+    if (S.bozzaRicerca?.path === d.path) S.bozzaRicerca = null;
     ricorda(); drawTabs(); drawHome();
     toast(`${d.nome} eliminato`);
   } catch (e) { toast(e, { err: true }); }
@@ -382,24 +412,6 @@ async function elimina(d) {
 const pick = async () => openMany(await invoke("pick_files"));
 
 // ------------------------------------------------------------ testo e posizioni
-const strip = /[\p{M}\s\p{Pd}\u00AD\u2212\u200B-\u200D]/u;
-/** Testo normalizzato (come in text.rs) e, per ogni carattere, l'indice in quello di partenza. */
-function norm(s) {
-  let out = ""; const map = []; let i = 0;
-  for (const ch of s) {
-    for (let c of ch.normalize("NFKD")) {
-      if (strip.test(c)) continue;
-      if ("‘’‛".includes(c)) c = "'"; else if ("“”„".includes(c)) c = '"';
-      for (const l of c.toLowerCase()) for (let k = 0; k < l.length; k++) { out += l[k]; map.push(i); }
-    }
-    i += ch.length;
-  }
-  return { out, map };
-}
-/** A capo del PDF -> testo leggibile, ricomponendo le parole spezzate. */
-const clean = s => s.replace(/(\p{L})[-\u00AD]\n(\p{Ll})/gu, "$1$2").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
-const oneLine = s => clean(s).replace(/\s+/g, " ");
-
 /** Testo di una pagina così come è nel livello selezionabile, con i nodi da cui proviene. `salta`: senza intestazione e piè di pagina. */
 function flat(layer, salta) {
   let text = ""; const nodes = [];
@@ -444,14 +456,14 @@ function fromSelection() {
   return passaggio(range, true) ?? passaggio(range, false);
 }
 function passaggio(range, salta) {
-  const aree = []; let testo = "", prima = "", dopo = "", grezzo = "", cp = "", cd = "";
+  const aree = [], pezzi = []; let testo = "", prima = "", dopo = "", grezzo = "", cp = "", cd = "";
   for (const div of $("viewer").querySelectorAll(".page")) {
     if (!range.intersectsNode(div)) continue;
     const layer = div.querySelector(".textLayer");
     if (!layer) continue;
     const view = viewer.getPageView(+div.dataset.pageNumber - 1);
     const { text, nodes } = flat(layer, salta);
-    let from = -1, to = -1; const rects = [];
+    let from = -1, to = -1; const rects = [], toccati = [], indici = new Map((view.textLayer?.highlighter?.textDivs ?? []).map((d, i) => [d, i]));
     for (const { n, at } of nodes) {
       if (!range.intersectsNode(n)) continue;
       const a = n === range.startContainer ? range.startOffset : 0;
@@ -459,6 +471,8 @@ function passaggio(range, salta) {
       if (a >= b || !n.data.slice(a, b).trim()) continue;
       if (from < 0) from = at + a;
       to = at + b;
+      const p = pezzo(n, indici);
+      if (p) { const u = toccati.at(-1); if (u?.i === p.i) u.b = p.at + b; else toccati.push({ i: p.i, str: p.str, a: p.at + a, b: p.at + b }); }
       const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b);
       for (const q of r.getClientRects()) if (q.width > .5) rects.push(toPdfRect(view, q));
     }
@@ -467,22 +481,31 @@ function passaggio(range, salta) {
     dopo = oneLine(text.slice(to, to + 80)); cd = text.slice(to, to + 900);
     grezzo += (grezzo && "\n") + text.slice(from, to);
     testo += (testo && "\n") + clean(text.slice(from, to));
-    aree.push({ pagina: view.id, rett: mergeRects(rects) });
+    aree.push({ pagina: view.id, rett: mergeRects(rects) }); pezzi.push({ pagina: view.id, pezzi: toccati });
   }
-  return aree.length && testo ? { testo, prima, dopo, aree, contesto: { prima: cp, testo: grezzo, dopo: cd } } : null;
+  return aree.length && testo ? { testo, prima, dopo, aree, contesto: { prima: cp, testo: grezzo, dopo: cd, pezzi } } : null;
+}
+/** A quale pezzo di testo del PDF appartiene un nodo, e da quale suo carattere comincia: la ricerca nel documento può averlo diviso. */
+function pezzo(n, indici) {
+  let d = n.parentElement;
+  while (d && !indici.has(d)) d = d.parentElement;
+  if (!d) return null;
+  let at = 0;
+  for (const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); w.nextNode() && w.currentNode !== n;) at += w.currentNode.length;
+  return { i: indici.get(d), at, str: d.textContent };
 }
 
 async function readOutline(d) {
   const out = [];
-  const walk = async items => {
+  const walk = async (items, l = 0) => {
     for (const it of items || []) {
       const dest = typeof it.dest === "string" ? await d.getDestination(it.dest) : it.dest;
       if (Array.isArray(dest) && dest[0]) {
         const p = typeof dest[0] === "object" ? await d.getPageIndex(dest[0]).catch(() => -1) : dest[0];
         const y = dest[1]?.name === "XYZ" ? dest[3] : dest[1]?.name === "FitH" ? dest[2] : null;
-        if (p >= 0) out.push({ p: p + 1, y: y ?? 1e6, t: it.title.trim() });
+        if (p >= 0) out.push({ p: p + 1, y: y ?? 1e6, t: it.title.trim(), l });
       }
-      await walk(it.items);
+      await walk(it.items, l + 1);
     }
   };
   await walk(await d.getOutline());
@@ -600,7 +623,7 @@ async function removeNote(id) {
 // Storia per documento: resta disponibile anche dopo aver chiuso l'app.
 const storia = () => S.storia[doc.path] ??= { u: [], r: [] };
 const COSA = { add: T`nuova nota`, del: T`nota eliminata`, mod: T`modifica alla nota`, testo: T`modifica al testo` };
-const cosa = op => op.k === "testo" && op.id ? T`correzione dell'AI` : COSA[op.k];
+const cosaNota = op => op.k === "testo" && op.id ? T`correzione dell'AI` : COSA[op.k];
 function record(op) {
   const h = storia();
   h.u.push(op); h.r = [];
@@ -608,14 +631,15 @@ function record(op) {
   ricorda(); drawHist();
 }
 function drawHist() {
-  const h = storia();
-  for (const [id, l, nome, tasto] of [["undo", h.u, T`Annulla`, "Ctrl+Z"], ["redo", h.r, T`Ripeti`, "Ctrl+Y"]]) {
+  const h = ricerca.attiva() ? ricerca.storia() : storia(), cosa = ricerca.attiva() ? op => ricerca.COSA[op.k] : cosaNota;
+  for (const [id, l, nome, tasto] of [["undo", h.u, T`Annulla`, tasti("Ctrl+Z")], ["redo", h.r, T`Ripeti`, tasti("Ctrl+Y")]]) {
     $(id).disabled = !l.length;
     $(id).title = l.length ? `${nome}: ${cosa(l.at(-1))} (${tasto})` : `${nome} (${tasto})`;
   }
 }
 let replaying = false;
 async function replay(back) {
+  if (ricerca.attiva()) return ricerca.annulla(back);
   if (!doc || replaying) return;
   const h = storia(), from = back ? h.u : h.r, to = back ? h.r : h.u, op = from.at(-1);
   if (!op) return toast(back ? "Niente da annullare" : "Niente da ripetere");
@@ -628,7 +652,7 @@ async function replay(back) {
       if (esito === "cambiato") return toast(`Il documento è cambiato fuori da Postilla: ${back ? "non annullo" : "non ripeto"} la modifica al testo, per non cancellare quei cambiamenti.`, { ...versioni, err: true });
       if (esito === "perso") return toast("Questa modifica è di prima dell'ultima chiusura: per tornare indietro usa le versioni.", versioni);
       to.push(op);
-      return toast(back ? T`Annullata: ${cosa(op)}` : T`Ripetuta: ${cosa(op)}`, { breve: true });
+      return toast(back ? T`Annullata: ${cosaNota(op)}` : T`Ripetuta: ${cosaNota(op)}`, { breve: true });
     }
     const c = notes.find(n => n.id === (op.id ?? op.n.id));
     let ok = true, id = op.id ?? op.n.id;
@@ -730,7 +754,7 @@ function render() {
     c.onclick = () => { mostraElenco(false); edit(n.id); };
     return c;
   }));
-  $("noteb").textContent = notes.length ? T`Note · ${open}` : T`Note`;
+  if (!ricerca.attiva()) $("noteb").textContent = notes.length ? T`Note · ${open}` : T`Note`;
   $("elencov").hidden = !!notes.length;
   layout();
 }
@@ -774,6 +798,7 @@ function figure() {
 }
 function layout() {
   if (!pdf || !viewer.pagesCount) return;
+  if (ricerca.attiva()) { $("marks").replaceChildren(...figure(), ...ricerca.segni()); ricerca.colloca(); return; } // le note di revisione riposano
   const vis = visible();
   const marks = vis.filter(n => !orphans.has(n.id) && n.id !== draft?.id).flatMap(n => drawMarks(n));
   if (draft) marks.push(...drawMarks(draft, "on"));
@@ -832,7 +857,17 @@ function openPop(n, ripresa) {
   trad.mostra($("trads"), dove, docLang, placeTrads);
 }
 let dove = null, linguaDoc = null;
-trad.suCambio(() => { layout(); if (draft) trad.mostra($("trads"), dove, docLang, placeTrads); });
+/** Il passaggio da tradurre dove non si apre una nota: la selezione in Lettura, l'evidenza in Ricerca. */
+let letta = null;
+function leggi(n) {
+  if (!n && !letta) return;
+  letta = n; dove = n?.contesto ?? n;
+  trad.mostra($("trads"), dove, docLang, placeTrads);
+}
+trad.suCambio(() => {
+  layout();
+  if (draft || letta) trad.mostra($("trads"), dove, docLang, placeTrads);
+});
 /** Lingua del documento, dalle prime pagine: serve quando la selezione è troppo breve per capirlo. */
 const docLang = () => linguaDoc ??= (async () => {
   let t = "";
@@ -876,13 +911,14 @@ function colonna() {
 }
 /** La traduzione sta in cima alla colonna; scende in fondo solo se coprirebbe il testo selezionato. */
 function placeTrads() {
-  const t = $("trads");
-  if (!t.firstChild || !draft) return;
+  const t = $("trads"), n = draft ?? letta;
+  if (!t.firstChild || !n) return;
+  if (ricerca.attiva()) { t.style.left = ""; t.classList.remove("basso"); return; } // sopra l'elenco delle evidenze: vedi style.css
   const x = colonna();
   t.style.left = x + "px";
   t.classList.remove("basso");
   const a = t.offsetTop + box.scrollTop, b = a + t.offsetHeight;
-  t.classList.toggle("basso", screenRects(draft).some(r => r.x + r.w - box.scrollLeft > x && r.y < b && r.y + r.h > a));
+  t.classList.toggle("basso", screenRects(n).some(r => r.x + r.w - box.scrollLeft > x && r.y < b && r.y + r.h > a));
 }
 box.addEventListener("scroll", placeTrads, { passive: true });
 function closePop() {
@@ -897,6 +933,7 @@ function closePop() {
 let committing = null;
 function commit(force = false) {
   if (modifica.inCorso()) return modifica.applica();
+  if (ricerca.inCorso()) return ricerca.salva();
   return committing ??= (async () => {
     if (!draft) return true;
     const d = draft, commento = $("txt").value.trim();
@@ -922,6 +959,7 @@ async function edit(id) {
   active = id; reveal(id); openPop(n);
 }
 async function startNew(part) {
+  if (ricerca.attiva()) return ricerca.prendi(part);
   openPop({ ...part, pagina: part.aree[0].pagina, sezione: sectionOf(part.aree[0]), impronta: doc.impronta, creata: new Date().toISOString() });
 }
 
@@ -991,10 +1029,11 @@ let area = null, giu = null;
 box.addEventListener("mousedown", async e => {
   giu = { x: e.clientX, y: e.clientY };
   $("viewer").classList.toggle("solomargine", !!e.target.closest(".margine"));
-  if (e.button || !pdf || e.target.closest("#pop, .card, #riscrivi") || e.offsetX > box.clientWidth + box.scrollLeft) return;
+  if (e.button || !pdf || e.target.closest("#pop, .card, #riscrivi, #codifica") || e.offsetX > box.clientWidth + box.scrollLeft) return;
   if (modifica.inCorso()) { giu = null; e.preventDefault(); return modifica.applica(); } // un clic fuori salva
   const page = e.target.closest(".page");
-  if ((e.ctrlKey || modoArea && !dito) && page) { e.preventDefault(); iniziaArea(e, page); }
+  if ((e.ctrlKey || modoArea && !dito) && page && S.modo !== "lettura") { e.preventDefault(); iniziaArea(e, page); }
+  if (ricerca.inCorso() && !dito) { const ok = ricerca.salva(); if (!(await ok)) area = null; } // un clic fuori salva anche qui
   if (draft && !(await commit())) area = null;
   if (area) $("marks").append(area.m);
 }, true);
@@ -1016,20 +1055,23 @@ function fineArea(e) {
 addEventListener("mouseup", async e => {
   if (e.button || !pdf) return;
   if (area) return fineArea(e);
-  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi")) return;
+  if (e.target.closest?.("#pop, .card, #bar, #titolo, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi, #codifica, #ricercap, #progetti")) return;
   if (modifica.attiva()) { if (giu && box.contains(e.target)) modifica.tocca(giu, { x: e.clientX, y: e.clientY }); return; }
   if (committing) await committing;
   if (draft) return;
+  if (ricerca.inCorso() && !dito) return;
+  if (!dito && getSelection().toString().trim() && S.modo === "lettura") return leggi(fromSelection()); // si seleziona come in un lettore qualsiasi, e se serve si traduce
   finishSelection(e);
   const n = dito ? null : fromSelection(); // col dito la selezione si regola ancora: vedi "tocco"
   if (n) { getSelection().removeAllRanges(); startNew(n); return; }
+  if (ricerca.attiva()) { const o = box.getBoundingClientRect(), id = box.contains(e.target) && getSelection().isCollapsed && ricerca.sotto(e.clientX - o.left + box.scrollLeft, e.clientY - o.top + box.scrollTop); if (id) ricerca.apri(id); return; }
   const h = box.contains(e.target) && hit(e);
   if (h) edit(h.id);
 });
 // Passando sopra un'evidenziazione si illumina la sua nota a margine.
 let hoverId = null, raf = 0;
 box.addEventListener("mousemove", e => {
-  if (raf || e.buttons || !notes.length) return;
+  if (raf || e.buttons || !notes.length || ricerca.attiva()) return;
   raf = requestAnimationFrame(() => {
     raf = 0;
     const id = e.target.closest?.(".card")?.dataset.id ?? hit(e)?.id ?? null;
@@ -1058,7 +1100,7 @@ function adatta() {
   const t = stretto(), testa = $("elenco").firstElementChild;
   document.body.classList.toggle("stretto", t);
   sposta($("pop"), t && document.body); sposta($("cards"), t && $("elenco"));
-  sposta($("areab"), t && $("sotto")); sposta($("modb"), t && $("sotto")); sposta($("riscrivi"), t && document.body); sposta($("ai"), t && $("sotto")); sposta($("filter"), t && testa);
+  sposta($("areab"), t && $("sotto")); sposta($("modo"), t && $("sotto")); sposta($("riscrivi"), t && document.body); sposta($("codifica"), t && document.body); sposta($("ai"), t && $("sotto")); sposta($("filter"), t && testa);
   if (t) testa.prepend($("filter"));
   $("sotto").hidden = !t;
   mostraElenco(false);
@@ -1066,15 +1108,16 @@ function adatta() {
 }
 function mostraElenco(si) { $("elenco").hidden = !si || !stretto(); $("noteb").setAttribute("aria-pressed", !$("elenco").hidden); }
 if (WEB) { telefono.addEventListener("change", () => { adatta(); drawTabs(); if (pdf) layout(); }); adatta(); }
-$("noteb").onclick = async () => { if (draft && !(await commit())) return; mostraElenco($("elenco").hidden); };
+$("noteb").onclick = async () => { if ((draft || ricerca.inCorso()) && !(await commit())) return; if (ricerca.attiva()) return ricerca.mostraPannello(); mostraElenco($("elenco").hidden); };
 $("elencox").onclick = () => mostraElenco(false);
 
 /** La selezione col dito si regola con le maniglie; diventa una nota quando si tocca Annota. */
 document.addEventListener("selectionchange", () => {
+  if (letta && S.modo === "lettura" && getSelection().isCollapsed) leggi(null); // tolta la selezione, se ne va la traduzione
   if (!dito || !pdf || modifica.attiva()) return;
   clearTimeout(attesaSel);
   // Toccando il pulsante il telefono può togliere la selezione prima del clic: si aspetta un momento.
-  attesaSel = setTimeout(() => { pronta = pdf && !draft ? fromSelection() : null; $("annota").hidden = !pronta; }, getSelection().isCollapsed ? 600 : 200);
+  attesaSel = setTimeout(() => { if (S.modo === "lettura") return leggi(pdf && fromSelection()); if (ricerca.attiva()) return ricerca.tocco(fromSelection()); pronta = pdf && !draft ? fromSelection() : null; $("annota").hidden = !pronta; }, getSelection().isCollapsed ? 600 : 200);
 });
 $("annota").onclick = () => {
   const n = pronta;
@@ -1089,7 +1132,7 @@ function usaArea(si) {
   $("areab").setAttribute("aria-pressed", si);
 }
 $("areab").onclick = async () => {
-  if (draft && !(await commit())) return;
+  if ((draft || ricerca.inCorso()) && !(await commit())) return;
   mostraElenco(false); usaArea(!modoArea);
   if (modoArea) toast("Trascina il dito sulla figura o sulla tabella");
 };
@@ -1139,7 +1182,9 @@ function step(d) {
   reveal(active); paintActive();
 }
 addEventListener("keydown", e => {
-  const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea");
+  if (progetti.aperta()) return progetti.tasto(e);
+  const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea, select");
+  if (ricerca.attiva() && pdf && ricerca.tasto(e, !!typing)) return e.preventDefault();
   if (e.ctrlKey || e.metaKey) {
     const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => WEB || trad.attiva(), p: stampaDoc, k: libreria.apriLibreria, ",": () => impostazioni.apri(), f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
       0: () => { fit = true; fitWidth(); }, r: () => {} }[k];
@@ -1158,8 +1203,10 @@ addEventListener("keydown", e => {
   if (k === "t") return e.shiftKey ? aspetto.prossimoStile() : aspetto.prossimoTema();
   if (k === "a") return aspetto.usaAuto(!S.auto);
   if (!pdf) return;
-  if (k === "e") return modifica.usa(!modifica.attiva());
-  if (k === "escape" && modifica.attiva()) return modifica.usa(false);
+  if (k === "e") return usaModo(modifica.attiva() ? S.modo : "modifica");
+  if (k === "c") return usaModo(ricerca.attiva() ? "revisione" : "ricerca");
+  if (k === "d" && ricerca.attiva()) return apriProgetti("tab");
+  if (k === "escape" && modifica.attiva()) return usaModo(S.modo);
   if (k === "j") step(1);
   else if (k === "k") step(-1);
   else if (k === "r" && active) toggleDone(active);
@@ -1167,7 +1214,36 @@ addEventListener("keydown", e => {
   else if (k === "enter" && active && e.target === box) { e.preventDefault(); edit(active); }
 });
 
-// ------------------------------------------------------------ ricerca
+// ------------------------------------------------------------ modalità
+/** Lettura, revisione e ricerca si ricordano (S.modo); Modifica si accende sopra di loro e si spegne cambiando documento. */
+const modo = () => modifica.attiva() ? "modifica" : S.modo;
+function disegnaModi() {
+  const m = modo();
+  for (const b of document.querySelectorAll("#modi button")) b.setAttribute("aria-pressed", b.dataset.m === m);
+  $("modo").value = m; document.body.dataset.modo = m;
+}
+// In inglese «Revisione» è già il nome di chi commenta: la modalità ha il suo.
+if (LINGUA === "en") document.querySelector("#modi [data-m=revisione]").textContent = document.querySelector("#modo [value=revisione]").textContent = "Review";
+let cambioModo = null;
+/** Un cambio alla volta: prima si salva ciò che si sta scrivendo; se non si riesce si resta dove si è. */
+function usaModo(m) {
+  return cambioModo ??= (async () => {
+    if (m === modo() || !(await commit())) return;
+    if (m === "modifica") { if (await ricerca.usa(false)) await modifica.usa(true); if (!modifica.attiva()) await ricerca.usa(S.modo === "ricerca"); }
+    else {
+      await modifica.usa(false);
+      if (modifica.attiva() || !(await ricerca.usa(m === "ricerca"))) return;
+      S.modo = m; ricorda();
+    }
+    if (modoArea) usaArea(false);
+    leggi(null); mostraElenco(false); $("annota").hidden = true;
+    if (doc) { drawHist(); render(); }
+  })().finally(() => { cambioModo = null; disegnaModi(); });
+}
+$("modi").onclick = e => { const m = e.target.closest("button")?.dataset.m; if (m) usaModo(m === "modifica" && modifica.attiva() ? S.modo : m); };
+$("modo").onchange = () => usaModo($("modo").value).then(() => box.focus({ preventScroll: true }));
+
+// ------------------------------------------------------------ ricerca nel testo
 async function stampaDoc() {
   if (!pdf) return toast("Apri un documento per stamparlo");
   if (!(await commit())) return;
@@ -1227,17 +1303,7 @@ async function copyForAI() {
 async function collega() {
   try {
     const [exe, dati] = await invoke("collegamento");
-    $("colltxt").value = EN ? `Connect to Postilla, the program on my PC that I use to annotate PDF and Word files. Add this local (stdio) server to your MCP servers, for all projects:
-name: postilla
-command: ${exe}
-argument: ai${dati ? `\nenvironment variable: POSTILLA_DATI=${dati}` : ""}
-If it is already there, update it. Do not change any other setting.
-Then tell me whether I should restart you or open a new chat: there I will ask you to answer my notes. If you cannot add it from here, explain how I can do it by hand.` : `Collegati a Postilla, il programma sul mio PC con cui annoto PDF e Word. Aggiungi ai tuoi server MCP, per tutti i progetti, questo server locale (stdio):
-nome: postilla
-comando: ${exe}
-argomento: ai${dati ? `\nvariabile d'ambiente: POSTILLA_DATI=${dati}` : ""}
-Se c'è già, aggiornalo. Non cambiare altre impostazioni.
-Poi dimmi se devo riavviarti o aprire una nuova chat: lì ti chiederò di rispondere alle mie note. Se da qui non puoi aggiungerlo, spiegami come farlo a mano.`;
+    $("colltxt").value = MESSAGGI[LINGUA].collega(exe, dati);
   } catch (e) { return toast(e, { err: true }); }
   $("impo").close(); $("collcopia").textContent = T`Copia il messaggio`;
   $("collegap").showModal(); $("collcopia").focus();
@@ -1365,14 +1431,14 @@ async function saveAs(cloud) {
   salvando = true;
   const { path, impronta } = doc, list = sorted(notes.filter(n => n.stato !== "risolta")), persi = [...orphans].filter(id => list.some(n => n.id === id));
   try {
-    const out = await invoke("ask_save", { path, cartella: cloud?.cartella, titolo: T`Salva con i commenti` });
+    const out = await invoke("ask_save", { path, cartella: cloud?.cartella, titolo: T`Salva con i commenti`, parola: T`commentato` });
     if (!out) return;
     // In un PDF conta la posizione: le note il cui testo non si trova più finirebbero nel punto sbagliato.
     const inPdf = /\.pdf$/i.test(out), perse = inPdf ? persi : [], note = list.filter(n => !perse.includes(n.id));
     // Nel Word restano i commenti del revisore: quelli che hai risolto risultano risolti anche lì.
     if (!inPdf) note.push(...notes.filter(n => n.word && n.stato === "risolta"));
     const missing = [...perse, ...await invoke("save_as", { path, impronta, out, autore: S.autore || T`Revisione`, ora: locale(new Date()),
-      note: note.map(n => ({ ...n, en: EN, ...!n.autore && n.creata && { creata: locale(new Date(n.creata)) } })) })], n = list.length - missing.length,
+      note: note.map(n => ({ ...n, voci: LINGUE[LINGUA].nota, ...!n.autore && n.creata && { creata: locale(new Date(n.creata)) } })) })], n = list.length - missing.length,
           nome = out.split(/[\\/]/).pop(), quanti = n === 1 ? T`1 commento` : T`${n} commenti`;
     const testo = (WEB ? T`Pronto ${nome} con ${quanti}.` : T`Salvato ${nome} con ${quanti}.`) + (missing.length
       ? "\n" + T`${missing.length} note non collocate (testo non trovato nel file): ${missing.join(", ")}.` + " " + (WEB ? T`Restano in Postilla.` : T`Restano nel file delle note.`) : "") + caricamento(out, cloud);
@@ -1407,7 +1473,24 @@ setInterval(async () => {
   } finally { polling = false; }
 }, 1500);
 
-modifica.avvia({ box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
+ricerca.avvia({ box, viewer, pageBox, screenRects, toast, layout, stretto, drawHist, traduci: leggi, doc: () => doc, pdf: () => pdf, margini: () => margini, outline: () => outline,
+  tocco: () => dito, selezione: () => pdf && fromSelection(), offri: (out, testo, err) => offri(out, testo, err),
+  progetti: () => apriProgetti(), occupato: progetti.aperta,
+  idee: id => progetti.finestraIdee({ path: doc.path, id, esegui: ops => ricerca.registraIdee(ops).catch(e => { toast(e, { err: true }); return false; }), mondo: ricerca.mondoIntero, mio: ricerca.mondo, dopo: () => box.focus({ preventScroll: true }) }) });
+/** La pagina dei progetti, sopra la lettura: prima si salva ciò che si sta scrivendo. */
+async function apriProgetti(vista) { if (await commit()) await progetti.apri(vista); }
+progetti.avvia({ box, toast, stati: ricerca.NOMI_STATO, schema: ricerca.apriSchema, offri: (out, testo, err) => offri(out, testo, err), doc: () => doc,
+  chiusa: () => { if (doc) layout(); else drawHome(); },
+  /** Dal dataset al passaggio originale. */
+  apri: async (path, id) => { await usaModo("ricerca"); await openDoc(path); if (id && doc?.path === path) await ricerca.mostra(id); },
+  indica: async (path, e) => { await usaModo("ricerca"); await openDoc(path); if (doc?.path === path) await ricerca.indica(e); }, numerato });
+/** Il testo numerato di un documento, senza metterlo a schermo: per controllare le citazioni arrivate da fuori. */
+async function numerato(path) {
+  const d = await invoke("open_doc", { path }), [{ sha256 }] = await invoke("describe_docs", { paths: [path] }), p = await apriPdf(await invoke("read_pdf", { path: d.path, impronta: d.impronta }));
+  return { sha256, righe: righeDi(p, perDocumento(p)), chiudi: () => p.loadingTask.destroy() };
+}
+$("hprog").onclick = () => apriProgetti("doc");
+modifica.avvia({ disegnaModi, box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
   nota: (id, m) => write("patch_notes", { modifiche: [[id, m]] }),
   /** Dopo una modifica: stessa pagina, stesso punto, note riagganciate. */
   riapri: async path => { while (polling) await new Promise(r => setTimeout(r, 20)); polling = true; try { active = null; await openDoc(path, true); } finally { polling = false; } } });
@@ -1415,6 +1498,7 @@ modifica.avvia({ box, viewer, pageBox, toView, where, locale, toast, commit, rec
 // ------------------------------------------------------------ varie
 let toastTimer;
 function toast(msg, { err = false, button, run, resta = false, breve = false } = {}) {
+  if (err) segnala.errore(msg);
   $("toasttxt").textContent = tr(msg);
   $("toast").classList.toggle("err", err);
   $("toastbtn").hidden = !button; $("toastbtn").textContent = tr(button ?? "");
@@ -1431,6 +1515,7 @@ $("filter").onclick = () => { showDone = !showDone; render(); };
 $("ai").onclick = applicaAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("stampab").onclick = () => { $("salvap").hidePopover(); stampaDoc(); }; $("nuvolab").onclick = () => { $("salvap").hidePopover(); salvaNelCloud(); };
 $("salva").onclick = salva; $("casa").onclick = andiamoHome; $("help").onclick = () => $("keys").showModal();
 impostazioni.avvia({ toast, lascia: leave, cartelle: () => libreria.apriLibreria(true), impronta: () => doc?.impronta, ridisegna: () => { drawHome(); if (doc) drawHist(); } });
+segnala.avvia({ tipo: () => doc && doc.path.split(".").pop().toLowerCase() });
 $("page").onfocus = e => e.target.select();
 $("page").onkeydown = e => {
   if (e.key !== "Enter") return;
@@ -1441,10 +1526,11 @@ $("page").onkeydown = e => {
 addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {
   document.body.classList.toggle("drop", p.type === "enter" || p.type === "over");
-  if (p.type === "drop") openMany(p.paths);
+  if (p.type === "drop") { if (!progetti.ricevi(p.paths)) openMany(p.paths); }
 });
 win.onCloseRequested(async e => {
   const ok = await leave();
+  await ricerca.chiudiTempo();
   await adesso().catch(() => {});
   if (!ok) { e.preventDefault(); $("nosave").showModal(); }
 });
@@ -1455,7 +1541,7 @@ $("pc").onclick = libreria.apriLibreria;
 if (WEB) {
   addEventListener("postilla-avviso", e => toast(e.detail, { err: true }));
   // Il telefono può chiudere la pagina senza avvisare: si scrive tutto appena passa in secondo piano.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { savePos(); adesso().catch(() => {}); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { savePos(); ricerca.chiudiTempo(); adesso().catch(() => {}); } });
   $("esporta").onclick = () => { $("salvap").hidePopover(); esporta(); };
   $("rinominab").onclick = async () => {
     $("salvap").hidePopover();
@@ -1474,6 +1560,9 @@ if (WEB) {
 }
 
 libreria.avvia(openDoc, drawHome);
+if (!["lettura", "revisione", "ricerca"].includes(S.modo)) S.modo = "revisione";
+await archivio.carica().catch(e => toast(e, { err: true })); archivio.leggi().catch(() => {});
+await ricerca.usa(S.modo === "ricerca"); disegnaModi();
 drawHome(); drawTabs();
 libreria.aggiorna().then(drawHome).catch(() => {});
 const daAprire = await invoke("startup_file");

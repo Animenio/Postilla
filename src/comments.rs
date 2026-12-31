@@ -5,6 +5,19 @@ use quick_xml::{events::{BytesStart, Event}, Reader};
 use serde_json::{json, Value};
 use std::{collections::HashMap, io::Read};
 
+/// Correggi, dubbio, domanda e risposta nei commenti scritti da Postilla: le stesse di ui/lingue.js, una riga per lingua.
+pub const VOCI: [[&str; 4]; 9] = [
+    ["Correggi", "Non chiaro", "Domanda", "Risposta"],
+    ["Fix", "Unclear", "Question", "Reply"],
+    ["Corregir", "No está claro", "Pregunta", "Respuesta"],
+    ["Corrigir", "Não está claro", "Pergunta", "Resposta"],
+    ["Corriger", "Pas clair", "Question", "Réponse"],
+    ["Korrigieren", "Unklar", "Frage", "Antwort"],
+    ["修改", "不清楚", "问题", "回复"],
+    ["修正", "不明瞭", "質問", "返答"],
+    ["수정", "불명확", "질문", "답변"],
+];
+
 pub struct Comment {
     pub id: String,
     pub autore: String,
@@ -166,9 +179,9 @@ pub fn read(bytes: &[u8]) -> Result<Vec<Note>, String> {
     let mut out: Vec<Note> = vec![];
     for c in all.iter().filter(|c| padre(c).is_none()) {
         // I commenti scritti da Postilla tornano con il loro tipo.
-        let (tipo, resto) = [("[Correggi]", "correggi"), ("[Non chiaro]", "dubbio"), ("[Domanda]", "domanda"), ("[Fix]", "correggi"), ("[Unclear]", "dubbio"), ("[Question]", "domanda")].iter()
-            .find_map(|(p, t)| Some((*t, c.testo.strip_prefix(p)?.trim_start()))).unwrap_or(("", &c.testo));
-        let (mut commento, risposta) = match resto.split_once("\nRisposta: ").or_else(|| resto.split_once("\nReply: ")).filter(|_| !tipo.is_empty()) {
+        let (tipo, resto) = VOCI.iter().flat_map(|v| v.iter().zip(["correggi", "dubbio", "domanda"]))
+            .find_map(|(p, t)| Some((t, c.testo.strip_prefix('[')?.strip_prefix(p)?.strip_prefix(']')?.trim_start()))).unwrap_or(("", &c.testo));
+        let (mut commento, risposta) = match VOCI.iter().find_map(|v| resto.split_once(&format!("\n{}: ", v[3]))).filter(|_| !tipo.is_empty()) {
             Some((a, b)) => (a.to_string(), b.to_string()),
             None => (resto.to_string(), String::new()),
         };

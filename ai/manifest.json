@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "postilla",
   "display_name": "Postilla",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Claude legge le note che hai scritto in Postilla e risponde accanto al testo.",
-  "long_description": "Claude vede solo i documenti aperti nelle schede di Postilla: le note, il passaggio citato e, se serve, circa una pagina di testo intorno. Scrive solo le risposte alle note: non modifica il documento e non segna risolte le note.\n\nCiò che Claude legge viene inviato al tuo account Claude, come quando lo incolli nella chat. Versione di prova.",
+  "long_description": "Claude vede solo i documenti aperti nelle schede di Postilla: le note, il passaggio citato e, se serve, circa una pagina di testo intorno. Scrive solo le risposte alle note: non modifica il documento e non segna risolte le note. Se nella modalità Ricerca premi «Chiedi alla tua AI», legge il testo e le categorie che hai scelto e propone i passaggi: decidi tu quali accettare. Se vuoi segnalare un problema di Postilla, ne prepara il testo: a inviarlo sei tu.\n\nCiò che Claude legge viene inviato al tuo account Claude, come quando lo incolli nella chat. Versione di prova.",
   "author": { "name": "Animenio", "url": "https://github.com/Animenio/Postilla" },
   "homepage": "https://animenio.github.io/Postilla/",
   "privacy_policies": ["https://github.com/Animenio/Postilla/blob/main/PRIVACY.md"],
@@ -18,7 +18,11 @@
     { "name": "documenti_aperti", "description": "Elenca i documenti aperti in Postilla" },
     { "name": "leggi_note", "description": "Legge le note di un documento" },
     { "name": "leggi_contesto", "description": "Legge il testo intorno a una nota" },
-    { "name": "rispondi", "description": "Scrive la risposta a una nota" }
+    { "name": "rispondi", "description": "Scrive la risposta a una nota" },
+    { "name": "leggi_richiesta", "description": "Legge il testo e le categorie che hai scelto" },
+    { "name": "proponi_evidenze", "description": "Segna i passaggi trovati, come proposte da accettare" },
+    { "name": "leggi_segnalazione", "description": "Legge il problema di Postilla che vuoi segnalare" },
+    { "name": "scrivi_segnalazione", "description": "Prepara la segnalazione, che invii tu" }
   ],
   "compatibility": { "platforms": ["win32"] }
 }
