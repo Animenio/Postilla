@@ -9,7 +9,7 @@ use std::{fs, path::{Path, PathBuf}};
 
 const FORMATO: u64 = 1;
 const DESCRIZIONE: &str = "Evidenze raccolte con la Modalità Ricerca di Postilla. 'evidenze': passaggi originali, con pagina e righe; \
-'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'documento': metadati e versioni del file.";
+'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'codifica': stato del documento e categorie dichiarate assenti; 'tempi': sessioni di lavoro; 'documento': metadati e versioni del file.";
 
 pub fn sha256(b: &[u8]) -> String {
     Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
@@ -34,10 +34,45 @@ pub fn load(doc: &Path) -> Result<Value, String> {
 }
 
 /// Unisce `da` a `a`, campo per campo; un valore nullo toglie il campo.
-fn unisci(a: &mut Map<String, Value>, da: Map<String, Value>) {
+pub fn unisci(a: &mut Map<String, Value>, da: Map<String, Value>) {
     for (k, v) in da {
         if v.is_null() { a.remove(&k); } else { a.insert(k, v); }
     }
+}
+
+/// Come `unisci`, per una raccolta: id -> campi da cambiare, o null per togliere la voce.
+pub fn unisci_voci(tutte: &mut Map<String, Value>, voci: Map<String, Value>) {
+    for (id, m) in voci {
+        match (tutte.get_mut(&id), m) {
+            (_, Value::Null) => { tutte.remove(&id); }
+            (Some(Value::Object(o)), Value::Object(m)) => unisci(o, m),
+            (_, m) => { tutte.insert(id, m); }
+        }
+    }
+}
+
+/// Aggiunge a un documento le evidenze arrivate da un'altra copia: vince la voce modificata per ultima, nulla si toglie.
+/// Restituisce quante evidenze sono nuove o aggiornate.
+pub fn fondi(doc: &Path, nuovi: &Value) -> Result<usize, String> {
+    let qui = load(doc)?;
+    let (mut cambi, mut quante) = (Map::new(), 0);
+    for k in ["schemi", "idee", "evidenze", "codifica", "tempi"] {
+        let voci: Map<String, Value> = nuovi[k].as_object().into_iter().flatten().filter(|(id, v)| match qui[k].get(id) {
+            None => true,
+            Some(o) => v["modificata"].as_str() > o["modificata"].as_str(),
+        }).map(|(id, v)| (id.clone(), v.clone())).collect();
+        if k == "evidenze" { quante = voci.len() }
+        cambi.insert(k.into(), Value::Object(voci));
+    }
+    let mut doc_nuovo: Map<String, Value> = nuovi["documento"].as_object().into_iter().flatten().filter(|(c, _)| qui["documento"].get(c).is_none()).map(|(c, v)| (c.clone(), v.clone())).collect();
+    if let (Some(a), Some(b)) = (qui["documento"]["versioni"].as_object(), nuovi["documento"]["versioni"].as_object()) {
+        let mut tutte = a.clone();
+        for (h, v) in b { if !tutte.contains_key(h) { let mut v = v.clone(); v["n"] = json!(tutte.len() + 1); tutte.insert(h.clone(), v); } }
+        doc_nuovo.insert("versioni".into(), Value::Object(tutte));
+    }
+    cambi.insert("documento".into(), Value::Object(doc_nuovo));
+    update(doc, cambi)?;
+    Ok(quante)
 }
 
 /// `cambi`: raccolta -> id -> campi da cambiare, o null per togliere la voce. Restituisce tutti i dati.
@@ -46,17 +81,11 @@ pub fn update(doc: &Path, cambi: Map<String, Value>) -> Result<Value, String> {
     let mut file = load(doc)?;
     let f = file.as_object_mut().ok_or("Dati non validi")?;
     for (nome, voci) in cambi {
-        if !matches!(&*nome, "documento" | "schemi" | "idee" | "evidenze") { return Err(format!("Raccolta non prevista: {nome}")) }
+        if !matches!(&*nome, "documento" | "schemi" | "idee" | "evidenze" | "codifica" | "tempi") { return Err(format!("Raccolta non prevista: {nome}")) }
         let Value::Object(voci) = voci else { return Err(format!("Dati non validi in {nome}")) };
         let tutte = f.entry(nome.clone()).or_insert_with(|| json!({})).as_object_mut().ok_or(format!("Dati non validi in {nome}"))?;
         if nome == "documento" { unisci(tutte, voci); continue }
-        for (id, m) in voci {
-            match (tutte.get_mut(&id), m) {
-                (_, Value::Null) => { tutte.remove(&id); }
-                (Some(Value::Object(o)), Value::Object(m)) => unisci(o, m),
-                (_, m) => { tutte.insert(id, m); }
-            }
-        }
+        unisci_voci(tutte, voci);
     }
     unisci(f, Map::from_iter([("formato".into(), json!(FORMATO)), ("descrizione".into(), json!(DESCRIZIONE))]));
     let p = store::ricerca(doc);

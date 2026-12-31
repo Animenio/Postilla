@@ -61,10 +61,15 @@
       <div id="codcat" role="group" aria-label="Categoria"></div>
       <div id="codcorpo" hidden>
         <textarea id="codpar" rows="2" placeholder="Parafrasi (facoltativa)" aria-label="Parafrasi" enterkeyhint="done"></textarea>
+        <label id="codsubl" class="fila" hidden>Sottocategoria <select id="codsub"></select></label>
+        <label id="codideal" class="fila">Idea <select id="codidea" title="Un'idea può avere più passaggi, anche in pagine o documenti diversi"></select></label>
         <details id="codaltro"><summary>Altri campi</summary>
+          <div id="codcampi"></div>
           <label>Interpretazione <textarea id="codint" rows="2"></textarea></label>
           <label>Note <textarea id="codnote" rows="1"></textarea></label>
           <label>Attribuzione <input id="codatt" placeholder="Autori, oppure la fonte citata" autocomplete="off"></label>
+          <label>Etichette <input id="codtag" placeholder="Separate da un punto e virgola" autocomplete="off"></label>
+          <label>Citazione corretta <textarea id="codcor" rows="1" placeholder="Solo se il testo estratto ha errori: l'originale resta"></textarea></label>
           <label>Sezione <input id="codsez" autocomplete="off"></label>
           <label>Sottosezione <input id="codsot" autocomplete="off"></label>
         </details>
@@ -87,7 +92,7 @@
       <div class="invito">
         <p id="invito">Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
         <div id="installa" hidden></div>
-        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+K</kbd></button></div>
+        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+K</kbd></button><button id="hprog">Progetti di ricerca</button></div>
       </div>
     </div>
     <h2 id="apertit" hidden>Documenti aperti</h2><ul id="aperti" class="docs"></ul>
@@ -96,6 +101,8 @@
   </section>
   <aside id="ricercap" aria-label="Evidenze del documento" hidden>
     <header><b id="rtot" role="status"></b><span class="grow"></span><button id="rimpo" title="Schema di codifica e codice del ricercatore">Categorie</button><button id="resporta" class="primary">Esporta</button><button id="rchiudi" aria-label="Chiudi">✕</button></header>
+    <div id="rpro"><button id="rprog" title="Progetti, dataset e idee"></button><button id="rstat" title="Stato del documento, categorie assenti e tempo di lavoro"></button><button id="rtempo" hidden></button></div>
+    <div id="rproavv" hidden></div>
     <div id="rfiltri"><input id="rq" placeholder="Cerca nelle evidenze" aria-label="Cerca nelle evidenze" autocomplete="off" spellcheck="false" hidden><div id="rconta" role="group" aria-label="Evidenze per categoria"></div></div>
     <div id="rlista"></div>
     <footer><label>Numeri di riga <select id="rrighe"><option value="nessuno">Nascosti</option><option value="pagina">Per pagina</option><option value="documento">Tutto il documento</option></select></label><span class="grow"></span><button id="rdoc" title="Titolo, autori, anno, DOI e rivista">Dati</button></footer>
@@ -116,6 +123,42 @@
   <h2>Versioni salvate</h2>
   <div id="versioni"></div>
 </div>
+<section id="progetti" aria-label="Progetti di ricerca" hidden>
+  <header>
+    <button id="pgchiudi" title="Torna alla lettura (Esc)" aria-label="Chiudi">✕</button>
+    <select id="pgquale" aria-label="Progetto"></select>
+    <button id="pgnuovo" class="bordo">Nuovo progetto</button>
+    <button id="pgimpo" class="con">Impostazioni</button>
+    <button id="pgschema">Categorie</button>
+    <button id="pgaltro" popovertarget="pgmenu">Altro</button>
+    <span class="grow"></span>
+    <button id="pgundo" class="ico" title="Annulla (Ctrl+Z)" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+    <button id="pgredo" class="ico" title="Ripeti (Ctrl+Y)" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+    <button id="pgesporta" class="primary">Esporta</button>
+  </header>
+  <div id="pgmenu" popover><button id="pgimporta">Apri la copia di un progetto…</button><button id="pgcopia" class="con">Salva una copia del progetto…</button><button id="pgduplica" class="con">Duplica il progetto…</button><button id="pgelimina" class="con">Elimina il progetto</button></div>
+  <div id="pgsunto"><div id="pgbarra" class="con" role="progressbar" aria-label="Documenti completati" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="pgnumeri" role="status"></span></div>
+  <nav id="pgvoci" role="tablist" aria-label="Vista"><button role="tab" data-v="doc" aria-controls="pgdoc">Documenti</button><button role="tab" data-v="tab" aria-controls="pgtab">Dataset</button><button role="tab" data-v="idee" aria-controls="pgidee">Idee</button></nav>
+  <div id="pgdoc" role="tabpanel">
+    <div class="attrezzi con"><input id="pgq" placeholder="Cerca un documento" aria-label="Cerca un documento" autocomplete="off" spellcheck="false"><select id="pgfstato" aria-label="Mostra solo uno stato"></select><button id="pgagg" class="bordo">Aggiungi documenti…</button><button id="pgcart" class="bordo">Aggiungi una cartella…</button><button id="pgaperti" class="bordo">Aggiungi quelli aperti</button></div>
+    <div id="pgmanca" class="avviso" hidden></div>
+    <div id="pgscelti" class="avviso" hidden></div>
+    <div id="pglista"></div>
+  </div>
+  <div id="pgtab" role="tabpanel" hidden>
+    <div class="attrezzi"><input id="dq" placeholder="Cerca nel dataset" aria-label="Cerca nel dataset" autocomplete="off" spellcheck="false">
+      <details class="tendina" id="dfiltri"><summary id="dfiltrit">Filtri</summary><div id="dfiltric"></div></details>
+      <details class="tendina" id="dcolonne"><summary>Colonne</summary><div id="dcolonnec"></div></details>
+      <span id="dn" role="status"></span></div>
+    <div id="dazioni" class="avviso" hidden></div>
+    <div id="dcella" aria-live="polite"></div>
+    <div id="dgriglia" role="grid" tabindex="0" aria-label="Dataset" aria-multiselectable="true"></div>
+  </div>
+  <div id="pgidee" role="tabpanel" hidden>
+    <div class="attrezzi"><input id="iq" placeholder="Cerca tra le idee" aria-label="Cerca tra le idee" autocomplete="off" spellcheck="false"><select id="imostra" aria-label="Mostra"><option value="tutte">Tutte le idee</option><option value="piu">Con più passaggi</option><option value="senza">Senza un testo</option></select><button id="iunisci" class="bordo" disabled>Unisci in una sola idea</button><span id="in" role="status"></span></div>
+    <div id="ilista"></div>
+  </div>
+</section>
 <dialog id="impo" aria-labelledby="impot">
   <header><h2 id="impot">Impostazioni</h2><form method="dialog"><button aria-label="Chiudi">✕</button></form></header>
   <nav role="tablist" aria-label="Impostazioni">
@@ -223,13 +266,19 @@
 <dialog id="rschema" aria-labelledby="rst">
   <h2 id="rst">Categorie</h2>
   <form id="rsform">
+    <div class="due"><label class="riga">Nome dello schema <input id="rsnome" autocomplete="off" spellcheck="false" maxlength="80"></label>
+    <label class="riga">Parti da un modello <select id="rsmod"></select></label></div>
     <label class="riga">Codice del ricercatore <input id="rchi" placeholder="Per esempio R1" autocomplete="off" spellcheck="false" maxlength="40"></label>
     <div id="rcat"></div>
     <button id="rcagg" type="button" class="bordo">Aggiungi una categoria</button>
+    <h3>Campi in più</h3>
+    <p>Informazioni che vuoi raccogliere per ogni passaggio, per esempio Paese o Campione. Diventano colonne del dataset.</p>
+    <div id="rcampi"></div>
+    <button id="rfagg" type="button" class="bordo">Aggiungi un campo</button>
     <p id="rserr" class="warn" role="alert"></p>
     <p id="rsv"></p>
     <p>Le evidenze già raccolte conservano la versione dello schema con cui sono state codificate.</p>
-    <div class="piede"><span></span><button id="rsno" type="button">Annulla</button><button class="primary">Salva lo schema</button></div>
+    <div class="piede"><button id="rsmodello" type="button" class="bordo">Salva come modello</button><button id="rsno" type="button">Annulla</button><button class="primary">Salva lo schema</button></div>
   </form>
 </dialog>
 <dialog id="rbib" aria-labelledby="rbt0">
@@ -247,17 +296,68 @@
 </dialog>
 <dialog id="resp" aria-labelledby="respt">
   <h2 id="respt">Esporta le evidenze</h2>
-  <p>Un file CSV con una riga per passaggio: provenienza, citazione, categoria e ciò che hai scritto.</p>
-  <div class="scelta" role="radiogroup" aria-label="Quali documenti">
-    <label><input type="radio" name="rcosa" value="uno" checked><span>Questo documento</span></label>
-    <label id="rtutti"><input type="radio" name="rcosa" value="tutti"><span id="rtuttin"></span></label>
-  </div>
-  <h3>Separatore</h3>
-  <div class="scelta" role="radiogroup" aria-label="Separatore">
-    <label><input type="radio" name="rsep" value=";"><span>Punto e virgola<small>Per Excel in italiano</small></span></label>
-    <label><input type="radio" name="rsep" value=","><span>Virgola<small>Per Excel in inglese, R, Python e SPSS</small></span></label>
-  </div>
-  <div class="piede"><button id="resprighe" class="bordo" title="Il testo estratto, con pagina e numero di ogni riga">Testo numerato…</button><button id="respno">Annulla</button><button id="respsi" class="primary">Esporta CSV</button></div>
+  <div class="scelta" role="radiogroup" aria-label="Quali evidenze" id="rcosa"></div>
+  <div class="due"><label class="riga">Formato <select id="rformato"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="json">JSON, completo</option></select></label>
+  <label class="riga" id="rlivellol">Una riga per <select id="rlivello"><option value="evidenze">Passaggio (formato standard)</option><option value="idee">Idea</option><option value="documenti">Documento, con stato e tempi</option><option value="categorie">Documento, con una colonna per categoria</option></select></label></div>
+  <p id="rspiega"></p>
+  <details id="ropz"><summary>Opzioni e colonne</summary>
+    <div class="tre"><label class="riga csv">Separatore <select id="rsep"><option value=";">Punto e virgola, per Excel in italiano</option><option value=",">Virgola, per Excel in inglese, R e Python</option><option value="&#9;">Tabulazione</option></select></label>
+    <label class="riga csv">Codifica del testo <select id="rtesto"><option value="bom">UTF-8, riconosciuto da Excel</option><option value="utf8">UTF-8 semplice</option><option value="utf16">UTF-16</option></select></label>
+    <label class="riga">Date <select id="rdate"><option value="iso">Internazionali, con ora esatta</option><option value="giorno">Solo il giorno (2026-12-31)</option><option value="locale">Giorno/mese/anno e ora</option></select></label></div>
+    <div id="rcolt"><b>Colonne</b><button type="button" id="rcolstd" class="bordo">Torna allo standard</button></div>
+    <div id="rcol"></div>
+  </details>
+  <div class="piede"><button id="resprighe" class="bordo" title="Il testo estratto, con pagina e numero di ogni riga">Testo numerato…</button><button id="respno">Annulla</button><button id="respsi" class="primary">Esporta</button></div>
+</dialog>
+<dialog id="rstatd" aria-labelledby="rstatt">
+  <h2 id="rstatt">Stato del documento</h2>
+  <form id="rstatf">
+    <div class="scelta" role="radiogroup" aria-label="Stato" id="rstati"></div>
+    <h3>Categorie assenti</h3>
+    <p>Segna solo quelle che hai cercato e non ci sono: nel dataset avranno 0. Le altre restano vuote, cioè non ancora analizzate.</p>
+    <div id="rassenti" class="scelta"></div>
+    <h3>Tempo di lavoro</h3>
+    <label class="riga unica"><input type="checkbox" id="rtsi"> <span>Misura il tempo mentre codifico<small>Una stima: si ferma se passi a un'altra finestra, se metti in pausa o se non usi mouse e tastiera. Resta su questo dispositivo, finché non esporti.</small></span></label>
+    <div class="due"><label class="riga">Fermati dopo minuti senza attività <input id="rtsoglia" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+    <label class="riga">Minuti che dichiari tu <input id="rtdich" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
+    <p id="rtinfo"></p>
+    <div class="piede"><span></span><button id="rstatno" type="button">Annulla</button><button class="primary">Salva</button></div>
+  </form>
+</dialog>
+<dialog id="rideed" aria-labelledby="rideet">
+  <h2 id="rideet">Idee di questo passaggio</h2>
+  <p id="rideec"></p>
+  <div id="rideel"></div>
+  <button id="rideen" class="bordo">Aggiungi un'altra idea a questo passaggio</button>
+  <h3>Collega a un'idea che c'è già</h3>
+  <input id="rideeq" placeholder="Cerca tra le idee" aria-label="Cerca tra le idee" autocomplete="off" spellcheck="false">
+  <div id="rideea" class="docs"></div>
+  <div class="piede"><span></span><button id="rideeno" class="primary">Fatto</button></div>
+</dialog>
+<dialog id="pgset" aria-labelledby="pgsett">
+  <h2 id="pgsett"></h2>
+  <form id="pgform">
+    <label class="riga">Nome <input id="pgnome" autocomplete="off" maxlength="120"></label>
+    <label class="riga">Descrizione <textarea id="pgdesc" rows="2"></textarea></label>
+    <label class="riga">Codice o nome del ricercatore <input id="pgchi" placeholder="Per esempio R1" autocomplete="off" spellcheck="false" maxlength="40"></label>
+    <label class="riga" id="pgmodl">Schema di codifica <select id="pgmod"></select></label>
+    <label class="riga unica" id="pgconl"><input type="checkbox" id="pgcon" checked> <span id="pgcont"></span></label>
+    <div class="piede"><span></span><button id="pgno" type="button">Annulla</button><button id="pgsi" class="primary"></button></div>
+  </form>
+</dialog>
+<dialog id="pgpac" aria-labelledby="pgpact">
+  <h2 id="pgpact">Salva una copia del progetto</h2>
+  <p>Un solo file con schema, evidenze, idee, stati e tempi: serve come copia di sicurezza, o per continuare su un altro PC.</p>
+  <label class="riga unica"><input type="checkbox" id="pgpacdoc"> <span>Includi anche i documenti<small>Il file diventa più grande. Controlla di poterli condividere: spesso gli articoli sono protetti dal diritto d'autore.</small></span></label>
+  <div class="piede"><span></span><button id="pgpacno">Annulla</button><button id="pgpacsi" class="primary">Salva la copia</button></div>
+</dialog>
+<dialog id="dmassa" aria-labelledby="dmassat">
+  <h2 id="dmassat"></h2>
+  <form id="dmassaf">
+    <label class="riga">Campo <select id="dmcampo"></select></label>
+    <label class="riga">Nuovo valore <span id="dmvalore"></span></label>
+    <div class="piede"><span></span><button id="dmno" type="button">Annulla</button><button class="primary">Applica a tutte</button></div>
+  </form>
 </dialog>
 <dialog id="torna">
   <h2></h2>
@@ -301,6 +401,7 @@
     <dt>C</dt><dd>modalità Ricerca: ogni selezione diventa un'evidenza</dd>
     <dt>Alt + lettera</dt><dd>in Ricerca: salva subito il passaggio in quella categoria</dd>
     <dt>Alt + E</dt><dd>in Ricerca: nuova evidenza con tutti i campi</dd>
+    <dt>D</dt><dd>in Ricerca: apre il dataset del progetto</dd>
     <dt>Ctrl + trascina</dt><dd>nota su un'area (figure, tabelle, scansioni)</dd>
     <dt>Alt + 1 / 2 / 3</dt><dd>Correggi / Non chiaro / Domanda</dd>
     <dt>J / K</dt><dd>nota o evidenza successiva / precedente</dd>

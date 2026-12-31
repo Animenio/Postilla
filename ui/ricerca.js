@@ -1,12 +1,17 @@
 // Modalità Ricerca: si seleziona un passaggio, si sceglie la categoria e diventa un'evidenza con la sua provenienza.
 // I dati stanno in evidenze.js, le righe in righe.js; qui ci sono riquadro, pannello, evidenziazioni e salvataggio.
 import { S, ricorda } from "./stato.js";
-import { T, tr, EN } from "./testi.js";
+import { T, tr } from "./testi.js";
+import * as archivio from "./archivio.js";
+import * as finestraSchema from "./schema.js";
+import * as esportazione from "./esportazione.js";
+import { R } from "./archivio.js";
+import { COSE, Cronometro, durata, riepilogo } from "./tempo.js";
+import { elenco, nomeIdea } from "./idee.js";
 import { METODO, colloca as trovaRighe, perDocumento, ritrova, testoNumerato } from "./righe.js";
 import { oneLine, legature, norm } from "./testo.js";
-import { TINTE, aggiornaSchema, bibliografia, categoriaDi, chiaveSchema, codiceDi, csv, dataset, eliminazione, erroreSchema, nuovoId, ordinate, schemaIniziale, titoloSezione } from "./evidenze.js";
+import { bibliografia, categoriaDi, chiaveSchema, conteggio, eliminazione, nuovoId, ordinate, soltanto, STATI, statoDi, titoloSezione } from "./evidenze.js";
 const { invoke } = window.__TAURI__.core;
-const WEB = !!window.__TAURI__.web;
 const $ = id => document.getElementById(id);
 
 let q;                 // ciò che serve dal resto dell'app: vedi avvia()
@@ -25,12 +30,18 @@ export const attiva = () => accesa;
 export const inCorso = () => !!aperta;
 
 const crea = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; };
-const R = () => S.ricerca ??= { ricercatore: "", schema: schemaIniziale(), righe: "nessuno", sep: EN ? "," : ";" };
-const categoria = e => categoriaDi(e, R().schema, dati);
+const qui = () => q.doc()?.path;
+const schema = () => archivio.schema(qui() ?? null);
+const categoria = e => categoriaDi(e, schema(), dati);
+/** Le evidenze che contano adesso: quelle del progetto attivo o, fuori da un progetto, quelle libere. */
+const mie = () => ordinate(soltanto(dati, archivio.mia(qui())));
+const pid = () => archivio.ambito(qui())?.id ?? "nessuno";
+export const NOMI_STATO = { nuovo: T`Non iniziato`, lettura: T`In lettura`, codifica: T`In codifica`, verificare: T`Da verificare`, completato: T`Completato`, vuoto: T`Completato senza evidenze`, congelato: T`Congelato` };
 
 export async function usa(si) {
   if (si === accesa) return true;
   if (!si && !(await salva())) return false;
+  if (!si) chiudiTempo();
   accesa = si;
   document.body.classList.toggle("ricerca", si);
   $("ricercap").hidden = !si; if (si) $("ricercap").classList.remove("aperto");
@@ -42,19 +53,20 @@ export async function usa(si) {
 // ------------------------------------------------------------ documento
 /** Il documento a schermo è cambiato (o non c'è più): si dimentica tutto, e si ricarica quando serve. */
 export function cambiato() {
-  chiudi(); dati = {}; info = righe = null; errore = ""; attivo = filtro = null; spostate = new Map(); titoli = null;
+  chiudiTempo(); chiudi(); dati = {}; info = righe = null; errore = ""; attivo = filtro = null; spostate = new Map(); titoli = null;
   $("rq").value = cercato = "";
   if (accesa) carica();
 }
 function carica() {
   const d = q.doc(), pdf = q.pdf();
   if (!d || !pdf || righe) return caricamento;
+  nelProgetto(d).catch(() => {});
   const mio = righe = perDocumento(pdf, q.margini());
   return caricamento = (async () => {
     try {
       const r = await invoke("load_research", { path: d.path, impronta: d.impronta });
       if (righe !== mio) return;
-      dati = r.dati; info = { sha256: r.sha256, pagine: r.pagine };
+      dati = r.dati; info = { sha256: r.sha256, pagine: r.pagine }; archivio.ricevi(d.path, dati);
     } catch (e) { if (righe === mio) { errore = tr(e); disegna(); } return; }
     disegna(); q.layout();
     const t = await mio.tutto();
@@ -73,12 +85,25 @@ async function riaggancia(mio) {
     spostate.set(id, r);
   }
 }
+/** Il progetto ricorda che il documento è stato aperto. */
+async function nelProgetto(d) {
+  const p = archivio.ambito(d.path), k = archivio.chiaveDi(p, d.path);
+  if (k && !p.documenti[k].aperto) await archivio.salvaProgetto(p.id, { documenti: { [k]: { aperto: new Date().toISOString() } } }, { data: false });
+}
+/** Le evidenze di questo documento sono cambiate dal dataset o da una finestra, o è cambiato il progetto. */
+function altrove(cambi) {
+  if (!q.doc()) return;
+  const mio = cambi?.find(c => c[0] === qui()) ?? (!cambi?.length && info && archivio.datiDi(qui()) ? [qui(), archivio.datiDi(qui())] : null);
+  if (mio) { dati = mio[1]; if (attivo && !dati.evidenze?.[attivo]) attivo = null; }
+  if (accesa && (mio || !cambi?.length)) { if (aperta) chip(); disegna(); q.layout(); }
+}
 /** Dove mostrare un'evidenza in questa versione del documento; vuoto se non si ritrova. */
 const luogo = e => e.versione === info?.sha256 ? e.posizioni : spostate.get(e.id)?.posizioni ?? [];
 
 async function scrivi(cambi) {
   const d = q.doc();
   const r = await invoke("save_research", { path: d.path, impronta: d.impronta, cambi });
+  archivio.ricevi(d.path, r);
   if (q.doc() !== d) return;
   dati = r; disegna(); q.layout();
 }
@@ -86,14 +111,23 @@ async function scrivi(cambi) {
 async function registra(k, cambi, inverso) {
   const { path } = q.doc();
   try { await scrivi(cambi); } catch (e) { q.toast(e, { err: true }); return false; }
-  const h = storia(path);
-  h.u.push({ k, cambi, inverso }); h.r = [];
-  if (h.u.length > 100) h.u.shift();
-  ricorda(); q.drawHist();
+  nellaStoria(path, { k, cambi, inverso });
   return true;
 }
+function nellaStoria(path, op) {
+  const h = storia(path);
+  h.u.push(op); h.r = [];
+  if (h.u.length > 100) h.u.shift();
+  ricorda(); q.drawHist();
+}
+/** Una modifica alle idee può toccare più documenti: si annulla tutta insieme. */
+export async function registraIdee(ops) {
+  if (!ops.length) return;
+  await archivio.applica(ops);
+  nellaStoria(qui(), { k: "idee", ops });
+}
 export const storia = (path = q.doc()?.path) => (S.storiaRicerca ??= {})[path] ??= { u: [], r: [] };
-export const COSA = { nuova: T`nuova evidenza`, modifica: T`modifica all'evidenza`, elimina: T`evidenza eliminata`, dati: T`dati del documento` };
+export const COSA = { nuova: T`nuova evidenza`, modifica: T`modifica all'evidenza`, elimina: T`evidenza eliminata`, dati: T`dati del documento`, idee: T`idee del passaggio`, stato: T`stato del documento` };
 let annullando = false;
 export async function annulla(indietro) {
   if (!q.doc() || annullando || errore) return;
@@ -102,7 +136,7 @@ export async function annulla(indietro) {
   annullando = true;
   try {
     await caricamento;
-    await scrivi(indietro ? op.inverso : op.cambi);
+    if (op.ops) await archivio.applica(op.ops, indietro ? "inverso" : "cambi"); else await scrivi(indietro ? op.inverso : op.cambi);
     da.pop(); a.push(op);
     q.toast(indietro ? T`Annullato: ${COSA[op.k]}` : T`Ripetuto: ${COSA[op.k]}`, { breve: true });
   } catch (e) { q.toast(e, { err: true }); }
@@ -175,12 +209,15 @@ export function tocco(presa) {
   if (aperta && !aperta.tieni) return;
   if (presa) prendi(presa, { tieni: true }); else if (aperta) chiudi();
 }
-const CAMPI = { parafrasi: "codpar", interpretazione: "codint", attribuzione: "codatt", note: "codnote", sezione: "codsez", sottosezione: "codsot" };
+const CAMPI = { parafrasi: "codpar", interpretazione: "codint", attribuzione: "codatt", note: "codnote", sezione: "codsez", sottosezione: "codsot", citazione_corretta: "codcor" };
 function mostraRiquadro(testi) {
   const e = aperta.id && dati.evidenze[aperta.id], scheda = !!(aperta.id || aperta.scheda);
   $("codifica").hidden = false; $("codcorpo").hidden = !scheda; $("codifica").classList.toggle("scheda", scheda);
   for (const [k, id] of Object.entries(CAMPI)) $(id).value = testi?.[k] ?? e?.[k] ?? "";
-  $("codaltro").open = Object.keys(CAMPI).some(k => !/^(parafrasi|sezione|sottosezione)$/.test(k) && $(CAMPI[k]).value);
+  const v = testi ?? e ?? {};
+  $("codtag").value = (v.tag || []).join("; ");
+  campiInPiu(v.campi || {}); sottocategorie(v.sottocategoria); idee(testi?.idea ?? aperta.idea);
+  $("codaltro").open = Object.keys(CAMPI).some(k => !/^(parafrasi|sezione|sottosezione)$/.test(k) && $(CAMPI[k]).value) || !!$("codtag").value || !!schema().campi?.length;
   $("codel").hidden = !aperta.id;
   $("codove").textContent = e ? dove(e) : "";
   if (scheda && !e) { // sezione e righe compaiono appena note, senza far aspettare chi scrive
@@ -193,8 +230,36 @@ function mostraRiquadro(testi) {
   if (scheda && !(q.tocco() && aperta.id)) $("codpar").focus({ preventScroll: true });
   if (!q.stretto()) { const b = $("codifica").offsetTop + $("codifica").offsetHeight + 12 - (q.box.scrollTop + q.box.clientHeight); if (b > 0) q.box.scrollTop += b; }
 }
+/** I campi che l'utente ha aggiunto allo schema. */
+function campiInPiu(valori) {
+  $("codcampi").replaceChildren(...(schema().campi ?? []).map(c => {
+    const l = crea("label", "", c.nome + " "), x = crea(c.scelte?.length ? "select" : "input");
+    if (c.scelte?.length) x.append(...["", ...new Set([...c.scelte, valori[c.id]].filter(Boolean))].map(s => new Option(s, s)));
+    x.dataset.campo = c.id; x.value = valori[c.id] ?? ""; x.autocomplete = "off"; l.append(x); return l;
+  }));
+}
+function sottocategorie(scelta = "") {
+  const l = schema().categorie.find(c => c.id === aperta.categoria)?.sotto ?? [], tutte = [...new Set([...l, scelta].filter(Boolean))];
+  $("codsubl").hidden = !tutte.length;
+  $("codsub").replaceChildren(...["", ...tutte].map(s => new Option(s, s))); $("codsub").value = scelta;
+}
+/** Alla cattura si può dire subito che il passaggio sostiene un'idea già raccolta. Dopo si fa dalla finestra delle idee. */
+function idee(scelta = "") {
+  $("codideal").hidden = !!aperta.id;
+  if (aperta.id) return;
+  const l = elenco(mondo()).reverse(), qua = l.filter(i => i.passaggi.some(x => x.path === qui())), la = l.filter(i => !qua.includes(i)), voce = i => new Option(nomeIdea(i).slice(0, 90) || T`Area della pagina`, i.id);
+  const gruppo = (nome, l) => { const g = crea("optgroup"); g.label = nome; g.append(...l.slice(0, 200).map(voce)); return g; };
+  $("codidea").replaceChildren(new Option(T`Nuova idea`, ""), ...qua.length ? [gruppo(T`Di questo documento`, qua)] : [], ...la.length ? [gruppo(T`Di altri documenti`, la)] : []);
+  $("codidea").value = l.some(i => i.id === scelta) ? scelta : "";
+  $("codideal").hidden = !l.length;
+}
+/** Le evidenze in gioco, comprese quelle di questo documento quando non fa parte del progetto. */
+export function mondo() {
+  const p = qui(), m = archivio.mondo.has(p) ? archivio.mondoMio() : new Map();
+  return m.set(p, soltanto(dati, archivio.mia(p)));
+}
 function chip() {
-  $("codcat").replaceChildren(...R().schema.categorie.map(c => {
+  $("codcat").replaceChildren(...schema().categorie.map(c => {
     const b = crea("button", "", c.nome);
     b.style.setProperty("--c", c.colore); b.dataset.id = c.id; b.setAttribute("aria-pressed", aperta?.categoria === c.id);
     if (c.definizione) b.title = c.definizione;
@@ -204,14 +269,18 @@ function chip() {
   if (!$("codcat").firstChild) $("codcat").append(crea("span", "hint", T`Lo schema non ha categorie: aggiungine una da «Categorie»`));
 }
 function scegli(id) {
-  const testi = valori();
+  const testi = { ...valori(), sottocategoria: aperta.categoria === id ? $("codsub").value : "" };
   aperta.categoria = id;
   if (aperta.tieni) { aperta.tieni = false; getSelection().removeAllRanges(); }
   const gia = aperta.id || aperta.scheda;
   aperta.scheda = true;
   mostraRiquadro(gia ? testi : null); tieniBozza();
 }
-const valori = () => Object.fromEntries(Object.entries(CAMPI).map(([k, id]) => [k, $(id).value.trim()]));
+function valori() {
+  const campi = Object.fromEntries([...$("codcampi").querySelectorAll("[data-campo]")].map(x => [x.dataset.campo, x.value.trim()]).filter(x => x[1])), tag = etichette($("codtag").value);
+  return { ...Object.fromEntries(Object.entries(CAMPI).map(([k, id]) => [k, $(id).value.trim()])), sottocategoria: $("codsubl").hidden ? "" : $("codsub").value, tag: tag.length ? tag : "", campi: Object.keys(campi).length ? campi : "", idea: aperta?.id ? "" : $("codidea").value };
+}
+export const etichette = s => [...new Set(s.split(/[;\n]/).map(x => x.trim()).filter(Boolean))];
 /** Ciò che si sta scrivendo sopravvive anche a un blocco del PC. */
 function tieniBozza() {
   const p = q.doc()?.path;
@@ -235,34 +304,36 @@ function chiudi() {
 export function lascia() {
   if (!aperta) return;
   const a = aperta, testi = valori(), d = q.doc(), e = a.id && dati.evidenze[a.id];
-  const scritto = ["parafrasi", "interpretazione", "attribuzione", "note"].some(k => testi[k] && testi[k] !== (e?.[k] ?? ""));
+  const scritto = ["parafrasi", "interpretazione", "attribuzione", "note", "citazione_corretta", "tag", "campi"].some(k => testi[k] && !uguali(testi[k], e?.[k]));
   chiudi(); q.box.focus({ preventScroll: true });
   if (scritto) q.toast("Evidenza non salvata", { button: "Recupera", run: () => { if (accesa && !aperta && q.doc() === d) { aperta = a; mostraRiquadro(testi); tieniBozza(); } } });
 }
 
+const uguali = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
 let coda = Promise.resolve(true);
 /** Salva il riquadro aperto, se c'è qualcosa da salvare. Una selezione senza categoria si lascia andare. `invio`: lo chiede l'utente. */
 export function salva(invio = false) {
   if (!aperta) return coda;
   if (aperta.categoria == null) {
     if (invio) { q.toast("Scegli prima una categoria"); return Promise.resolve(false); }
-    if (aperta.scheda && Object.entries(valori()).some(([k, v]) => v && !/^sotto|^sezione/.test(k))) { q.toast("Scegli prima una categoria, o premi Esc per rinunciare"); return Promise.resolve(false); }
+    if (aperta.scheda && Object.entries(valori()).some(([k, v]) => v && !/^sotto|^sezione|^idea/.test(k))) { q.toast("Scegli prima una categoria, o premi Esc per rinunciare"); return Promise.resolve(false); }
     chiudi(); return coda;
   }
-  const a = aperta, testi = valori();
+  const a = aperta, { idea, ...testi } = valori();
+  a.idea = idea;
   if (!a.id) { const f = nuova(a, testi); chiudi(); return f; }
   const e = dati.evidenze[a.id], dopo = {}, prima = {};
-  if (e) for (const [k, v] of Object.entries({ ...testi, categoria: a.categoria })) if (v !== (e[k] ?? "")) { dopo[k] = v || null; prima[k] = e[k] ?? null; }
+  if (e) for (const [k, v] of Object.entries({ ...testi, categoria: a.categoria })) if (!uguali(v, e[k])) { dopo[k] = v || null; prima[k] = e[k] ?? null; }
   chiudi(); attivo = a.id;
   if (!Object.keys(dopo).length) { disegna(); return coda; }
-  if (dopo.categoria) { dopo.schema = chiaveSchema(R().schema); prima.schema = e.schema; }
+  if (dopo.categoria) { dopo.schema = chiaveSchema(schema()); prima.schema = e.schema; }
   return accoda(() => modifica(a.id, dopo, prima), a, testi);
 }
 const accoda = (f, a, testi) => coda = coda.catch(() => {}).then(f).catch(e => { q.toast(e, { err: true }); return false; }).then(ok => {
   if (!ok && !aperta && accesa) { aperta = { ...a, scheda: true }; mostraRiquadro(testi); tieniBozza(); } // non salvata: torna nel riquadro
   return !!ok;
 });
-const schemaUsato = () => { const s = R().schema, k = chiaveSchema(s); return dati.schemi?.[k] ? {} : { schemi: { [k]: s } }; };
+const schemaUsato = () => { const s = schema(), k = chiaveSchema(s); return dati.schemi?.[k] ? {} : { schemi: { [k]: s } }; };
 const modifica = (id, dopo, prima) => {
   const e = dati.evidenze[id];
   if (!e) return true;
@@ -274,15 +345,23 @@ function nuova(a, testi) {
     await caricamento;
     if (errore) { q.toast(errore, { err: true }); return false; }
     if (q.doc() !== d) return true;
-    const descritta = await (a.descritta ??= descrivi(a.presa)), id = nuovoId("ev"), idea = nuovoId("it");
+    const descritta = await (a.descritta ??= descrivi(a.presa)), id = nuovoId("ev"), idea = a.idea || nuovoId("it"), cera = !!dati.idee?.[idea];
+    const p = archivio.ambito(d.path);
     const doc = await documento();
-    const e = { idee: [idea], ...descritta, categoria: a.categoria, schema: chiaveSchema(R().schema), versione: info.sha256, ricercatore: R().ricercatore, stato: "coded", creata, modificata: creata };
+    const e = { idee: [idea], ...p && { progetto: p.id }, ...descritta, categoria: a.categoria, schema: chiaveSchema(schema()), versione: info.sha256, ricercatore: archivio.chi(d.path), stato: "coded", creata, modificata: creata };
     for (const [k, v] of Object.entries(testi ?? {})) if (v || k in descritta && a.scheda) e[k] = v || descritta[k]; // la sezione può non essere ancora comparsa nel campo
     attivo = id;
-    const ok = await registra("nuova", { documento: doc, ...schemaUsato(), idee: { [idea]: { creata } }, evidenze: { [id]: e } }, { idee: { [idea]: null }, evidenze: { [id]: null } });
+    const ok = await registra("nuova", { documento: doc, ...schemaUsato(), ...!cera && { idee: { [idea]: voceIdea(idea) ?? { creata } } }, evidenze: { [id]: e } }, { ...!cera && { idee: { [idea]: null } }, evidenze: { [id]: null } });
     if (ok) { mostraScheda(id); if (q.stretto()) q.toast(`${categoria(e).nome} · ${dove(e)}`, { breve: true }); }
     return ok;
   }, a, testi);
+}
+const voceIdea = i => [...archivio.mondo.values()].map(d => d.idee?.[i]).find(Boolean);
+/** Lo stesso passaggio codificato un'altra volta: nasce con un'idea sua, pronta da cambiare. */
+async function duplica(id) {
+  await coda;
+  const { id: _, ...e } = mie().find(x => x.id === id), nuovo = nuovoId("ev"), idea = nuovoId("it"), creata = new Date().toISOString();
+  if (await registra("nuova", { idee: { [idea]: { creata } }, evidenze: { [nuovo]: { ...e, idee: [idea], creata, modificata: creata } } }, { idee: { [idea]: null }, evidenze: { [nuovo]: null } })) apri(nuovo);
 }
 async function togli(id) {
   await coda;
@@ -318,13 +397,13 @@ function segno(r, colore, cls = "") {
 /** Ciò che la modalità disegna sopra le pagine: chiamata a ogni nuovo disegno. */
 export function segni() {
   const qui = vicine(), out = numeri(qui);
-  for (const e of ordinate(dati)) {
+  for (const e of mie()) {
     if (e.id === aperta?.id) continue;
     const aree = luogo(e).filter(p => qui.has(p.pagina));
     for (const r of q.screenRects({ aree })) { const m = segno(r, categoria(e).colore, `${e.citazione ? "" : "area"} ${e.id === attivo ? "on" : ""}`); m.dataset.ev = e.id; out.push(m); }
   }
   if (aperta && !aperta.tieni) {
-    const e = aperta.id && dati.evidenze[aperta.id], c = R().schema.categorie.find(c => c.id === aperta.categoria)?.colore ?? (e ? categoria(e).colore : "#a5b4cc");
+    const e = aperta.id && dati.evidenze[aperta.id], c = schema().categorie.find(c => c.id === aperta.categoria)?.colore ?? (e ? categoria(e).colore : "#a5b4cc");
     out.push(...q.screenRects({ aree: aree() }).map(r => segno(r, c, `on ${(aperta.presa ?? e)?.testo || e?.citazione ? "" : "area"}`)));
   }
   return out;
@@ -351,6 +430,15 @@ function aspetta(p, come) {
   if (!attese.has(k)) attese.set(k, (k ? r.pagina(p) : r.tutto().then(t => { primaDi.set(r, t.primaDi); })).then(() => { if (righe === r && accesa) q.layout(); }));
 }
 
+/** Tutto ciò che sta nei file, anche di altri progetti: serve a chi modifica le idee, per non lasciarne di orfane. */
+export const mondoIntero = () => archivio.mondo.has(qui()) ? archivio.mondo : new Map([[qui(), dati]]);
+/** Dal dataset: porta al passaggio, appena il documento è pronto. */
+export async function mostra(id) {
+  await caricamento;
+  if (!dati.evidenze?.[id]) return;
+  attivo = id; disegna(); q.layout(); mostraScheda(id); vai(id);
+}
+
 /** Il riquadro sta sotto il passaggio, dentro la finestra; sul telefono lo mette in basso lo stile. */
 export function colloca() {
   if (!aperta) return;
@@ -371,7 +459,7 @@ function vai(id, dovunque) {
 /** L'evidenza sotto il mouse: tra più d'una, la più breve. */
 export function sotto(x, y) {
   const qui = vicine();
-  return ordinate(dati).filter(e => q.screenRects({ aree: luogo(e).filter(p => qui.has(p.pagina)) }).some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
+  return mie().filter(e => q.screenRects({ aree: luogo(e).filter(p => qui.has(p.pagina)) }).some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
     .sort((a, b) => a.citazione.length - b.citazione.length)[0]?.id;
 }
 export async function apri(id) {
@@ -387,16 +475,16 @@ export async function apri(id) {
 // ------------------------------------------------------------ pannello
 const visibili = () => {
   const k = norm(cercato).out;
-  return ordinate(dati).filter(e => (!filtro || e.categoria === filtro) && (!k || norm([e.citazione, e.parafrasi, e.interpretazione, e.note, e.sezione, categoria(e).nome].join("\n")).out.includes(k)));
+  return mie().filter(e => (!filtro || e.categoria === filtro) && (!k || norm([e.citazione, e.citazione_corretta, e.parafrasi, e.interpretazione, e.note, e.sezione, ...e.tag ?? [], ...e.idee.map(i => dati.idee?.[i]?.testo), categoria(e).nome].join("\n")).out.includes(k)));
 };
 const conta = (n, uno, tanti) => n === 1 ? uno : tanti;
 function disegna() {
   if (!accesa) return;
-  const tutte = ordinate(dati), idee = new Set(tutte.flatMap(e => e.idee)).size, l = visibili();
+  const tutte = mie(), idee = new Set(tutte.flatMap(e => e.idee)).size, l = visibili();
   $("rtot").textContent = conta(tutte.length, T`1 passaggio`, T`${tutte.length} passaggi`) + " · " + conta(idee, T`1 idea`, T`${idee} idee`);
   $("noteb").textContent = tutte.length ? T`Evidenze · ${tutte.length}` : T`Evidenze`;
   // Le categorie dello schema e quelle, tolte dallo schema, che questo documento usa ancora.
-  const cat = [...R().schema.categorie], quante = new Map();
+  const cat = [...schema().categorie], quante = new Map();
   for (const e of tutte) { quante.set(e.categoria, (quante.get(e.categoria) ?? 0) + 1); if (!cat.some(c => c.id === e.categoria)) cat.push(categoria(e)); }
   if (filtro && !cat.some(c => c.id === filtro)) filtro = null;
   $("rconta").replaceChildren(...cat.filter(c => quante.has(c.id)).map(c => {
@@ -405,17 +493,37 @@ function disegna() {
     b.onclick = () => { filtro = filtro === c.id ? null : c.id; disegna(); };
     return b;
   }));
-  $("rq").hidden = !tutte.length; $("resporta").disabled = !tutte.length;
-  $("rlista").replaceChildren(...errore ? [crea("p", "warn", errore)] : l.length ? l.map(scheda)
+  $("rq").hidden = !tutte.length; $("resporta").disabled = !tutte.length && !archivio.attivo();
+  disegnaProgetto(tutte);
+  const perIdea = new Map(); for (const e of tutte) for (const i of e.idee) perIdea.set(i, [...perIdea.get(i) ?? [], e]);
+  $("rlista").replaceChildren(...errore ? [crea("p", "warn", errore)] : l.length ? l.map(e => scheda(e, perIdea))
     : [crea("p", "hint", tutte.length ? T`Nessuna evidenza corrisponde.` : q.tocco() ? T`Tieni premuto sul testo, regola la selezione e tocca una categoria.` : T`Seleziona un passaggio e scegli una categoria. Con la scorciatoia, per esempio Alt+G, si salva subito.`)]);
 }
-function scheda(e) {
+/** Progetto, stato e tempo in cima al pannello, e l'invito quando questo documento è fuori dal progetto. */
+function disegnaProgetto(tutte) {
+  const p = archivio.attivo(), dentro = archivio.ambito(qui()), a = p && archivio.mondo.size ? archivio.avanzamento() : null;
+  $("rprog").textContent = p ? p.nome + (a ? ` · ${a.finiti}/${a.tutti}` : "") : T`Progetti`;
+  $("rstat").textContent = NOMI_STATO[statoDi(dati, pid(), { aperto: true, quante: tutte.length })];
+  const altri = new Map();
+  if (!dentro) for (const e of Object.values(dati.evidenze ?? {})) if (!archivio.libera(e, qui())) altri.set(e.progetto, (altri.get(e.progetto) ?? 0) + 1);
+  const riga = (testo, bottone, f) => { const x = crea("p", "hint", testo + " "), b = crea("button", "bordo", bottone); b.onclick = async () => { if (!(await salva())) return; try { await f(); } catch (e) { q.toast(e, { err: true }); } }; x.append(b); return x; };
+  const l = [...altri].map(([id, n]) => riga(conta(n, T`1 evidenza è nel progetto «${archivio.progetti.get(id).nome}».`, T`${n} evidenze sono nel progetto «${archivio.progetti.get(id).nome}».`), T`Passa al progetto`, () => archivio.scegli(id)));
+  if (p && !dentro && qui()) l.push(riga(T`Questo documento non fa parte di «${p.nome}».`, T`Aggiungilo`, async () => { const r = await archivio.aggiungi([qui()]); if (r.errori.length || !r.aggiunti) q.toast(r.errori[0] ?? T`Nel progetto c'è già un documento con lo stesso contenuto`, { err: true }); }));
+  $("rproavv").hidden = !l.length; $("rproavv").replaceChildren(...l);
+  disegnaTempo();
+}
+function scheda(e, perIdea) {
   const c = categoria(e), x = crea("article", "evi" + (e.id === attivo ? " on" : "")), testa = crea("header");
   x.dataset.id = e.id; x.tabIndex = 0; x.style.setProperty("--c", c.colore);
   testa.append(crea("b", "", c.nome), crea("span", "", dove(e)));
   x.append(testa);
   if (e.parafrasi) x.append(crea("p", "par", e.parafrasi));
   x.append(crea("p", "cit", e.citazione || T`Area della pagina`));
+  if (e.sottocategoria || e.tag?.length) x.append(crea("p", "tag", [e.sottocategoria, ...(e.tag ?? []).map(t => "#" + t)].filter(Boolean).join(" · ")));
+  for (const i of e.idee) {
+    const testo = dati.idee?.[i]?.testo, altre = perIdea.get(i).filter(x => x.id !== e.id), pagine = [...new Set(altre.map(x => x.posizioni[0]?.pagina))];
+    if (testo || altre.length) x.append(crea("p", "idea", [T`Idea` + (testo ? `: ${testo}` : ""), altre.length ? T`anche a p. ${pagine.join(", ")}` : ""].filter(Boolean).join(" · ")));
+  }
   if (e.motivo) x.append(crea("p", "warn", MOTIVI[e.motivo] ?? e.motivo));
   if (info && e.versione !== info.sha256) {
     const r = spostate.get(e.id), w = crea("p", "warn", r ? T`Raccolta su un'altra versione del documento: pagina e righe sono di quella` : T`Raccolta su un'altra versione del documento: qui il passaggio non si ritrova`);
@@ -425,6 +533,8 @@ function scheda(e) {
   if (e.id === attivo) {
     const z = crea("div", "azioni"), b = (t, f) => { const b = crea("button", "bordo", t); b.onclick = ev => { ev.stopPropagation(); f(); }; z.append(b); };
     b(T`Modifica`, () => apri(e.id));
+    b(T`Idee…`, () => q.idee(e.id));
+    b(T`Duplica`, () => duplica(e.id));
     b(T`Copia`, async () => { try { await navigator.clipboard.writeText(`«${e.citazione}» (${q.doc().nome}, ${dove(e)})`); q.toast("Citazione copiata", { breve: true }); } catch { q.toast("Il browser non mi ha lasciato copiare.", { err: true }); } });
     b(T`Elimina`, () => togli(e.id));
     x.append(z);
@@ -441,7 +551,7 @@ const lettera = e => (/^[a-z0-9]$/i.test(e.key) ? e.key : /^(?:Key|Digit)(.)$/.e
 export function tasto(e, scrive) {
   if (document.querySelector("dialog[open]")) return false;
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.getModifierState?.("AltGraph")) {
-    const l = lettera(e), c = R().schema.categorie.find(c => c.tasto && c.tasto === l);
+    const l = lettera(e), c = schema().categorie.find(c => c.tasto && c.tasto === l);
     if (!c && l !== "E") return false;
     if (e.repeat) return true;
     if (!aperta) { const p = q.selezione(); if (p) prendi(p); }
@@ -473,35 +583,86 @@ export function tasto(e, scrive) {
 }
 
 // ------------------------------------------------------------ schema di codifica
-let bozzaSchema = [];
-function apriSchema() {
-  bozzaSchema = structuredClone(R().schema.categorie);
-  $("rchi").value = R().ricercatore; $("rserr").textContent = "";
-  $("rsv").textContent = T`Schema «${R().schema.nome}», versione ${R().schema.versione}`;
-  disegnaSchema(); $("rschema").showModal();
+/** Lo schema del progetto attivo o, senza progetto, quello del programma. */
+export function apriSchema(p = qui() ? archivio.ambito(qui()) : archivio.attivo()) {
+  finestraSchema.apri(p?.schema ?? R().schema, p ? p.ricercatore || R().ricercatore : R().ricercatore, async (schema, ricercatore) => {
+    if (p) await archivio.salvaProgetto(p.id, { schema, ricercatore }); else { Object.assign(R(), { schema, ricercatore }); ricorda(); }
+    if (aperta) mostraRiquadro(valori());
+    disegna(); q.layout();
+  });
 }
-function disegnaSchema(fuoco) {
-  $("rcat").replaceChildren(...bozzaSchema.map((c, i) => {
-    const r = crea("div", "cat"), campo = (k, attr) => { const x = crea("input"); Object.assign(x, attr); x.value = c[k] ?? ""; x.oninput = () => { c[k] = k === "tasto" ? x.value = x.value.toUpperCase() : x.value; $("rserr").textContent = ""; }; return x; };
-    const colore = campo("colore", { type: "color", title: T`Colore` }); colore.setAttribute("aria-label", T`Colore`);
-    const nome = campo("nome", { placeholder: T`Nome della categoria`, spellcheck: false }); nome.setAttribute("aria-label", T`Nome della categoria`); nome.className = "nome";
-    const alt = crea("label", "alt", "Alt +"), t = campo("tasto", { maxLength: 1, title: T`Scorciatoia da tastiera` }); t.setAttribute("aria-label", T`Scorciatoia da tastiera`); alt.append(t);
-    const via = crea("button", "", "✕"); via.type = "button"; via.title = T`Togli dallo schema`; via.setAttribute("aria-label", T`Togli ${c.nome}`); via.onclick = () => { bozzaSchema.splice(i, 1); disegnaSchema(); };
-    const altro = crea("details"), s = crea("summary", "", T`Codice e definizione`), cod = campo("codice", { placeholder: T`Codice`, spellcheck: false }), def = crea("textarea");
-    cod.setAttribute("aria-label", T`Codice`); def.rows = 2; def.placeholder = T`Definizione: quando un passaggio appartiene a questa categoria`; def.setAttribute("aria-label", T`Definizione`); def.value = c.definizione ?? ""; def.oninput = () => { c.definizione = def.value; };
-    altro.append(s, cod, def); r.append(colore, nome, alt, via, altro);
-    return r;
+
+// ------------------------------------------------------------ stato del documento e tempo di lavoro
+let orologio = null; // { path, progetto, id, c: Cronometro, scritto }
+let pausa = false;
+const tempoSi = () => !!R().tempo?.si;
+/** Che cosa si sta facendo: si legge, si codifica un passaggio nuovo o si riguarda ciò che c'è già. */
+const cosaFaccio = () => aperta?.id || dati.codifica?.[pid()]?.stato === "verificare" ? COSE[2] : aperta ? COSE[1] : COSE[0];
+function passo() {
+  if (!accesa || !qui() || !tempoSi() || !info || errore) return chiudiTempo();
+  const ora = Date.now(), progetto = pid();
+  if (orologio && (orologio.path !== qui() || orologio.progetto !== progetto)) chiudiTempo();
+  orologio ??= { path: qui(), progetto, id: nuovoId("se"), c: new Cronometro(ora, R().tempo.soglia), scritto: 0 };
+  orologio.c.passo(ora, cosaFaccio(), { fuoco: document.hasFocus() && !document.hidden, pausa: pausa || !!q.occupato() });
+  if (ora - (orologio.scritto || orologio.c.inizio) >= 60000) scriviTempo();
+  disegnaTempo();
+}
+const attivoMs = c => COSE.reduce((a, k) => a + c.ms[k], 0);
+function scriviTempo() {
+  const o = orologio;
+  if (!o || attivoMs(o.c) < 5000) return Promise.resolve(); // un'occhiata non è una sessione
+  o.scritto = Date.now();
+  return archivio.applica([{ path: o.path, cambi: { tempi: { [o.id]: o.c.sessione({ progetto: o.progetto, ricercatore: archivio.chi(o.path) }) } } }]).catch(() => {}); // riprova da sé al prossimo minuto
+}
+/** Fine di una sessione: si scrive ciò che manca. */
+export function chiudiTempo() { const f = scriviTempo(); orologio = null; return f; }
+function secondi() {
+  const t = riepilogo(dati, pid()), ora = orologio?.path === qui() ? attivoMs(orologio.c) / 1000 : 0, gia = dati.tempi?.[orologio?.id];
+  return t.attivo - (gia ? COSE.reduce((a, k) => a + (gia[k + "_s"] ?? 0), 0) : 0) + ora;
+}
+function disegnaTempo() {
+  const b = $("rtempo");
+  b.hidden = !tempoSi(); if (b.hidden) return;
+  const t = (pausa ? "▶ " : "❚❚ ") + durata(secondi());
+  if (b.textContent !== t) { b.textContent = t; b.title = pausa ? T`In pausa: riprendi a misurare il tempo` : T`Tempo di lavoro stimato: metti in pausa`; b.setAttribute("aria-label", b.title); }
+}
+async function apriStato() {
+  if (!(await salva())) return;
+  await caricamento;
+  if (errore || !info) return q.toast(errore || "Il documento non è ancora pronto", { err: true });
+  await scriviTempo();
+  const l = mie(), stato = statoDi(dati, pid(), { aperto: true, quante: l.length }), mio = soltanto(dati, archivio.mia(qui())), c = dati.codifica?.[pid()] ?? {};
+  $("rstati").replaceChildren(...STATI.filter(k => k !== "congelato").map(k => {
+    const x = crea("label"), r = crea("input"); r.type = "radio"; r.name = "rstato"; r.value = k; r.checked = k === stato;
+    r.disabled = !!l.length && ["nuovo", "lettura", "vuoto"].includes(k); x.append(r, crea("span", "", NOMI_STATO[k])); return x;
   }));
-  if (fuoco != null) $("rcat").children[fuoco]?.querySelector(".nome").focus();
+  $("rassenti").replaceChildren(...schema().categorie.map(k => {
+    const x = crea("label"), r = crea("input"), n = conteggio(mio, pid(), k.id); r.type = "checkbox"; r.value = k.id; r.disabled = n > 0; r.checked = n === 0;
+    x.append(r, crea("span", "", n > 0 ? `${k.nome} · ${n}` : k.nome)); return x;
+  }));
+  $("rtsi").checked = tempoSi(); $("rtsoglia").value = R().tempo?.soglia ?? 3; $("rtdich").value = c.tempo_dichiarato ?? "";
+  const t = riepilogo(dati, pid(), l.length);
+  $("rtinfo").textContent = t.sessioni ? T`Stima finora: lettura ${durata(t.lettura)}, codifica ${durata(t.codifica)}, revisione ${durata(t.revisione)}. Sessioni: ${t.sessioni}. Documento aperto per ${durata(t.aperto)}.` + (t.medio ? " " + T`In media ${durata(t.medio)} per evidenza.` : "") : "";
+  $("rstatd").showModal();
 }
-function salvaSchema(e) {
-  e.preventDefault();
-  const l = bozzaSchema.map(c => ({ ...c, nome: c.nome.trim(), codice: (c.codice ?? "").trim() || codiceDi(c.nome), definizione: (c.definizione ?? "").trim() })), no = erroreSchema(l);
-  if (no) { $("rserr").textContent = tr(no[1]); $("rcat").children[no[0]]?.querySelector(".nome").focus(); return; }
-  const s = R(); s.schema = aggiornaSchema(s.schema, l); s.ricercatore = $("rchi").value.trim();
-  ricorda(); $("rschema").close();
-  if (aperta) chip();
-  disegna(); q.layout();
+async function salvaStato(ev) {
+  ev.preventDefault();
+  const soglia = +$("rtsoglia").value, dich = $("rtdich").value.trim().replace(",", ".");
+  if (!(soglia >= 1)) { $("rtsoglia").focus(); return q.toast("I minuti devono essere un numero da 1 in su", { err: true }); }
+  if (dich && !(+dich >= 0)) { $("rtdich").focus(); return q.toast("I minuti devono essere un numero", { err: true }); }
+  R().tempo = { si: $("rtsi").checked, soglia }; pausa = false; ricorda();
+  const c = dati.codifica?.[pid()] ?? {}, l = mie(), stato = document.querySelector("[name=rstato]:checked")?.value, prima = statoDi(dati, pid(), { aperto: true, quante: l.length });
+  const segnate = [...$("rassenti").querySelectorAll("input:checked:not(:disabled)")].map(x => x.value), ora = new Date().toISOString(), assenti = Object.fromEntries(segnate.map(k => [k, c.assenti?.[k] ?? ora]));
+  const dopo = {};
+  if (stato && stato !== prima) dopo.stato = stato;
+  if (!uguali(Object.keys(assenti).sort(), Object.keys(c.assenti ?? {}).sort())) dopo.assenti = assenti;
+  if ((dich ? +dich : null) !== (c.tempo_dichiarato ?? null)) dopo.tempo_dichiarato = dich ? +dich : null;
+  if (!orologio && R().tempo.si) passo();
+  if (Object.keys(dopo).length) {
+    dopo.ricercatore = archivio.chi(qui()); dopo.modificata = ora;
+    if (!(await registra("stato", { documento: await documento(), codifica: { [pid()]: dopo } }, { codifica: { [pid()]: dati.codifica?.[pid()] ? Object.fromEntries(Object.keys(dopo).map(k => [k, c[k] ?? null])) : null } }))) return;
+  }
+  $("rstatd").close(); disegna();
 }
 
 // ------------------------------------------------------------ dati del documento ed esportazione
@@ -527,36 +688,13 @@ async function salvaDocumento(e) {
 }
 async function apriEsporta() {
   if (!(await salva())) return;
-  const altri = S.schede.length > 1;
-  $("rtutti").hidden = !altri; $("rtuttin").textContent = T`Tutti i documenti aperti nelle schede (${S.schede.length})`;
-  if (!altri) document.querySelector("[name=rcosa][value=uno]").checked = true;
-  document.querySelector(`[name=rsep][value="${R().sep}"]`).checked = true;
-  $("resp").showModal();
-}
-async function esporta() {
-  const tutti = document.querySelector("[name=rcosa]:checked").value === "tutti", d = q.doc(), sep = R().sep = document.querySelector("[name=rsep]:checked").value;
-  ricorda(); $("resp").close();
-  try {
-    const l = [];
-    for (const s of tutti ? S.schede : [d]) l.push(...dataset(s.path === d.path ? dati : await invoke("read_research", { path: s.path }), s.nome, R().schema));
-    if (!l.length) return q.toast("Non ci sono evidenze da esportare");
-    const { testo, lunghi } = csv(l, { sep });
-    await consegna(tutti ? T`Evidenze.csv` : d.nome.replace(/\.[^.]*$/, "") + ".csv", testo, T`Esporta le evidenze`,
-      conta(l.length, T`1 evidenza`, T`${l.length} evidenze`) + (lunghi ? "\n" + T`Attenzione: ${lunghi} testi superano il limite di Excel (32.767 caratteri per cella). Nel file sono interi, ma Excel li taglierebbe.` : ""), !!lunghi);
-  } catch (e) { q.toast(e, { err: true }); }
-}
-async function esportaRighe() {
-  $("resp").close();
-  const d = q.doc();
-  try { await consegna(d.nome.replace(/\.[^.]*$/, "") + ".righe.txt", "\uFEFF" + await testoNumerato(righe, [`documento: ${d.nome}`, `sha256 del file: ${info.sha256}`]), T`Esporta il testo numerato`, T`Testo con i numeri di riga`); }
-  catch (e) { q.toast(e, { err: true }); }
-}
-async function consegna(nome, testo, titolo, cosa, err = false) {
-  const out = await invoke("ask_save_text", { path: q.doc().path, nome, titolo });
-  if (!out) return;
-  await invoke("write_text", { out, testo });
-  if (WEB) return q.offri(out, T`Pronto ${out}: ${cosa}`, err);
-  q.toast(T`Salvato ${out.split(/[\\/]/).pop()}: ${cosa}`, { err, button: "Mostra nella cartella", run: () => invoke("reveal", { path: out }) });
+  await scriviTempo();
+  const d = q.doc(), uno = { nome: T`Questo documento`, path: d.path, file: d.nome.replace(/\.[^.]*$/, ""), voci: () => [{ nome: d.nome, path: d.path, sha256: info?.sha256, aperto: true, dati: soltanto(dati, archivio.mia(d.path)) }] };
+  const p = archivio.ambito(d.path), tutti = p ? { nome: T`Tutto il progetto (${Object.keys(p.documenti).length} documenti)`, file: p.nome } : { nome: T`Tutti i documenti aperti nelle schede (${S.schede.length})`, file: T`Evidenze` };
+  if (!p && archivio.attivo() || !p && S.schede.length < 2) return esportazione.apri([uno]);
+  try { await archivio.leggi(); } catch (e) { return q.toast(e, { err: true }); }
+  if (archivio.illeggibili.size) q.toast([...archivio.illeggibili.values()][0], { err: true });
+  esportazione.apri([uno, { ...tutti, path: d.path, voci: () => archivio.visibile() }]);
 }
 
 export function avvia(contesto) {
@@ -575,9 +713,16 @@ export function avvia(contesto) {
   $("rq").oninput = () => { cercato = $("rq").value; disegna(); };
   $("rrighe").value = R().righe;
   $("rrighe").onchange = () => { R().righe = $("rrighe").value; ricorda(); disegna(); q.layout(); q.box.focus({ preventScroll: true }); };
-  $("rimpo").onclick = async () => { if (await salva()) apriSchema(); }; $("rsform").onsubmit = salvaSchema; $("rsno").onclick = () => $("rschema").close();
-  $("rcagg").onclick = () => { bozzaSchema.push({ id: nuovoId("ca"), nome: "", codice: "", definizione: "", colore: TINTE.find(t => !bozzaSchema.some(c => c.colore === t)) ?? "#a5b4cc", tasto: "" }); disegnaSchema(bozzaSchema.length - 1); };
+  $("rimpo").onclick = async () => { if (await salva()) apriSchema(); };
   $("rdoc").onclick = apriDocumento; $("rbform").onsubmit = salvaDocumento; $("rbno").onclick = () => $("rbib").close();
-  $("resporta").onclick = apriEsporta; $("respno").onclick = () => $("resp").close(); $("respsi").onclick = esporta; $("resprighe").onclick = esportaRighe;
+  $("resporta").onclick = apriEsporta;
+  $("rstat").onclick = apriStato; $("rstatf").onsubmit = salvaStato; $("rstatno").onclick = () => $("rstatd").close();
+  $("rprog").onclick = async () => { if (await salva()) q.progetti(); };
+  $("rtempo").onclick = () => { pausa = !pausa; disegnaTempo(); q.box.focus({ preventScroll: true }); };
+  for (const e of ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"]) addEventListener(e, () => orologio?.c.vivo(Date.now()), { capture: true, passive: true });
+  setInterval(passo, 1000);
+  finestraSchema.avvia(q);
+  esportazione.avvia({ ...q, righe: () => accesa && righe && info && q.doc() ? async () => [q.doc().nome.replace(/\.[^.]*$/, "") + ".righe.txt", "\uFEFF" + await testoNumerato(righe, [`documento: ${q.doc().nome}`, `sha256 del file: ${info.sha256}`])] : null });
+  archivio.quandoCambia(altrove);
   $("rchiudi").onclick = () => mostraPannello(false);
 }

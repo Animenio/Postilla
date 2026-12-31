@@ -7,11 +7,11 @@
   // ---------------------------------------------------------------- archivio
   // doc: nome -> { nome, impronta, mtime }        byte: impronta -> ArrayBuffer (una copia sola)
   // note: nome -> { file, mtime }                 versioni: nome -> [{ n, quando, impronta, …, file, ricerca? }]
-  // ricerca: nome -> evidenze della Modalità Ricerca (come ricerca.rs)
-  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca"];
+  // ricerca: nome -> evidenze della Modalità Ricerca (come ricerca.rs)      progetti: id -> progetto (come progetti.rs)
+  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca", "progetti"];
   let base;
   const apriBase = () => base ??= new Promise((ok, ko) => {
-    const r = indexedDB.open("postilla", 2);
+    const r = indexedDB.open("postilla", 3);
     r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); base = null; }; ok(r.result); };
     r.onerror = () => { base = null; ko(Error("Questo browser non permette di conservare i documenti (navigazione privata?).")); };
@@ -146,7 +146,7 @@
       else dati = dati.slice();
       if (crc(dati) !== e.c) throw Error("il file è danneggiato");
       return dati;
-    }, { ha: nome => voci.has(nome) });
+    }, { ha: nome => voci.has(nome), nomi: () => [...voci.keys()] });
   }
   const json = b => JSON.parse(new TextDecoder().decode(b));
 
@@ -167,12 +167,12 @@
   const SOLO_PDF = "Su iPhone, iPad e nel browser Postilla legge solo i PDF. Salva prima il documento come PDF, poi aprilo qui.";
   const ora = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); };
   const PRIMA = "prima di aprire il file aggiornato";
-  const progetti = new Map(); // file .postilla scelti, in attesa di open_project
+  const progetti = new Map(); // file .postilla e .postilla-ricerca scelti, in attesa di essere aperti
 
   /** Mette un PDF nell'archivio e restituisce il suo nome, oppure `null` se si annulla. */
   async function importa(file) {
     const nome = file.name.normalize("NFC").replace(/[\\/]/g, "-");
-    if (/\.postilla(\.zip)?$/i.test(nome)) { const p = nome.replace(/\.zip$/i, ""); progetti.set(p, file); return p; }
+    if (/\.postilla(-ricerca)?(\.zip)?$/i.test(nome)) { const p = nome.replace(/\.zip$/i, ""); progetti.set(p, file); return p; }
     if (WORD.test(nome)) throw Error(`${nome}: ${SOLO_PDF}`);
     const buf = await file.arrayBuffer().catch(() => { throw Error(`Non riesco a leggere ${nome}: se è su iCloud, aspetta che sia scaricato e riprova.`); }), b = new Uint8Array(buf);
     if (!new TextDecoder("latin1").decode(b.subarray(0, 1024)).includes("%PDF-")) throw Error(`${nome} non è un PDF.`);
@@ -239,6 +239,114 @@
     });
   }
 
+  // ---------------------------------------------------------------- Modalità Ricerca (come ricerca.rs e progetti.rs)
+  const sha256 = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
+  const unisciCampi = (a, da) => { for (const [k, v] of Object.entries(da)) if (v === null) delete a[k]; else a[k] = v; };
+  const unisciVoci = (tutte, voci) => { for (const [id, m] of Object.entries(voci)) if (m === null) delete tutte[id]; else if (tutte[id]) unisciCampi(tutte[id], m); else tutte[id] = m; };
+  /** `cambi`: raccolta -> id -> campi; un valore nullo toglie. */
+  async function cambiaRicerca(t, path, cambi) {
+    const f = await t.leggi("ricerca", path) ?? {};
+    for (const [nome, voci] of Object.entries(cambi)) (nome === "documento" ? unisciCampi : unisciVoci)(f[nome] ??= {}, voci);
+    f.formato = 1;
+    await t.scrivi("ricerca", path, f);
+    return f;
+  }
+  /** Le evidenze di un'altra copia: vince la voce modificata per ultima, nulla si toglie. */
+  async function fondi(t, path, nuovi) {
+    const qui = await t.leggi("ricerca", path) ?? {}, cambi = {};
+    for (const k of ["schemi", "idee", "evidenze", "codifica", "tempi"]) cambi[k] = Object.fromEntries(Object.entries(nuovi[k] ?? {}).filter(([id, v]) => { const o = qui[k]?.[id]; return !o || (v.modificata ?? "") > (o.modificata ?? ""); }));
+    cambi.documento = Object.fromEntries(Object.entries(nuovi.documento ?? {}).filter(([c]) => qui.documento?.[c] === undefined));
+    if (qui.documento?.versioni) { const v = { ...qui.documento.versioni }; for (const [h, x] of Object.entries(nuovi.documento?.versioni ?? {})) if (!v[h]) v[h] = { ...x, n: Object.keys(v).length + 1 }; cambi.documento.versioni = v; }
+    await cambiaRicerca(t, path, cambi);
+    return Object.keys(cambi.evidenze).length;
+  }
+  /** Impronta -> nome, per tutti i documenti del dispositivo. */
+  async function impronte() {
+    const out = new Map();
+    for (const d of await legge(t => t.tutti("doc"))) { const b = await legge(t => t.leggi("byte", d.impronta)); if (b) out.set(await sha256(b), d.nome); }
+    return out;
+  }
+  /** Di un documento, solo ciò che riguarda un progetto. */
+  function solo(d, id) {
+    const f = (k, si) => Object.fromEntries(Object.entries(d[k] ?? {}).filter(([i, v]) => si(i, v))), evidenze = f("evidenze", (_, e) => e.progetto === id), l = Object.values(evidenze), idee = new Set(l.flatMap(e => e.idee)), schemi = new Set(l.map(e => e.schema));
+    return { formato: 1, documento: d.documento ?? {}, schemi: f("schemi", i => schemi.has(i)), idee: f("idee", i => idee.has(i)), codifica: f("codifica", i => i === id), tempi: f("tempi", (_, t) => t.progetto === id), evidenze };
+  }
+  const ID = /^[a-z0-9-]{1,79}$/i, NUOVO = "Questo progetto è stato salvato con una versione più recente di Postilla: aggiorna il programma per aprirlo.";
+  async function pacchetto(path) {
+    const f = progetti.get(path);
+    if (!f) throw Error("Scegli di nuovo il file del progetto.");
+    let voce, p;
+    try { voce = apriZip(await f.arrayBuffer()); p = json(await voce("progetto.json")); } catch (e) { throw Error(`Non riesco ad aprire ${path}: ${e.message}`); }
+    if ((p.formato ?? 1) > 1) throw Error(NUOVO);
+    if (!ID.test(p.id ?? "") || !p.documenti || !Object.keys(p.documenti).every(k => ID.test(k))) throw Error(`Non riesco ad aprire ${path}: non è un progetto di ricerca`);
+    return { voce, p };
+  }
+  const salvaProgetto = async (t, id, { documenti, ...campi }) => {
+    const p = await t.leggi("progetti", id) ?? {};
+    if (documenti) unisciVoci(p.documenti ??= {}, documenti);
+    unisciCampi(p, campi); Object.assign(p, { id, formato: 1 });
+    await t.scrivi("progetti", id, p);
+    return p;
+  };
+  const ricercaComandi = {
+    research_projects: () => legge(t => t.tutti("progetti")),
+    save_research_project: ({ id, cambi }) => scrive(t => salvaProgetto(t, id, cambi)),
+    delete_research_project: ({ id }) => scrive(t => t.togli("progetti", id)),
+    read_research: ({ paths }) => legge(t => Promise.all(paths.map(async p => ({ esiste: !!(await t.leggi("doc", p)), dati: await t.leggi("ricerca", p) ?? {}, errore: null })))),
+    update_research: ({ modifiche }) => scrive(async t => {
+      const out = [];
+      for (const [p, c] of modifiche) { if (!(await t.leggi("doc", p)) && !(await t.leggi("ricerca", p))) throw Error(`Il documento non c'è più: ${p}`); out.push(await cambiaRicerca(t, p, c)); }
+      return out;
+    }),
+    async describe_docs({ paths }) {
+      const out = [];
+      for (const path of paths) { const b = await legge(async t => { const d = await t.leggi("doc", path); return d && t.leggi("byte", d.impronta); }); out.push({ path, nome: path, sha256: b ? await sha256(b) : "", peso: b?.byteLength ?? 0, errore: b ? null : "non è più su questo dispositivo" }); }
+      return out;
+    },
+    folder_docs: () => [],
+    async find_docs({ mancanti }) {
+      const m = await impronte(), out = {};
+      for (const d of mancanti) { const p = m.get(d.sha256); if (!p) continue; out[d.chiave] = p; if (p !== d.path) await scrive(async t => { const r = await t.leggi("ricerca", d.path); if (r) await fondi(t, p, r); }); }
+      return out;
+    },
+    async export_research_project({ id, out, documenti }) {
+      let senza = 0; const testo = x => new TextEncoder().encode(JSON.stringify(x, null, 2));
+      const voci = await legge(async t => {
+        const p = await t.leggi("progetti", id), l = [], docs = {};
+        for (const [k, { path, ...d }] of Object.entries(p.documenti ?? {})) {
+          docs[k] = d; l.push([`evidenze/${k}.json`, testo(solo(await t.leggi("ricerca", path) ?? {}, id))]);
+          if (documenti) { const x = await t.leggi("doc", path), b = x && await t.leggi("byte", x.impronta); if (b) l.push([`documenti/${k}/${path}`, new Uint8Array(b)]); else senza++; }
+        }
+        return [...l, ["progetto.json", testo({ ...p, documenti: docs })]];
+      });
+      pronti.clear(); pronti.set(out, new File([zip(voci)], out, { type: "application/octet-stream" }));
+      return senza;
+    },
+    async peek_research_project({ path }) { const { p } = await pacchetto(path); return { id: p.id, nome: p.nome, esiste: !!(await legge(t => t.leggi("progetti", p.id))), documenti: Object.keys(p.documenti).length }; },
+    async import_research_project({ path }) {
+      const { voce, p } = await pacchetto(path), m = await impronte(), lette = [];
+      progetti.delete(path);
+      for (const [k, d] of Object.entries(p.documenti)) {
+        const dentro = voce.nomi().find(n => n.startsWith(`documenti/${k}/`)), byte = dentro && !m.has(d.sha256) && /\.pdf$/i.test(dentro) ? (await voce(dentro)).buffer : null;
+        lette.push({ k, d, dati: json(await voce(`evidenze/${k}.json`)), byte, nome: (dentro?.slice(`documenti/${k}/`.length) ?? d.nome).replace(/[\\/]/g, "-") });
+      }
+      navigator.storage?.persist?.().catch(() => {});
+      return scrive(async t => {
+        const vecchio = await t.leggi("progetti", p.id), documenti = {}; let evidenze = 0, assenti = 0;
+        for (const { k, d, dati, byte, nome } of lette) {
+          const gia = vecchio?.documenti?.[k]?.path; let dove = gia && await t.leggi("doc", gia) ? gia : m.get(d.sha256);
+          if (!dove) {
+            dove = await libero(t, nome);
+            if (byte) { const fp = impronta(new Uint8Array(byte)); await t.scrivi("byte", fp, byte); await t.scrivi("doc", dove, { nome: dove, impronta: fp, mtime: adesso() }); } else assenti++;
+          }
+          evidenze += await fondi(t, dove, dati); documenti[k] = { ...d, path: dove, nome: dove };
+        }
+        const { documenti: _, ...campi } = p, tieni = vecchio && (vecchio.modificato ?? "") >= (p.modificato ?? "");
+        return { progetto: await salvaProgetto(t, p.id, { ...tieni ? {} : campi, documenti }), evidenze, assenti, cartella: null };
+      });
+    },
+  };
+
   // ---------------------------------------------------------------- file da consegnare
   const pronti = new Map(); // nome -> File, in attesa di essere condiviso
   const tocco = matchMedia("(pointer: coarse)");
@@ -299,6 +407,7 @@
 
   // ---------------------------------------------------------------- comandi
   const comandi = {
+    ...ricercaComandi,
     startup_file: () => null, requests: () => [], lux: () => null, title_bar: () => null, default_folders: () => [], pick_folder: () => null,
     async load_state() { return { ...await legge(t => t.leggi("app", "stato")), cartelle: ["dispositivo"] }; },
     save_state: ({ stato }) => scrive(t => t.scrivi("app", "stato", stato)),
@@ -307,7 +416,7 @@
     pick_files: () => new Promise((ok, ko) => {
       const i = document.createElement("input");
       i.type = "file"; i.multiple = true; i.hidden = true; i.id = "scegli";
-      if (!tocco.matches) i.accept = ".pdf,.postilla";
+      if (!tocco.matches) i.accept = ".pdf,.postilla,.postilla-ricerca";
       i.onchange = () => { i.remove(); importaTutti([...i.files]).then(ok, ko); };
       i.oncancel = () => { i.remove(); ok([]); };
       document.getElementById("scegli")?.remove(); document.body.append(i); i.click();
@@ -374,6 +483,7 @@
         const v = await t.leggi("versioni", path), r = await t.leggi("ricerca", path);
         for (const s of ["doc", "note", "versioni", "ricerca"]) await t.togli(s, path);
         if (r) await t.scrivi("ricerca", p, r);
+        for (const x of await t.tutti("progetti")) { const l = Object.values(x.documenti ?? {}).filter(d => d.path === path); for (const d of l) d.path = d.nome = p; if (l.length) await t.scrivi("progetti", x.id, x); }
         await t.scrivi("doc", p, { ...d, nome: p });
         if (n) await t.scrivi("note", p, { ...n, file: { ...n.file, documento: p } });
         if (v) await t.scrivi("versioni", p, v);
@@ -383,25 +493,15 @@
     async load_research({ path, impronta }) {
       const { d, r } = await legge(async t => ({ d: await t.leggi("doc", path), r: await t.leggi("ricerca", path) }));
       if (d?.impronta !== impronta) throw Error("Il documento è cambiato nel frattempo: aprilo di nuovo e riprova.");
-      const h = await crypto.subtle.digest("SHA-256", await comandi.read_pdf({ impronta }));
-      return { dati: r ?? {}, sha256: [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join(""), pagine: null };
+      const b = await comandi.read_pdf({ impronta });
+      return { dati: r ?? {}, sha256: await sha256(b), peso: b.byteLength, pagine: null };
     },
-    read_research: ({ path }) => legge(async t => await t.leggi("ricerca", path) ?? {}),
-    /** `cambi`: raccolta -> id -> campi; un valore nullo toglie. Come ricerca::update. */
     save_research: ({ path, cambi }) => scrive(async t => {
       if (!(await t.leggi("doc", path))) throw Error("Questo documento non è più sul dispositivo.");
-      const f = await t.leggi("ricerca", path) ?? {}, unisci = (a, da) => { for (const [k, v] of Object.entries(da)) if (v === null) delete a[k]; else a[k] = v; };
-      for (const [nome, voci] of Object.entries(cambi)) {
-        const tutte = f[nome] ??= {};
-        if (nome === "documento") unisci(tutte, voci);
-        else for (const [id, m] of Object.entries(voci)) if (m === null) delete tutte[id]; else if (tutte[id]) unisci(tutte[id], m); else tutte[id] = m;
-      }
-      f.formato = 1;
-      await t.scrivi("ricerca", path, f);
-      return f;
+      return cambiaRicerca(t, path, cambi);
     }),
     ask_save_text: ({ nome }) => nome,
-    write_text: ({ out, testo }) => { pronti.clear(); pronti.set(out, new File([testo], out, { type: /csv$/.test(out) ? "text/csv" : "text/plain" })); },
+    write_export: ({ out, dati }) => { pronti.clear(); pronti.set(out, new File([dati], out, { type: { csv: "text/csv", txt: "text/plain", json: "application/json", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }[spezza(out)[1].slice(1)] ?? "application/octet-stream" })); },
     ask_save: ({ path }) => `${spezza(path)[0]}.commentato.pdf`,
     async save_as({ impronta, out, note, autore }) {
       const chi = autore?.trim() || "Revisione";

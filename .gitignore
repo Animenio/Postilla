@@ -5,6 +5,7 @@ gen/schemas/
 *.note.json
 *.ricerca.json
 *.postilla
+*.postilla-ricerca
 *.docx
 *.doc
 *.pdf

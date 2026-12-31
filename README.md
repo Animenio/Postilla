@@ -67,9 +67,20 @@ Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, con
 - **Categorie**: nomi, colori, scorciatoie, codici e definizioni si cambiano. Le evidenze già raccolte ricordano con quale versione dello schema sono state codificate.
 - **Numeri di riga**: a margine, per pagina o per tutto il documento. Non dipendono da zoom, finestra o schermo. Se le righe non sono certe, Postilla lo scrive.
 - **Dati**: titolo, autori, anno, DOI e rivista. Postilla riempie solo ciò che può verificare nel file.
-- **Esporta**: un CSV per Excel, R, Python o SPSS, del documento o di tutti quelli aperti nelle schede, e il testo numerato per controllare ogni citazione.
+- **Esporta**: Excel, CSV per R, Python o SPSS, oppure JSON completo, e il testo numerato per controllare ogni citazione.
 
-Tutto si salva da solo in `NomeDocumento.pdf.ricerca.json`, accanto al documento: se sposti il documento, sposta anche quello. Colonne del CSV, metodo delle righe, limiti e verifiche sono in [docs/ricerca.md](docs/ricerca.md).
+### Progetti con molti documenti
+
+Premi `D` o il pulsante **Progetti** nel pannello delle evidenze. Un progetto è facoltativo: senza, tutto funziona documento per documento.
+
+- **Documenti**: aggiungi file, cartelle intere o le schede aperte. Per ognuno vedi stato, passaggi, idee e tempo stimato. Se sposti o rinomini un documento, Postilla lo riconosce dal contenuto.
+- **Dataset**: tutte le evidenze in una tabella. Cerchi, filtri, scegli le colonne, correggi le celle (`F2`) o molte righe insieme. La citazione originale è protetta: `Invio` apre il passaggio nel documento.
+- **Idee**: più passaggi, anche di documenti diversi, possono sostenere la stessa idea. Mentre salvi un passaggio scegli l'idea a cui collegarlo; dopo puoi unirle o separarle.
+- **Stato del documento**: segna le categorie che hai cercato e non ci sono. Nel dataset valgono 0; quelle non ancora guardate restano vuote.
+- **Tempo di lavoro**: spento finché non lo accendi. È una stima e si ferma da sola quando non lavori.
+- **Copia del progetto** (`.postilla-ricerca`), con o senza i documenti: serve a passare a un altro PC o alla versione web. Riaprendola le evidenze si uniscono, senza doppioni.
+
+Le evidenze si salvano da sole in `NomeDocumento.pdf.ricerca.json`, accanto al documento: se sposti il documento, sposta anche quello. Colonne, metodo delle righe, limiti e verifiche sono in [docs/ricerca.md](docs/ricerca.md).
 
 ## Modificare il testo
 

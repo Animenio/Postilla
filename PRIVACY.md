@@ -6,10 +6,13 @@ Ultimo aggiornamento: 31 dicembre 2026
 
 ## Che cosa resta sul tuo dispositivo
 
-- **Documenti**: Postilla legge solo quelli che apri, e ne cambia il testo solo quando usi «Modifica» o «Applica». Se dai il consenso alla ricerca nel PC, legge nomi e date dei PDF e dei Word nelle cartelle che scegli, non il contenuto. Il consenso si revoca dalla stessa finestra.
+- **Documenti**: Postilla legge solo quelli che apri, e ne cambia il testo solo quando usi «Modifica» o «Applica». Se dai il consenso alla ricerca nel PC, legge nomi e date dei PDF e dei Word nelle cartelle che scegli, non il contenuto. Il consenso si revoca dalla stessa finestra. Dei documenti di un progetto di ricerca, e dei file che potrebbero essere quelli spostati, calcola anche l'impronta, per riconoscerli.
 - **Note, evidenze e versioni**: stanno in file accanto al documento (`.note.json`, `.ricerca.json` e `.postilla`). Nella versione web stanno nell'archivio del browser.
 - **Copie temporanee dei Word (solo Windows)**: per mostrare un documento Word, Postilla ne tiene una copia in PDF in `%LOCALAPPDATA%\it.postilla.app\pdf`. Contiene tutto il testo. Quelle create da più di 30 giorni vengono eliminate quando apri un Word nuovo o modificato; puoi eliminarle prima in Impostazioni > Documenti.
 - **Pagine dei Word usati in Ricerca (solo Windows)**: quando raccogli evidenze da un Word, Postilla ne conserva le pagine in PDF in `%APPDATA%\it.postilla.app\ricerca-pagine`, perché numeri di pagina e di riga restino validi. Contengono tutto il testo e non vengono eliminate da sole.
+- **Progetti di ricerca**: nome, codice del ricercatore, categorie ed elenco dei documenti con la loro posizione stanno in `%APPDATA%\it.postilla.app\progetti`. I progetti eliminati finiscono nella sottocartella `eliminati` e non vengono cancellati da soli.
+- **Tempo di lavoro**: se lo accendi, Postilla conta quanto lavori su un documento e lo scrive nel suo `.ricerca.json`. Non registra che cosa premi o che cosa guardi.
+- **Copie ed esportazioni**: la copia di un progetto (`.postilla-ricerca`) e le esportazioni contengono citazioni, note, codice del ricercatore e tempi; la copia contiene anche i documenti, se lo chiedi. Guardale prima di darle a qualcuno.
 - **Cartelle del cloud (solo Windows)**: quando apri «Salva nel cloud», Postilla cerca dove sono le cartelle di Google Drive, OneDrive e simili. Ne legge la posizione, non il contenuto.
 - **Preferenze**: lingua, stile, posizione della finestra, ultima posizione, documenti aperti e recenti, il nome che scegli per i commenti, la nota o l'evidenza che stai scrivendo, categorie e codice del ricercatore, e la storia di Annulla, che può contenere il testo di note ed evidenze. Su Windows stanno in `%APPDATA%\it.postilla.app`.
 - **Sensore di luce**: se attivi «Auto», la lettura serve solo a regolare il tema e non viene conservata.

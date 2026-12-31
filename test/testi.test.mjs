@@ -18,9 +18,10 @@ function modelli(s) {
   }
   return out;
 }
-test("ricerca.js: tutte le frasi hanno la traduzione", () => {
-  const s = leggi("ricerca.js"), frasi = [...modelli(s), ...[...s.matchAll(/toast\((?:\w+ \? )?"([^"]+)"(?: : "([^"]+)")?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean), ...[...leggi("evidenze.js").matchAll(/\[(?:i|"\w+"), "([^"]+)"\]/g)].map(m => m[1])];
-  assert.ok(frasi.length > 60);
+const MODULI = ["ricerca", "progetti", "tabella", "schema", "esportazione"];
+test("i moduli della Modalità Ricerca: tutte le frasi hanno la traduzione", () => {
+  const frasi = [...MODULI.flatMap(f => { const s = leggi(f + ".js"); return [...modelli(s), ...[...s.matchAll(/toast\((?:\w+ \? )?"([^"]+)"(?: : "([^"]+)")?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean)]; }), ...[...leggi("evidenze.js").matchAll(/\[(?:i|"\w+"), "([^"]{3,})"\]/g)].map(m => m[1])];
+  assert.ok(frasi.length > 250);
   assert.deepEqual([...new Set(frasi)].filter(f => diz[f] === undefined), []);
 });
 test("index.html: testi, titoli ed etichette hanno la traduzione", () => {

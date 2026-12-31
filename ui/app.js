@@ -9,6 +9,8 @@ import * as trad from "./traduci.js";
 import { perDocumento } from "./margini.js";
 import * as modifica from "./modifica.js";
 import * as ricerca from "./ricerca.js";
+import * as archivio from "./archivio.js";
+import * as progetti from "./progetti.js";
 import { norm, clean, oneLine } from "./testo.js";
 import * as impostazioni from "./impostazioni.js";
 import * as stampa from "./stampa.js";
@@ -172,6 +174,7 @@ function resumeDraft() {
 async function openMany(scelti) {
   const paths = [];
   for (const p of scelti) {
+    if (/\.postilla-ricerca$/i.test(p)) { await progetti.importa(p); continue; }
     if (!/\.postilla$/i.test(p)) { paths.push(p); continue; }
     try { // un progetto apre il suo documento, ricreandolo se manca
       const [path, v] = await invoke("open_project", { path: p });
@@ -180,6 +183,7 @@ async function openMany(scelti) {
     } catch (e) { toast(e, { err: true }); }
   }
   if (!paths.length) return;
+  progetti.chiudi();
   await openDoc(paths[0]);
   for (const path of paths.slice(1))
     if (!S.schede.some(s => s.path === path)) S.schede.push({ path, nome: path.split(/[\\/]/).pop() });
@@ -293,6 +297,8 @@ async function rinomina(path, nome, annulla = false) {
     for (const d of [...S.schede, ...S.recenti]) if (d.path === path) { d.path = nuovo; d.nome = titolo; }
     for (const b of [S.bozza, S.bozzaRicerca]) if (b?.path === path) b.path = nuovo;
     if (S.aperto === path) S.aperto = nuovo;
+    for (const h of Object.values(S.storiaRicerca)) for (const op of [...h.u, ...h.r]) for (const o of op.ops ?? []) if (o.path === path) o.path = nuovo;
+    await archivio.carica().then(archivio.leggi).catch(() => {});
     if (doc?.path === path) { doc.path = nuovo; doc.nome = titolo; doc.note_mtime = t; win.setTitle(titolo + " – Postilla"); }
     await adesso().catch(() => {});
     drawTabs(); drawHome();
@@ -1022,7 +1028,7 @@ function fineArea(e) {
 addEventListener("mouseup", async e => {
   if (e.button || !pdf) return;
   if (area) return fineArea(e);
-  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi, #codifica, #ricercap")) return;
+  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi, #codifica, #ricercap, #progetti")) return;
   if (modifica.attiva()) { if (giu && box.contains(e.target)) modifica.tocca(giu, { x: e.clientX, y: e.clientY }); return; }
   if (committing) await committing;
   if (draft) return;
@@ -1148,6 +1154,7 @@ function step(d) {
   reveal(active); paintActive();
 }
 addEventListener("keydown", e => {
+  if (progetti.aperta()) return progetti.tasto(e);
   const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea, select");
   if (ricerca.attiva() && pdf && ricerca.tasto(e, !!typing)) return e.preventDefault();
   if (e.ctrlKey || e.metaKey) {
@@ -1170,6 +1177,7 @@ addEventListener("keydown", e => {
   if (!pdf) return;
   if (k === "e") return usaModo(modifica.attiva() ? S.modo : "modifica");
   if (k === "c") return usaModo(ricerca.attiva() ? "revisione" : "ricerca");
+  if (k === "d" && ricerca.attiva()) return apriProgetti("tab");
   if (k === "escape" && modifica.attiva()) return usaModo(S.modo);
   if (k === "j") step(1);
   else if (k === "k") step(-1);
@@ -1448,7 +1456,16 @@ setInterval(async () => {
 }, 1500);
 
 ricerca.avvia({ box, viewer, pageBox, screenRects, toast, layout, stretto, drawHist, doc: () => doc, pdf: () => pdf, margini: () => margini, outline: () => outline,
-  tocco: () => dito, selezione: () => pdf && fromSelection(), offri: (out, testo, err) => offri(out, testo, err) });
+  tocco: () => dito, selezione: () => pdf && fromSelection(), offri: (out, testo, err) => offri(out, testo, err),
+  progetti: () => apriProgetti(), occupato: progetti.aperta,
+  idee: id => progetti.finestraIdee({ path: doc.path, id, esegui: ops => ricerca.registraIdee(ops).catch(e => { toast(e, { err: true }); return false; }), mondo: ricerca.mondoIntero, mio: ricerca.mondo, dopo: () => box.focus({ preventScroll: true }) }) });
+/** La pagina dei progetti, sopra la lettura: prima si salva ciò che si sta scrivendo. */
+async function apriProgetti(vista) { if (await commit()) await progetti.apri(vista); }
+progetti.avvia({ box, toast, stati: ricerca.NOMI_STATO, schema: ricerca.apriSchema, offri: (out, testo, err) => offri(out, testo, err), doc: () => doc,
+  chiusa: () => { if (doc) layout(); else drawHome(); },
+  /** Dal dataset al passaggio originale. */
+  apri: async (path, id) => { await usaModo("ricerca"); await openDoc(path); if (id && doc?.path === path) await ricerca.mostra(id); } });
+$("hprog").onclick = () => apriProgetti("doc");
 modifica.avvia({ disegnaModi, box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
   nota: (id, m) => write("patch_notes", { modifiche: [[id, m]] }),
   /** Dopo una modifica: stessa pagina, stesso punto, note riagganciate. */
@@ -1483,10 +1500,11 @@ $("page").onkeydown = e => {
 addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {
   document.body.classList.toggle("drop", p.type === "enter" || p.type === "over");
-  if (p.type === "drop") openMany(p.paths);
+  if (p.type === "drop") { if (!progetti.ricevi(p.paths)) openMany(p.paths); }
 });
 win.onCloseRequested(async e => {
   const ok = await leave();
+  await ricerca.chiudiTempo();
   await adesso().catch(() => {});
   if (!ok) { e.preventDefault(); $("nosave").showModal(); }
 });
@@ -1497,7 +1515,7 @@ $("pc").onclick = libreria.apriLibreria;
 if (WEB) {
   addEventListener("postilla-avviso", e => toast(e.detail, { err: true }));
   // Il telefono può chiudere la pagina senza avvisare: si scrive tutto appena passa in secondo piano.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { savePos(); adesso().catch(() => {}); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { savePos(); ricerca.chiudiTempo(); adesso().catch(() => {}); } });
   $("esporta").onclick = () => { $("salvap").hidePopover(); esporta(); };
   $("rinominab").onclick = async () => {
     $("salvap").hidePopover();
@@ -1517,6 +1535,7 @@ if (WEB) {
 
 libreria.avvia(openDoc, drawHome);
 if (!["lettura", "revisione", "ricerca"].includes(S.modo)) S.modo = "revisione";
+await archivio.carica().catch(e => toast(e, { err: true })); archivio.leggi().catch(() => {});
 await ricerca.usa(S.modo === "ricerca"); disegnaModi();
 drawHome(); drawTabs();
 libreria.aggiorna().then(drawHome).catch(() => {});

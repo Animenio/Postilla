@@ -7,6 +7,7 @@ mod comments;
 mod edit;
 mod export;
 mod library;
+mod progetti;
 mod project;
 mod ricerca;
 mod store;
@@ -59,7 +60,7 @@ struct Doc { path: PathBuf, nome: String, impronta: String, doc_mtime: u64, note
 
 /// Evidenze di un documento, con le impronte SHA-256 del file e, per un Word, delle pagine che se ne vedono.
 #[derive(Serialize)]
-struct Ricerca { dati: Value, sha256: String, pagine: Option<String> }
+struct Ricerca { dati: Value, sha256: String, peso: usize, pagine: Option<String> }
 
 #[derive(Serialize)]
 struct Notes { note: Vec<Note>, note_mtime: u64 }
@@ -80,7 +81,7 @@ fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
 #[tauri::command]
 async fn pick_files() -> Vec<PathBuf> {
     rfd::AsyncFileDialog::new()
-        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla"])
+        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla", progetti::EST])
         .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
 }
 
@@ -144,7 +145,7 @@ async fn load_research(app: AppHandle, path: PathBuf, impronta: String) -> Res<R
         let pagine = if ext(&path) == "pdf" { None } else {
             Some(ricerca::sha256(&fs::read(word::cached_pdf(&cache, &impronta)).map_err(|e| e.to_string())?))
         };
-        Ok(Ricerca { dati: ricerca::load(&path)?, sha256: ricerca::sha256(&bytes), pagine })
+        Ok(Ricerca { dati: ricerca::load(&path)?, sha256: ricerca::sha256(&bytes), peso: bytes.len(), pagine })
     }).await
 }
 
@@ -158,25 +159,83 @@ async fn save_research(app: AppHandle, path: PathBuf, impronta: String, cambi: M
     }).await
 }
 
-/// Le evidenze di un documento non aperto, per un'esportazione che ne riunisce più di uno.
+/// Le evidenze di più documenti, anche non aperti.
 #[tauri::command]
-async fn read_research(path: PathBuf) -> Res<Value> {
-    blocking(move || ricerca::load(&path)).await
+async fn read_research(paths: Vec<PathBuf>) -> Res<Vec<progetti::Letto>> {
+    blocking(move || Ok(progetti::leggi(&paths))).await
 }
 
-/// Chiede dove scrivere un'esportazione di testo; `None` se si annulla.
+/// Come `save_research`, per documenti che possono non essere aperti: percorso -> cambi. Si ferma al primo che non riesce.
 #[tauri::command]
-async fn ask_save_text(window: tauri::WebviewWindow, path: PathBuf, nome: String, titolo: String) -> Option<PathBuf> {
+async fn update_research(modifiche: Vec<(PathBuf, Map<String, Value>)>) -> Res<Vec<Value>> {
+    blocking(move || modifiche.into_iter().map(|(p, c)| {
+        if !p.is_file() && !store::ricerca(&p).exists() { return Err(format!("Il documento non c'è più: {}", p.display())) }
+        ricerca::update(&p, c)
+    }).collect()).await
+}
+
+/// Progetti della Modalità Ricerca.
+const PROGETTI: &str = "progetti";
+
+#[tauri::command]
+async fn research_projects(app: AppHandle) -> Res<Vec<Value>> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || Ok(progetti::elenco(&d))).await
+}
+#[tauri::command]
+async fn save_research_project(app: AppHandle, id: String, cambi: Map<String, Value>) -> Res<Value> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::aggiorna(&d, &id, cambi)).await
+}
+#[tauri::command]
+async fn delete_research_project(app: AppHandle, id: String) -> Res<()> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::elimina(&d, &id)).await
+}
+#[tauri::command]
+async fn describe_docs(paths: Vec<PathBuf>) -> Res<Vec<progetti::Descritto>> {
+    blocking(move || Ok(progetti::descrivi(&paths))).await
+}
+/// PDF e Word dentro una cartella e le sue sottocartelle.
+#[tauri::command]
+async fn folder_docs(cartella: PathBuf) -> Res<Vec<PathBuf>> {
+    blocking(move || { let mut l: Vec<_> = library::scan(&[cartella]).into_iter().map(|e| e.path).collect(); l.sort(); Ok(l) }).await
+}
+#[tauri::command]
+async fn find_docs(mancanti: Vec<progetti::Manca>, cartelle: Vec<PathBuf>, profonda: bool) -> Res<std::collections::HashMap<String, PathBuf>> {
+    blocking(move || progetti::cerca(&mancanti, &cartelle, profonda)).await
+}
+/// Chiede dove salvare e scrive il pacchetto; `None` se si annulla, altrimenti il file e quanti documenti mancavano.
+#[tauri::command]
+async fn export_research_project(app: AppHandle, id: String, out: PathBuf, documenti: bool) -> Res<usize> {
+    let (d, fermi) = (data(&app, PROGETTI)?, data(&app, PAGINE)?);
+    blocking(move || progetti::esporta(&d, &fermi, &id, &out, documenti)).await
+}
+#[tauri::command]
+async fn peek_research_project(app: AppHandle, path: PathBuf) -> Res<Value> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::anteprima(&d, &path)).await
+}
+#[tauri::command]
+async fn import_research_project(app: AppHandle, path: PathBuf, cartella: PathBuf) -> Res<Value> {
+    let (d, fermi) = (data(&app, PROGETTI)?, data(&app, PAGINE)?);
+    blocking(move || progetti::importa(&d, &fermi, &path, &cartella)).await
+}
+
+/// Chiede dove scrivere un'esportazione; `None` se si annulla.
+#[tauri::command]
+async fn ask_save_text(window: tauri::WebviewWindow, path: Option<PathBuf>, nome: String, titolo: String) -> Option<PathBuf> {
     let e = ext(Path::new(&nome));
-    rfd::AsyncFileDialog::new().set_parent(&window).set_title(titolo).set_directory(path.parent()?).set_file_name(&nome)
-        .add_filter(e.to_uppercase(), &[&*e]).save_file().await.map(|f| f.path().to_path_buf())
+    let mut d = rfd::AsyncFileDialog::new().set_parent(&window).set_title(titolo).set_file_name(&nome);
+    if let Some(p) = path.as_deref().and_then(Path::parent).filter(|p| p.is_dir()) { d = d.set_directory(p) }
+    d.add_filter(e.to_uppercase(), &[&*e]).save_file().await.map(|f| f.path().to_path_buf())
 }
 
 #[tauri::command]
-async fn write_text(out: PathBuf, testo: String) -> Res<()> {
+async fn write_export(out: PathBuf, dati: String) -> Res<()> {
     blocking(move || {
-        if !matches!(&*ext(&out), "csv" | "txt") { return Err("Si esporta solo come .csv o .txt.".into()) }
-        appstate::write_atomic(&out, testo.as_bytes()).map_err(|e| format!("Esportazione NON riuscita: se il file è aperto in un altro programma, per esempio Excel, chiudilo e riprova. ({e})"))
+        if !matches!(&*ext(&out), "csv" | "txt" | "xlsx" | "json") { return Err("Si esporta solo come .csv, .xlsx, .json o .txt.".into()) }
+        appstate::write_atomic(&out, &edit::base64(&dati).ok_or("Dati non validi")?).map_err(|e| format!("Esportazione NON riuscita: se il file è aperto in un altro programma, per esempio Excel, chiudilo e riprova. ({e})"))
     }).await
 }
 
@@ -325,9 +384,11 @@ fn title_bar(window: tauri::WebviewWindow, scura: Option<bool>) -> Res<()> {
 
 /// Rinomina documento e note; restituisce il nuovo percorso, il nome e la data del file delle note.
 #[tauri::command]
-async fn rename_doc(path: PathBuf, nome: String) -> Res<(PathBuf, String, u64)> {
+async fn rename_doc(app: AppHandle, path: PathBuf, nome: String) -> Res<(PathBuf, String, u64)> {
+    let progetti = data(&app, PROGETTI)?;
     blocking(move || {
         let new = store::rename(&path, &nome)?;
+        progetti::sposta(&progetti, &path, &new);
         let nome = new.file_name().unwrap_or_default().to_string_lossy().into();
         let t = mtime(&store::sidecar(&new));
         Ok((new, nome, t))
@@ -525,7 +586,9 @@ fn main() {
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
-            load_research, save_research, read_research, ask_save_text, write_text,
+            load_research, save_research, read_research, update_research, ask_save_text, write_export,
+            research_projects, save_research_project, delete_research_project, describe_docs, folder_docs, find_docs,
+            export_research_project, peek_research_project, import_research_project,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie
         ])
         .run(tauri::generate_context!())
