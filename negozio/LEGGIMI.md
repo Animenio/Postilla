@@ -12,9 +12,19 @@ Tutto è pronto in dieci lingue. L'inglese è la lingua di partenza: chi ha il d
 | Logo, locandina e immagine grande (Super Hero, serve per mostrare il video), uguali per tutte | `scheda-immagini/` |
 | Nome e descrizione che Windows mostra dopo l'installazione | `testi/<lingua>/resources.resw` |
 
-## Caricarle tutte insieme
+## Caricarle in Partner Center
 
-`node negozio/importa.mjs` prepara `target/scheda-store`, con testi, schermate, immagini e video delle dieci lingue. In Partner Center, nella pagina della presentazione: **Store listings > Import listings > Import folder**. Le «Novità» non ci sono: alla prima presentazione vanno lasciate vuote.
+`node negozio/importa.mjs` prepara `target/scheda-store`, con testi, schermate, immagini e video delle dieci lingue.
+
+Per la 1.2.0 «Import folder» non ha funzionato: la cartella non arrivava a Microsoft. Si è fatto così:
+
+1. **Testi**: importare un file CSV con i soli testi. Le «Novità» alla prima presentazione vanno lasciate vuote.
+2. **Immagini**: dentro ogni scheda, una alla volta, nell'ordine delle didascalie. Prima della successiva si aspetta che la precedente sia arrivata, altrimenti qualcuna manca o esce doppia.
+3. **Didascalie, video, copertina, titolo**, poi la scelta del video da mostrare in cima e **Save**.
+
+**Dopo aver caricato i video non importare più nessun CSV**: cancella i video e i campi che nel file mancano.
+
+I video devono avere una traccia audio stereo, anche silenziosa: senza, Microsoft li rifiuta (errore 12204). `python negozio/stereo.py <cartella dei video muti> <cartella di uscita> en it es …` la aggiunge senza toccare i fotogrammi.
 
 Bastano dieci schede: chi ha un'altra variante della stessa lingua, per esempio lo spagnolo del Messico, vede quella.
 
