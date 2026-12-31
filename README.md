@@ -82,7 +82,7 @@ Premi `D` o il pulsante **Progetti** nel pannello delle evidenze. Un progetto è
 
 ### Più ricercatori e confronto
 
-1. Nelle **Impostazioni** del progetto accendi **Codifica indipendente** e scrivi il tuo codice, per esempio `R1`. Da quel momento vedi solo le tue evidenze.
+1. Nelle **Impostazioni** del progetto accendi **Codifica indipendente** e scrivi il tuo codice, per esempio `R1`. Da quel momento vedi solo le tue evidenze. Se nel progetto ce ne sono di raccolte prima, senza codice, Postilla lo dice e **Firma come R1** te le assegna.
 2. Dai agli altri il progetto con **Altro → Salva una copia → Per un altro ricercatore**: contiene schema e documenti, non le tue evidenze. Ognuno scrive il proprio codice.
 3. Finito il lavoro, in **Confronto** premi **Congela la mia codifica** e poi **Salva il file per gli altri**. Una codifica congelata non si cambia più; se la riapri, nasce una versione nuova.
 4. **Importa codifiche**: i file `.postilla-codifica` degli altri, oppure CSV e JSON preparati da ChatGPT, Codex, Claude o altri programmi. **Controlla le citazioni** dice quali ci sono davvero nel documento.

@@ -228,7 +228,10 @@ async function salvaFinestra(e) {
 }
 function racconta(r) {
   const m = [conta(r.aggiunti, T`1 documento aggiunto`, T`${r.aggiunti} documenti aggiunti`), r.adottate && conta(r.adottate, T`con 1 evidenza già raccolta`, T`con ${r.adottate} evidenze già raccolte`), r.doppi && conta(r.doppi, T`1 c'era già`, T`${r.doppi} c'erano già`)].filter(Boolean).join(", ");
-  q.toast(r.errori.length ? m + "\n" + T`Non aggiunti: ${r.errori.slice(0, 5).join("; ")}` : m, { err: !!r.errori.length });
+  const senza = archivio.senzaFirma(), righe = [m];
+  if (senza) righe.push(conta(senza, T`1 evidenza non ha firma: finché non la firmi non la vedi`, T`${senza} evidenze non hanno firma: finché non le firmi non le vedi`));
+  if (r.errori.length) righe.push(T`Non aggiunti: ${r.errori.slice(0, 5).join("; ")}`);
+  q.toast(righe.join("\n"), { err: !!r.errori.length, resta: !!senza, ...senza && { button: T`Firma come ${archivio.codice(archivio.attivo())}`, run: () => esegui(T`firma`, archivio.firma()) } });
 }
 async function aggiungi(paths) {
   if (!paths?.length) return;

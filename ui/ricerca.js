@@ -525,6 +525,8 @@ function disegnaProgetto(tutte) {
   const riga = (testo, bottone, f) => { const x = crea("p", "hint", testo + " "), b = crea("button", "bordo", bottone); b.onclick = async () => { if (!(await salva())) return; try { await f(); } catch (e) { q.toast(e, { err: true }); } }; x.append(b); return x; };
   const l = [...altri].map(([id, n]) => riga(conta(n, T`1 evidenza è nel progetto «${archivio.progetti.get(id).nome}».`, T`${n} evidenze sono nel progetto «${archivio.progetti.get(id).nome}».`), T`Passa al progetto`, () => archivio.scegli(id)));
   if (p && !dentro && qui()) l.push(riga(T`Questo documento non fa parte di «${p.nome}».`, T`Aggiungilo`, async () => { const r = await archivio.aggiungi([qui()]); if (r.errori.length || !r.aggiunti) q.toast(r.errori[0] ?? T`Nel progetto c'è già un documento con lo stesso contenuto`, { err: true }); }));
+  const senza = dentro ? archivio.senzaFirma() : 0;
+  if (senza) l.push(riga(conta(senza, T`1 evidenza di «${p.nome}» non ha firma, quindi non la vedi.`, T`${senza} evidenze di «${p.nome}» non hanno firma, quindi non le vedi.`), T`Firma come ${archivio.codice(p)}`, () => archivio.applica(archivio.firma())));
   $("rproavv").hidden = !l.length; $("rproavv").replaceChildren(...l);
   disegnaTempo();
 }

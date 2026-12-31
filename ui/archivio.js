@@ -195,6 +195,12 @@ export function firme(p, chi) {
   const l = [...mondo.values()].flatMap(d => Object.values(d.evidenze ?? {})).filter(e => e.progetto === p.id);
   return { senza: l.filter(e => !e.ricercatore && !e.ai).length, altre: l.filter(e => e.ai || e.ricercatore && e.ricercatore !== chi).length };
 }
+/** Evidenze senza firma in una codifica indipendente: non le vede nessuno, finché chi codifica non le firma. */
+export function senzaFirma() {
+  const p = attivo();
+  return p?.indipendente && codice(p) && !congelata(p) ? firme(p, codice(p)).senza : 0;
+}
+export const firma = () => passaggio(mondo, { id: attivo().id, ricercatore: codice(attivo()), indipendente: true, adotta: true });
 /** Accende o spegne la codifica indipendente. Il registro del progetto lo ricorda, perché conta per il metodo. */
 export async function indipendente(p, si, ricercatore, adotta) {
   await leggi();
