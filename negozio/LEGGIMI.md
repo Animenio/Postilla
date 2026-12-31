@@ -10,6 +10,12 @@ Tutto è pronto in dieci lingue. L'inglese è la lingua di partenza: chi ha il d
 | Logo, locandina e immagine grande (Super Hero, serve per mostrare il video), uguali per tutte | `scheda-immagini/` |
 | Nome e descrizione che Windows mostra dopo l'installazione | `testi/<lingua>/resources.resw` |
 
+## Caricarle tutte insieme
+
+`node negozio/importa.mjs` prepara `target/scheda-store`, con testi, schermate, immagini e video delle dieci lingue. In Partner Center, nella pagina della presentazione: **Store listings > Import listings > Import folder**. Le «Novità» non ci sono: alla prima presentazione vanno lasciate vuote.
+
+Bastano dieci schede: chi ha un'altra variante della stessa lingua, per esempio lo spagnolo del Messico, vede quella.
+
 ## Quale scheda per quale Paese
 
 | Scheda | Lingue da aggiungere in Partner Center | Lingue di App Store Connect | Nome |
@@ -60,7 +66,7 @@ Le schede per Apple vanno riviste prima dell'invio: su Mac i file Word e la trad
 
 ### Perché serve `runFullTrust` (Opzioni di invio, in inglese)
 
-Postilla is a packaged Win32 desktop app (Rust and WebView2). It needs runFullTrust because it saves note files next to the documents the user opens, writes the text edits the user makes back to those documents, and because it asks the locally installed Microsoft Word, through COM automation, to convert Word files to PDF for reading. It does not run elevated, install services or drivers, or download executable code. The only downloads are language data files for on-device translation, started by the user.
+Postilla is a packaged Win32 desktop app (Rust and WebView2). It needs runFullTrust because it saves note files next to the documents the user opens, writes the text edits the user makes back to those documents, and because it asks the locally installed Microsoft Word, through COM automation, to convert Word files to PDF for reading. The postilla.exe app execution alias lets an AI client chosen by the user, on the same PC, read the open documents and notes through standard input and output. It does not run elevated, install services or drivers, or download executable code. The only downloads are language data files for on-device translation, started by the user.
 
 ### Note per la certificazione (in inglese)
 
