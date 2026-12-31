@@ -2,18 +2,14 @@
 //! La forma dei dati la decide l'interfaccia (ui/evidenze.js); qui si garantisce che nulla vada perso:
 //! ogni modifica rilegge il file, tocca solo le voci indicate e lo riscrive in modo atomico.
 
+pub use crate::appstate::{sha256, unisci, unisci_voci};
 use crate::{appstate::write_atomic, store, word};
 use serde_json::{json, Map, Value};
-use sha2::{Digest, Sha256};
 use std::{fs, path::{Path, PathBuf}};
 
 const FORMATO: u64 = 1;
 const DESCRIZIONE: &str = "Evidenze raccolte con la Modalità Ricerca di Postilla. 'evidenze': passaggi originali, con pagina e righe; \
 'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'codifica': stato del documento e categorie dichiarate assenti; 'tempi': sessioni di lavoro; 'storia': cronologia delle modifiche nella codifica indipendente; 'documento': metadati e versioni del file.";
-
-pub fn sha256(b: &[u8]) -> String {
-    Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
-}
 
 pub fn load(doc: &Path) -> Result<Value, String> {
     let p = store::ricerca(doc);
@@ -31,24 +27,6 @@ pub fn load(doc: &Path) -> Result<Value, String> {
         return Err("Le evidenze di questo documento sono state salvate con una versione più recente di Postilla: aggiorna il programma.".into());
     }
     Ok(v)
-}
-
-/// Unisce `da` a `a`, campo per campo; un valore nullo toglie il campo.
-pub fn unisci(a: &mut Map<String, Value>, da: Map<String, Value>) {
-    for (k, v) in da {
-        if v.is_null() { a.remove(&k); } else { a.insert(k, v); }
-    }
-}
-
-/// Come `unisci`, per una raccolta: id -> campi da cambiare, o null per togliere la voce.
-pub fn unisci_voci(tutte: &mut Map<String, Value>, voci: Map<String, Value>) {
-    for (id, m) in voci {
-        match (tutte.get_mut(&id), m) {
-            (_, Value::Null) => { tutte.remove(&id); }
-            (Some(Value::Object(o)), Value::Object(m)) => unisci(o, m),
-            (_, m) => { tutte.insert(id, m); }
-        }
-    }
 }
 
 /// Aggiunge a un documento le evidenze arrivate da un'altra copia: vince la voce modificata per ultima, nulla si toglie.

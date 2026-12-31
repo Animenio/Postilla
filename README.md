@@ -57,7 +57,7 @@ Nella barra scegli che cosa succede quando selezioni: **Lettura** non annota nul
 
 ## Modalità Ricerca
 
-![Un documento in modalità Ricerca: passaggi colorati per categoria, numeri di riga a margine e pannello delle evidenze](docs/ricerca.png)
+![Un documento in modalità Ricerca: passaggi colorati per categoria e pannello delle evidenze](docs/ricerca.png)
 
 Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, continua a leggere**. Le evidenze sono separate dalle note di revisione.
 
@@ -68,6 +68,18 @@ Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, con
 - **Numeri di riga**: a margine, per pagina o per tutto il documento. Non dipendono da zoom, finestra o schermo. Se le righe non sono certe, Postilla lo scrive.
 - **Dati**: titolo, autori, anno, DOI e rivista. Postilla riempie solo ciò che può verificare nel file.
 - **Esporta**: Excel, CSV per R, Python o SPSS, oppure JSON completo, e il testo numerato per controllare ogni citazione.
+
+### Chiedi alla tua AI
+
+![Due passaggi trovati dall'AI, tratteggiati sul testo e nel pannello, con i pulsanti Accetta, Cambia e Scarta](docs/proposte.png)
+
+La tua AI può cercare gap, limitazioni e le altre categorie al posto tuo. Decidi tu che cosa resta.
+
+1. Seleziona una parte del testo e premi **Chiedi alla tua AI**. Dal pannello, lo stesso pulsante vale per tutto il documento.
+2. Scegli le categorie, aggiungi un'indicazione se serve e copia il messaggio nella tua AI.
+3. I passaggi compaiono da soli, tratteggiati sul testo. Per ognuno: **Accetta**, **Cambia** o **Scarta**. `Ctrl+Z` annulla.
+
+Postilla rifiuta le citazioni che non sono nel testo alla lettera, e pagina e righe le calcola lei. Le evidenze accettate ricordano che le ha trovate l'AI, con quale modello e se le hai cambiate. Se la tua AI non è collegata, o usi la versione web, copi un messaggio che contiene il testo e incolli la risposta. Nella codifica indipendente l'AI non si può usare: influenzerebbe il tuo giudizio.
 
 ### Progetti con molti documenti
 
@@ -140,7 +152,7 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 - **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`).
 - **Collega la tua AI** (Impostazioni > AI): dà un messaggio breve da incollare nella tua AI, che aggiunge da sola Postilla ai suoi strumenti. Poi basta chiederle di rispondere alle note: le risposte compaiono accanto al testo. Funziona con le AI che lavorano sul PC e usano server MCP, come Claude Code, Codex e Gemini CLI.
-  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
+  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. In Ricerca, se glielo chiedi, propone le evidenze. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
 - **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.
 - **File delle note**: `NomeDocumento.docx.note.json`, accanto al documento e aggiornato a ogni nota.
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.

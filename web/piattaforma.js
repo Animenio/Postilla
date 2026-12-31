@@ -9,10 +9,11 @@
   // note: nome -> { file, mtime }                 versioni: nome -> [{ n, quando, impronta, …, file, ricerca? }]
   // ricerca: nome -> evidenze della Modalità Ricerca (come ricerca.rs)      progetti: id -> progetto (come progetti.rs)
   // codifiche: «progetto/nome» -> testo di una codifica conservata o delle decisioni su un documento
-  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca", "progetti", "codifiche"];
+  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca", "progetti", "codifiche", "richieste"];
+  // richieste: nome -> evidenze chieste all'AI e non ancora decise (come proposte.rs)
   let base;
   const apriBase = () => base ??= new Promise((ok, ko) => {
-    const r = indexedDB.open("postilla", 4);
+    const r = indexedDB.open("postilla", 5);
     r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); base = null; }; ok(r.result); };
     r.onerror = () => { base = null; ko(Error("Questo browser non permette di conservare i documenti (navigazione privata?).")); };
@@ -518,9 +519,10 @@
       if (!d) throw Error("Questo documento non è più sul dispositivo.");
       if (p !== path) {
         if ((await t.chiavi("doc")).some(k => k !== path && k.toLowerCase() === p.toLowerCase())) throw Error(`Esiste già ${p}: scegli un altro nome.`);
-        const v = await t.leggi("versioni", path), r = await t.leggi("ricerca", path);
-        for (const s of ["doc", "note", "versioni", "ricerca"]) await t.togli(s, path);
+        const v = await t.leggi("versioni", path), r = await t.leggi("ricerca", path), q = await t.leggi("richieste", path);
+        for (const s of ["doc", "note", "versioni", "ricerca", "richieste"]) await t.togli(s, path);
         if (r) await t.scrivi("ricerca", p, r);
+        if (q) await t.scrivi("richieste", p, q);
         for (const x of await t.tutti("progetti")) { const l = Object.values(x.documenti ?? {}).filter(d => d.path === path); for (const d of l) d.path = d.nome = p; if (l.length) await t.scrivi("progetti", x.id, x); }
         await t.scrivi("doc", p, { ...d, nome: p });
         if (n) await t.scrivi("note", p, { ...n, file: { ...n.file, documento: p } });
@@ -538,6 +540,15 @@
       if (!(await t.leggi("doc", path))) throw Error("Questo documento non è più sul dispositivo.");
       return cambiaRicerca(t, path, cambi);
     }),
+    /** Come in src/proposte.rs. */
+    load_ai: ({ path }) => legge(async t => await t.leggi("richieste", path) ?? null),
+    save_ai: ({ path, cambi: { proposte, ...altri } }) => scrive(async t => {
+      const f = await t.leggi("richieste", path) ?? {};
+      if (proposte) unisciVoci(f.proposte ??= {}, proposte);
+      unisciCampi(f, altri);
+      if (!f.richiesta && !Object.keys(f.proposte ?? {}).length) { await t.togli("richieste", path); return null; }
+      await t.scrivi("richieste", path, f); return f;
+    }),
     ask_save_text: ({ nome }) => nome,
     write_export: ({ out, dati }) => { pronti.clear(); pronti.set(out, new File([dati], out, { type: { csv: "text/csv", txt: "text/plain", json: "application/json", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }[spezza(out)[1].slice(1)] ?? "application/octet-stream" })); },
     ask_save: ({ path }) => `${spezza(path)[0]}.commentato.pdf`,
@@ -550,7 +561,7 @@
     reveal: ({ path }) => consegna(path),
 
     // Solo nel browser
-    elimina_doc: ({ path }) => scrive(async t => { for (const s of ["doc", "note", "versioni", "ricerca"]) await t.togli(s, path); await pulisci(t); }),
+    elimina_doc: ({ path }) => scrive(async t => { for (const s of ["doc", "note", "versioni", "ricerca", "richieste"]) await t.togli(s, path); await pulisci(t); }),
     /** Documento, note e versioni in un file: per passare a un altro dispositivo e come copia di sicurezza. */
     async esporta_progetto({ path, quando, posizione }) {
       await scrive(t => salvaIn(t, path, quando, posizione, ""));

@@ -190,6 +190,7 @@ export function daRighe(righe, { progetto, documenti, nome, tipo, strumento = ""
     doc.evidenze[k] = { idee: [idea], progetto: progetto.id, categoria: cat, sottocategoria: s(r.subcategory), schema: chiaveSchema(schema), versione: versioneFile, ricercatore: nome, citazione: s(r.quote), citazione_grezza: s(r.quote_raw), citazione_corretta: s(r.quote_corrected),
       parafrasi: s(r.paraphrase), interpretazione: s(r.interpretation), prima: s(r.context_before), dopo: s(r.context_after), attribuzione: s(r.attribution), note: s(r.notes), sezione: s(r.section), sottosezione: s(r.subsection), tag: s(r.tags).split(/\s*;\s*/).filter(Boolean),
       posizioni: pos, ...num(r.char_start) != null && versioneFile && r.text_hash && { testo_da: num(r.char_start), testo_a: num(r.char_end) }, esito: r.line_check === "exact" && versioneFile ? "esatta" : "verificare", stato: s(r.status) || "coded", creata: s(r.created_at), modificata: s(r.updated_at),
+      ...String(r.origin ?? "").startsWith("ai") && { origine: { tipo: "ai", modello: s(r.ai_model), motivo: s(r.ai_reason), ...r.origin === "ai" && { proposta: { categoria: cat, sottocategoria: s(r.subcategory), parafrasi: s(r.paraphrase) } } } },
       campi: Object.fromEntries([...campi].filter(([c]) => grezza[c]).map(([c, i]) => [i, s(grezza[c])])), ...Object.keys(altro).length && { altro } };
   }
   // Senza una dichiarazione, un documento di cui il file non parla non è «analizzato e vuoto»: non si sa.

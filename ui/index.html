@@ -66,6 +66,7 @@
     </div>
     <div id="codifica" role="dialog" aria-label="Evidenza" hidden>
       <div id="codcat" role="group" aria-label="Categoria"></div>
+      <button id="codai" class="bordo" title="La tua AI cerca le categorie nel testo selezionato e segna i passaggi che trova">Chiedi alla tua AI</button>
       <div id="codcorpo" hidden>
         <textarea id="codpar" rows="2" placeholder="Parafrasi (facoltativa)" aria-label="Parafrasi" enterkeyhint="done"></textarea>
         <label id="codsubl" class="fila" hidden>Sottocategoria <select id="codsub"></select></label>
@@ -110,6 +111,7 @@
     <header><b id="rtot" role="status"></b><span class="grow"></span><button id="rimpo" title="Schema di codifica e codice del ricercatore">Categorie</button><button id="resporta" class="primary">Esporta</button><button id="rchiudi" aria-label="Chiudi">✕</button></header>
     <div id="rpro"><button id="rprog" title="Progetti, dataset e idee"></button><button id="rstat" title="Stato del documento, categorie assenti e tempo di lavoro"></button><button id="rtempo" hidden></button></div>
     <div id="rproavv" hidden></div>
+    <div id="rai"></div>
     <div id="rfiltri"><input id="rq" placeholder="Cerca nelle evidenze" aria-label="Cerca nelle evidenze" autocomplete="off" spellcheck="false" hidden><div id="rconta" role="group" aria-label="Evidenze per categoria"></div></div>
     <div id="rlista"></div>
     <footer><label>Numeri di riga <select id="rrighe"><option value="nessuno">Nascosti</option><option value="pagina">Per pagina</option><option value="documento">Tutto il documento</option></select></label><span class="grow"></span><button id="rdoc" title="Titolo, autori, anno, DOI e rivista">Dati</button></footer>
@@ -460,6 +462,28 @@
   </div>
   <p id="segstato" role="status"></p>
   <button id="segusa" hidden>Usa il testo dell'AI</button>
+  <form method="dialog" class="piede"><button>Chiudi</button></form>
+</dialog>
+<dialog id="chiedi" aria-labelledby="chiedit">
+  <h2 id="chiedit">Chiedi alla tua AI</h2>
+  <div id="chprima">
+    <p id="chdove"></p>
+    <fieldset><legend>Che cosa deve cercare?</legend><div id="chcat"></div></fieldset>
+    <label for="chind">Indicazioni (facoltative)</label>
+    <textarea id="chind" rows="2" placeholder="Per esempio: solo ciò che gli autori dichiarano, non ciò che si può dedurre."></textarea>
+    <p class="hint">Copio un messaggio da incollare nella tua AI. Lei legge solo questo testo e queste categorie, e segna i passaggi come proposte: decidi tu quali tenere.</p>
+    <button id="chsi" class="primary">Copia il messaggio</button>
+  </div>
+  <p id="chstato" role="status"></p>
+  <ul id="chscarta"></ul>
+  <div id="chdopo" hidden>
+    <details id="chman"><summary>La tua AI non è collegata a Postilla?</summary>
+      <div class="fila"><button id="chtutto">Copia il messaggio con il testo</button></div>
+      <label for="chtesto">Poi incolla qui la sua risposta</label>
+      <textarea id="chtesto" rows="5" spellcheck="false"></textarea>
+      <button id="chleggi" class="primary">Segna i passaggi</button>
+    </details>
+  </div>
   <form method="dialog" class="piede"><button>Chiudi</button></form>
 </dialog>
 <dialog id="nosave">

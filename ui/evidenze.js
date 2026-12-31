@@ -130,7 +130,9 @@ export const COLONNE = ["project_id", "paper_id", "file_name", "file_hash", "sou
   "item_id", "evidence_id", "category", "subcategory", "section", "page_start", "page_end", "line_start", "line_end", "quote", "paraphrase", "interpretation",
   "context_before", "context_after", "attribution", "notes", "status", "created_at", "updated_at", "codebook_version",
   "category_code", "subsection", "page_label_start", "page_label_end", "document_line_start", "document_line_end", "char_start", "char_end", "locations",
-  "line_check", "line_method", "text_hash", "quote_raw", "project_name", "item_text", "tags", "quote_corrected"];
+  "line_check", "line_method", "text_hash", "quote_raw", "project_name", "item_text", "tags", "quote_corrected", "origin", "ai_model", "ai_reason"];
+/** Chi ha trovato il passaggio: il ricercatore, o la sua AI, e in questo caso se poi è stato cambiato. */
+export const originaria = e => e.origine?.tipo !== "ai" ? "researcher" : ["categoria", "sottocategoria", "parafrasi"].some(k => (e[k] ?? "") !== (e.origine.proposta?.[k] ?? "")) ? "ai_edited" : "ai";
 const ESITO = { esatta: "exact", verificare: "check", assente: "none" };
 
 /** Righe del dataset di un documento. `nome`: come si chiama adesso il file. */
@@ -148,6 +150,7 @@ export function dataset(dati, nome, schema, progetto) {
       locations: p.map(x => x.riga_da ? `p${x.pagina}:l${x.riga_da}-${x.riga_a}` : `p${x.pagina}`).join("; "),
       line_check: ESITO[e.esito] ?? "", line_method: v.metodo, text_hash: v.righe_sha256, quote_raw: e.citazione_grezza,
       project_name: progetto?.nome ?? "", item_text: dati.idee?.[idea]?.testo, tags: (e.tag ?? []).join("; "), quote_corrected: e.citazione_corretta,
+      origin: originaria(e), ai_model: e.origine?.modello, ai_reason: e.origine?.motivo,
       ...Object.fromEntries((schema?.campi ?? []).map(f => [colonnaCampo(f), e.campi?.[f.id]])),
     }));
   });

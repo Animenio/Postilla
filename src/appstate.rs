@@ -1,7 +1,8 @@
 //! Stato dell'app (ultimo documento, posizione, bozza, preferenze): un JSON deciso dall'interfaccia,
 //! scritto in modo atomico così sopravvive anche a una chiusura improvvisa.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 use std::{fs, path::Path, sync::Mutex};
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -23,4 +24,26 @@ pub fn load(path: &Path) -> Value {
 pub fn save(path: &Path, state: &Value) -> Result<(), String> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     write_atomic(path, state.to_string().as_bytes())
+}
+
+pub fn sha256(b: &[u8]) -> String {
+    Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// Unisce `da` a `a`, campo per campo; un valore nullo toglie il campo.
+pub fn unisci(a: &mut Map<String, Value>, da: Map<String, Value>) {
+    for (k, v) in da {
+        if v.is_null() { a.remove(&k); } else { a.insert(k, v); }
+    }
+}
+
+/// Come `unisci`, per una raccolta: id -> campi da cambiare, o null per togliere la voce.
+pub fn unisci_voci(tutte: &mut Map<String, Value>, voci: Map<String, Value>) {
+    for (id, m) in voci {
+        match (tutte.get_mut(&id), m) {
+            (_, Value::Null) => { tutte.remove(&id); }
+            (Some(Value::Object(o)), Value::Object(m)) => unisci(o, m),
+            (_, m) => { tutte.insert(id, m); }
+        }
+    }
 }

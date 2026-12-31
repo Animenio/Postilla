@@ -26,6 +26,15 @@ Come si usa è nel [README](../README.md#modalità-ricerca). Qui c'è ciò che s
 - Corrispondenze e misure si aprono solo dopo aver congelato la propria codifica, o dichiarando di non codificare. Una versione congelata dopo aver visto il confronto lo riporta (`after_comparison`).
 - Il file `.postilla-codifica` è un JSON con la codifica e la sua impronta. L'impronta scopre modifiche ed errori di copia; non è una firma e non prova chi l'ha scritto.
 
+## Proposte della propria AI
+
+- L'AI riceve solo il testo scelto (una selezione o tutto il documento), le categorie scelte con le loro definizioni e le indicazioni di chi chiede. Il testo è quello numerato, riga per riga.
+- Ogni citazione deve trovarsi in quel testo alla lettera e una volta sola, senza badare a spazi, maiuscole, accenti e trattini di fine riga. Le altre sono rifiutate con il motivo. Citazione salvata, pagina, righe, sezione e contesto vengono dal documento, non dalla risposta. Questo prova che il passaggio esiste, **non che la categoria o la parafrasi siano giuste**: per questo si accettano a mano.
+- Le proposte non stanno nel file delle evidenze e non entrano in dataset, esportazioni e misure finché non si accettano.
+- Un'evidenza accettata porta chi l'ha accettata (`coder_id`) e la provenienza: `origin`, `ai_model`, `ai_reason`. Nel JSON c'è anche la proposta com'era. Il nome del modello lo dichiara l'AI: Postilla non può verificarlo.
+- Nella codifica indipendente il comando e le proposte in attesa non si vedono. Riaprendo la codifica condivisa, tornano.
+- Al massimo 300 proposte in attesa per documento.
+
 ## Importare da un'AI o da altri programmi
 
 CSV (punto e virgola, virgola o tabulazione; UTF-8) o JSON, una riga per passaggio. Servono:
@@ -97,6 +106,7 @@ Una riga può essere un passaggio, un'idea, un documento o un documento con una 
 | `line_check`, `line_method`, `text_hash` | affidabilità, metodo e impronta di tutto il testo numerato del documento |
 | `item_text`, `tags` | testo dell'idea ed etichette |
 | `quote_corrected` | trascrizione corretta a mano, per esempio dopo un OCR; `quote` non cambia |
+| `origin`, `ai_model`, `ai_reason` | `researcher`; `ai` se il passaggio l'ha trovato la propria AI ed è stato accettato com'era; `ai_edited` se poi sono cambiate categoria, sottocategoria o parafrasi. Modello e motivo dichiarati dall'AI |
 
 Nelle righe per documento, `0` in una categoria vuol dire cercata e assente; vuoto vuol dire non ancora analizzata.
 
@@ -118,7 +128,9 @@ Nel CSV un testo che comincia con `=`, `+`, `-` o `@` riceve un apostrofo davant
 - **Riconciliazione**: decide chi usa quel PC, con il suo codice; non c'è una discussione a distanza.
 - Non si importano file `.xlsx`: vanno salvati in CSV.
 
-Non ci sono ancora i suggerimenti di un'AI (Fase 4).
+- **Evidenziazione delle proposte**: l'inizio e la fine dentro una riga sono stimati dalla larghezza delle lettere e possono sbagliare di circa un carattere. Citazione e righe sono esatte.
+
+Non ci sono ancora sintesi, ricerca di doppioni per significato e aiuto alla scrittura.
 
 ## Verifiche svolte (31 dicembre 2026, Windows 11)
 
@@ -141,7 +153,7 @@ Nel programma vero, con mouse e tastiera simulati:
 | Secondo passaggio, su un'altra pagina, collegato alla prima idea | 2 evidenze, 1 idea; si separa, si annulla |
 | Idea in comune tra due documenti; duplicare, eliminare e ripristinare un progetto | nessuna evidenza persa o doppia |
 | Copia del progetto riaperta sullo stesso PC e nella versione web | nessun doppione; stessi documenti, passaggi e idee |
-| File Excel aperto con Microsoft Excel | quattro fogli, 48 colonne e tutte le righe, filtri attivi (aperto da un programma, a messaggi spenti) |
+| File Excel aperto con Microsoft Excel | quattro fogli, tutte le colonne e le righe, filtri attivi (aperto da un programma, a messaggi spenti) |
 | Citazioni del CSV confrontate con il testo numerato | tutte alle righe dichiarate |
 | Citazioni dell'Excel di un progetto cercate nei PDF con un altro programma (MuPDF) | 3 su 3 nella pagina dichiarata del file con quell'impronta |
 | 10.880 righe dell'Excel grande confrontate con i file delle evidenze | tutte uguali (evidenze generate per la prova) |
@@ -149,6 +161,7 @@ Nel programma vero, con mouse e tastiera simulati:
 | Codifica congelata: selezione, scorciatoia, scrittura diretta dal dataset; riapertura | tutte bloccate con spiegazione; la versione 1 resta identica byte per byte |
 | File di codifica ritoccato a mano | rifiutato |
 | CSV di un'AI con una citazione inventata e un documento sconosciuto | citazione segnalata, riga elencata con il motivo |
+| AI simulata con il protocollo vero: testo selezionato, tutto il documento, risposta incollata; citazioni inventate, ripetute, fuori dalla selezione | rifiutate con il motivo; le altre accettate con pagina, righe e provenienza giuste; annullare e ripetere |
 | Misure su 5 unità contate a mano; esempi pubblicati per kappa e alfa (Krippendorff 2011) | valori uguali |
 | Due codifiche di 10.880 e 9.760 evidenze su 160 documenti | congelare 0,8 s, importare 1,0 s, aprire il confronto 2,3 s, decidere 0,1 s; 9.760 proposte giuste su 9.760 (dati generati) |
 | Dataset finale in Excel: 4 citazioni cercate nei PDF con MuPDF; file aperti con Excel | 4 su 4 nella pagina dichiarata; tutti i fogli leggibili |

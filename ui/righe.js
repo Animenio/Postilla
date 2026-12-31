@@ -171,7 +171,7 @@ export async function colloca(doc, segni, citazione) {
 
 /** Ritrova una citazione quando il documento è cambiato: { posizioni con rettangoli, da, a }, o null se non c'è certezza. */
 export async function ritrova(doc, { citazione, prima = "", dopo = "" }) {
-  const { righe, primaDi, testo } = await doc.tutto(), t = doc.norma ??= norm(testo), q = norm(citazione).out, pre = norm(prima).out, post = norm(dopo).out;
+  const { testo } = await doc.tutto(), t = doc.norma ??= norm(testo), q = norm(citazione).out, pre = norm(prima).out, post = norm(dopo).out;
   let migliore = null, pari = false;
   for (let i = q ? t.out.indexOf(q) : -1; i >= 0; i = t.out.indexOf(q, i + 1)) {
     let s = 0, e = 0;
@@ -180,13 +180,20 @@ export async function ritrova(doc, { citazione, prima = "", dopo = "" }) {
     if (!migliore || s + e > migliore.punti) { migliore = { i, punti: s + e }; pari = false; } else if (s + e === migliore.punti) pari = true;
   }
   if (!migliore || pari || (q.length < 12 && migliore.punti < 6)) return null;
-  const da = t.map[migliore.i], a = t.map[migliore.i + q.length - 1] + 1, posizioni = [];
+  return posiziona(doc, t.map[migliore.i], t.map[migliore.i + q.length - 1] + 1);
+}
+/** Quanto è larga circa una lettera: basta per sapere dove cade un passaggio dentro la sua riga, che ha una larghezza nota. */
+const peso = c => /[iljtfr.,;:!|()[\]'’‘`]/.test(c) ? .3 : /[mwMW—…%@]/.test(c) ? .8 : c === " " ? .25 : /[A-ZÀ-Þ]/.test(c) ? .68 : .49;
+const largo = s => { let n = 0; for (const c of s) n += peso(c); return n; };
+/** Pagine, righe e rettangoli di un tratto del testo canonico, dati gli indici della stringa. */
+export async function posiziona(doc, da, a) {
+  const { righe, primaDi, testo } = await doc.tutto(), posizioni = [];
   let at = 0;
   for (const [g, r] of righe.entries()) {
     const x = Math.max(0, da - at), y = Math.min(r.testo.length, a - at);
     at += r.testo.length + 1;
     if (x >= y) continue;
-    const { righe: qui, v } = await doc.pagina(r.p), n = g - primaDi[r.p], l = qui[n], pc = z => l.lungo * z / r.testo.length;
+    const { righe: qui, v } = await doc.pagina(r.p), n = g - primaDi[r.p], l = qui[n], tutta = largo(r.testo), pc = z => l.lungo * largo(r.testo.slice(0, z)) / tutta;
     const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][l.verso], punto = (u, w) => v.convertToPdfPoint(l.x + u * dx - w * dy, l.y + u * dy + w * dx);
     const [p1, p2] = [punto(pc(x), -.88 * l.h), punto(pc(y), .22 * l.h)], u = posizioni.at(-1);
     const rett = [Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])].map(z => Math.round(z * 10) / 10);

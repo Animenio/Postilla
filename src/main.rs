@@ -9,6 +9,7 @@ mod export;
 mod library;
 mod progetti;
 mod project;
+mod proposte;
 mod ricerca;
 mod segnala;
 mod store;
@@ -158,6 +159,19 @@ async fn save_research(app: AppHandle, path: PathBuf, impronta: String, cambi: M
         if ext(&path) != "pdf" { ricerca::congela(&cache, &fermi, &impronta)? }
         ricerca::update(&path, cambi)
     }).await
+}
+
+/// Le evidenze chieste all'AI su un documento e non ancora accettate o scartate: vedi `proposte.rs`.
+#[tauri::command]
+async fn load_ai(app: AppHandle, path: PathBuf) -> Res<Value> {
+    let d = data(&app, "")?;
+    blocking(move || Ok(proposte::senza_testo(proposte::load(&d, &path)))).await
+}
+
+#[tauri::command]
+async fn save_ai(app: AppHandle, path: PathBuf, cambi: Map<String, Value>) -> Res<Value> {
+    let d = data(&app, "")?;
+    blocking(move || proposte::cambia(&d, &path, |_| Ok(cambi)).map(proposte::senza_testo)).await
 }
 
 /// Le evidenze di più documenti, anche non aperti.
@@ -646,7 +660,7 @@ fn main() {
             save_research_set, read_research_sets, delete_research_set, pick_research_sets,
             export_research_project, peek_research_project, import_research_project,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie,
-            posta, segnalazione, invia_segnalazione
+            load_ai, save_ai, posta, segnalazione, invia_segnalazione
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito");

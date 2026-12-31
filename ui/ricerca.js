@@ -8,9 +8,11 @@ import * as esportazione from "./esportazione.js";
 import { R } from "./archivio.js";
 import { COSE, Cronometro, durata, riepilogo } from "./tempo.js";
 import { elenco, nomeIdea } from "./idee.js";
+import * as ai from "./chiedi.js";
+import { provenienza } from "./proposte.js";
 import { METODO, colloca as trovaRighe, perDocumento, ritrova, testoNumerato } from "./righe.js";
 import { oneLine, legature, norm } from "./testo.js";
-import { bibliografia, categoriaDi, chiaveSchema, conteggio, eliminazione, nuovoId, ordinate, soltanto, STATI, statoDi, titoloSezione } from "./evidenze.js";
+import { bibliografia, categoriaDi, chiaveSchema, conteggio, eliminazione, nuovoId, ordinate, originaria, soltanto, STATI, statoDi, titoloSezione } from "./evidenze.js";
 const { invoke } = window.__TAURI__.core;
 const $ = id => document.getElementById(id);
 
@@ -57,7 +59,7 @@ export async function usa(si) {
 /** Il documento a schermo è cambiato (o non c'è più): si dimentica tutto, e si ricarica quando serve. */
 export function cambiato() {
   chiudiTempo(); chiudi(); dati = {}; info = righe = null; errore = ""; attivo = filtro = null; spostate = new Map(); titoli = null;
-  $("rq").value = cercato = "";
+  $("rq").value = cercato = ""; ai.cambiato(null);
   if (accesa) carica();
 }
 function carica() {
@@ -76,7 +78,7 @@ function carica() {
     if (righe !== mio) return;
     const v = dati.documento?.versioni?.[info.sha256];
     if (v && v.metodo === METODO && v.righe_sha256 !== t.sha256) q.toast("Le righe di questo documento non coincidono con quelle usate per le evidenze già raccolte: il Word è stato impaginato in modo diverso. Le nuove evidenze saranno segnate da verificare.", { err: true });
-    await riaggancia(mio);
+    await Promise.all([riaggancia(mio), ai.cambiato(d.path)]);
     if (righe === mio) { disegna(); q.layout(); riprendi(); }
   })();
 }
@@ -111,10 +113,10 @@ async function scrivi(cambi) {
   dati = r; disegna(); q.layout();
 }
 /** Un cambiamento che si può annullare. Restituisce false, senza perdere nulla di ciò che è scritto, se il file non si salva. */
-async function registra(k, cambi, inverso) {
+async function registra(k, cambi, inverso, altro) {
   const { path } = q.doc();
   try { await scrivi(cambi); } catch (e) { q.toast(e, { err: true }); return false; }
-  nellaStoria(path, { k, cambi, inverso });
+  nellaStoria(path, { k, cambi, inverso, ...altro });
   return true;
 }
 function nellaStoria(path, op) {
@@ -130,7 +132,7 @@ export async function registraIdee(ops) {
   nellaStoria(qui(), { k: "idee", ops });
 }
 export const storia = (path = q.doc()?.path) => (S.storiaRicerca ??= {})[path] ??= { u: [], r: [] };
-export const COSA = { nuova: T`nuova evidenza`, modifica: T`modifica all'evidenza`, elimina: T`evidenza eliminata`, dati: T`dati del documento`, idee: T`idee del passaggio`, stato: T`stato del documento` };
+export const COSA = { nuova: T`nuova evidenza`, modifica: T`modifica all'evidenza`, elimina: T`evidenza eliminata`, dati: T`dati del documento`, idee: T`idee del passaggio`, stato: T`stato del documento`, proposte: T`proposte accettate` };
 let annullando = false;
 export async function annulla(indietro) {
   if (!q.doc() || annullando || errore) return;
@@ -140,6 +142,7 @@ export async function annulla(indietro) {
   try {
     await caricamento;
     if (op.ops) await archivio.applica(op.ops, indietro ? "inverso" : "cambi"); else await scrivi(indietro ? op.inverso : op.cambi);
+    if (op.proposte) await (indietro ? ai.rimetti(op.proposte) : ai.togli(Object.keys(op.proposte)));
     da.pop(); a.push(op);
     q.toast(indietro ? T`Annullato: ${COSA[op.k]}` : T`Ripetuto: ${COSA[op.k]}`, { breve: true });
   } catch (e) { q.toast(e, { err: true }); }
@@ -175,11 +178,18 @@ async function leggiBibliografia() {
   const prima = (await (await q.pdf().getPage(1)).getTextContent()).items.map(i => i.str + (i.hasEOL ? "\n" : "")).join("");
   return bibliografia({ info: m?.info, xmp: k => m?.metadata?.get(k), prime: prima + "\n" + di(2), prima });
 }
+/** Le righe di questo documento non sono quelle già usate, per esempio perché il Word è stato impaginato in modo diverso. */
+async function righeDiverse() { const v = dati.documento?.versioni?.[info.sha256]; return v?.metodo === METODO && v.righe_sha256 !== (await righe.tutto()).sha256; }
+/** Alle posizioni ritrovate nel testo si aggiunge il numero di pagina stampato, se il PDF lo dichiara. */
+async function conEtichette(posizioni) {
+  const etichette = await q.pdf().getPageLabels().catch(() => null);
+  return posizioni.map(({ di, ...p }) => { const l = etichette?.[p.pagina - 1]; return { ...p, ...l && l !== String(p.pagina) && { etichetta: l } }; });
+}
 /** Selezione -> evidenza completa di provenienza, senza ancora la categoria. */
 async function descrivi(presa) {
   const { righe: tutte, testo } = await righe.tutto(), segni = presa.contesto?.pezzi ?? [], citazione = oneLine(legature(presa.testo));
   const r = await trovaRighe(righe, segni, presa.testo), etichette = await q.pdf().getPageLabels().catch(() => null);
-  const v = dati.documento?.versioni?.[info.sha256], altre = v?.metodo === METODO && v.righe_sha256 !== (await righe.tutto()).sha256;
+  const altre = await righeDiverse();
   const posizioni = presa.aree.map(a => {
     const p = r.posizioni.find(p => p.pagina === a.pagina), e = etichette?.[a.pagina - 1];
     return { pagina: a.pagina, ...e && e !== String(a.pagina) && { etichetta: e }, ...p && { riga_da: p.riga_da, riga_a: p.riga_a, doc_da: p.doc_da, doc_a: p.doc_a }, rett: a.rett };
@@ -192,6 +202,13 @@ async function descrivi(presa) {
     esito: altre && r.esito === "esatta" ? "verificare" : r.esito, ...(altre || r.motivo) && { motivo: r.motivo || "impaginazione" },
     ...await sezioneDi(presa, tutte.length ? r.posizioni[0]?.doc_da : 0),
   };
+}
+/** Un passaggio ritrovato dalla citazione dell'AI -> evidenza: ogni parola viene dal documento, non dalla risposta. */
+async function descriviProposta({ posto }) {
+  const t = await righe.tutto(), punti = t.punti ??= [...t.testo], pezzo = (a, b) => punti.slice(Math.max(0, a), b).join(""), altre = await righeDiverse(), grezza = pezzo(posto.da, posto.a);
+  return { citazione: oneLine(legature(grezza)), citazione_grezza: grezza, prima: oneLine(pezzo(posto.da - 250, posto.da)), dopo: oneLine(pezzo(posto.a, posto.a + 250)),
+    posizioni: await conEtichette(posto.posizioni), testo_da: posto.da, testo_a: posto.a, esito: altre ? "verificare" : "esatta", ...altre && { motivo: "impaginazione" },
+    ...await sezioneDi({ aree: posto.posizioni }, posto.posizioni[0].doc_da) };
 }
 const MOTIVI = {
   non_contigue: T`Righe da verificare: la selezione salta alcune righe`, fuori_testo: T`Righe da verificare: comprende intestazioni o numeri di pagina`,
@@ -226,9 +243,10 @@ function mostraRiquadro(testi) {
   $("codove").textContent = e ? dove(e) : "";
   if (scheda && !e) { // sezione e righe compaiono appena note, senza far aspettare chi scrive
     const mia = aperta;
-    mia.descritta ??= caricamento.then(() => descrivi(mia.presa));
+    mia.descritta ??= caricamento.then(() => descriviAperta(mia));
     mia.descritta.then(x => { if (aperta !== mia) return; $("codove").textContent = dove(x); for (const k of ["sezione", "sottosezione"]) if (!$(CAMPI[k]).value) $(CAMPI[k]).value = x[k]; }).catch(() => {});
   }
+  $("codai").hidden = scheda || !aiSi() || !aperta.presa?.testo;
   chip(); q.layout();
   document.body.classList.toggle("scrive", scheda);
   if (scheda && !(q.tocco() && aperta.id)) $("codpar").focus({ preventScroll: true });
@@ -288,13 +306,13 @@ export const etichette = s => [...new Set(s.split(/[;\n]/).map(x => x.trim()).fi
 /** Ciò che si sta scrivendo sopravvive anche a un blocco del PC. */
 function tieniBozza() {
   const p = q.doc()?.path;
-  S.bozzaRicerca = p && aperta?.scheda ? { path: p, sha256: info?.sha256, id: aperta.id, presa: aperta.presa, categoria: aperta.categoria, testi: valori() } : null;
+  S.bozzaRicerca = p && aperta?.scheda ? { path: p, sha256: info?.sha256, id: aperta.id, presa: aperta.presa, proposta: aperta.proposta, categoria: aperta.categoria, testi: valori() } : null;
   ricorda();
 }
 function riprendi() {
   const b = S.bozzaRicerca;
-  if (!b || aperta || b.path !== q.doc().path || b.sha256 !== info.sha256 || (b.id && !dati.evidenze?.[b.id])) return;
-  aperta = { id: b.id, presa: b.presa, categoria: b.categoria, scheda: true };
+  if (!b || aperta || b.path !== q.doc().path || b.sha256 !== info.sha256 || (b.id && !dati.evidenze?.[b.id]) || (b.proposta && !ai.proposta(b.proposta)?.posto)) return;
+  aperta = { id: b.id, presa: b.presa, proposta: b.proposta, categoria: b.categoria, scheda: true };
   vai(b.id, b.presa?.aree); mostraRiquadro(b.testi);
 }
 function chiudi() {
@@ -307,7 +325,7 @@ function chiudi() {
 /** Esc: chiude senza salvare; ciò che era scritto si può ancora riprendere. */
 export function lascia() {
   if (!aperta) return;
-  const a = aperta, testi = valori(), d = q.doc(), e = a.id && dati.evidenze[a.id];
+  const a = aperta, testi = valori(), d = q.doc(), e = a.id ? dati.evidenze[a.id] : ai.proposta(a.proposta);
   const scritto = ["parafrasi", "interpretazione", "attribuzione", "note", "citazione_corretta", "tag", "campi"].some(k => testi[k] && !uguali(testi[k], e?.[k]));
   chiudi(); q.box.focus({ preventScroll: true });
   if (scritto) q.toast("Evidenza non salvata", { button: "Recupera", run: () => { if (accesa && !aperta && q.doc() === d) { aperta = a; mostraRiquadro(testi); tieniBozza(); } } });
@@ -323,7 +341,9 @@ export function salva(invio = false) {
     if (aperta.scheda && Object.entries(valori()).some(([k, v]) => v && !/^sotto|^sezione|^idea/.test(k))) { q.toast("Scegli prima una categoria, o premi Esc per rinunciare"); return Promise.resolve(false); }
     chiudi(); return coda;
   }
-  const a = aperta, { idea, ...testi } = valori();
+  const a = aperta, { idea, ...testi } = valori(), p = !invio && ai.proposta(a.proposta);
+  // Una proposta dell'AI soltanto guardata resta una proposta: accettarla è una scelta.
+  if (p && !idea && a.categoria === p.categoria && Object.entries(testi).every(([k, v]) => /^sezione|^sottosezione/.test(k) || uguali(v, p[k]))) { chiudi(); return coda; }
   a.idea = idea;
   if (!a.id) { const f = nuova(a, testi); chiudi(); return f; }
   const e = dati.evidenze[a.id], dopo = {}, prima = {};
@@ -334,7 +354,7 @@ export function salva(invio = false) {
   return accoda(() => modifica(a.id, dopo, prima), a, testi);
 }
 const accoda = (f, a, testi) => coda = coda.catch(() => {}).then(f).catch(e => { q.toast(e, { err: true }); return false; }).then(ok => {
-  if (!ok && !aperta && accesa) { aperta = { ...a, scheda: true }; mostraRiquadro(testi); tieniBozza(); } // non salvata: torna nel riquadro
+  if (!ok && a && !aperta && accesa) { aperta = { ...a, scheda: true }; mostraRiquadro(testi); tieniBozza(); } // non salvata: torna nel riquadro
   return !!ok;
 });
 const schemaUsato = () => { const s = schema(), k = chiaveSchema(s); return dati.schemi?.[k] ? {} : { schemi: { [k]: s } }; };
@@ -349,16 +369,61 @@ function nuova(a, testi) {
     await caricamento;
     if (errore) { q.toast(errore, { err: true }); return false; }
     if (q.doc() !== d) return true;
-    const descritta = await (a.descritta ??= descrivi(a.presa)), id = nuovoId("ev"), idea = a.idea || nuovoId("it"), cera = !!dati.idee?.[idea];
+    const descritta = await (a.descritta ??= descriviAperta(a)), id = nuovoId("ev"), idea = a.idea || nuovoId("it"), cera = !!dati.idee?.[idea];
     const p = archivio.ambito(d.path);
     const doc = await documento();
     const e = { idee: [idea], ...p && { progetto: p.id }, ...descritta, categoria: a.categoria, schema: chiaveSchema(schema()), versione: info.sha256, ricercatore: archivio.chi(d.path), stato: "coded", creata, modificata: creata };
+    const prop = a.proposta && ai.proposta(a.proposta), copia = prop && ai.copia([prop.id]);
+    if (prop) e.origine = provenienza(prop);
     for (const [k, v] of Object.entries(testi ?? {})) if (v || k in descritta && a.scheda) e[k] = v || descritta[k]; // la sezione può non essere ancora comparsa nel campo
     attivo = id;
-    const ok = await registra("nuova", { documento: doc, ...schemaUsato(), ...!cera && { idee: { [idea]: voceIdea(idea) ?? { creata } } }, evidenze: { [id]: e } }, { ...!cera && { idee: { [idea]: null } }, evidenze: { [id]: null } });
+    const ok = await registra("nuova", { documento: doc, ...schemaUsato(), ...!cera && { idee: { [idea]: voceIdea(idea) ?? { creata } } }, evidenze: { [id]: e } }, { ...!cera && { idee: { [idea]: null } }, evidenze: { [id]: null } }, prop && { proposte: copia });
+    if (ok && prop) await ai.togli([prop.id]);
     if (ok) { mostraScheda(id); if (q.stretto()) q.toast(`${categoria(e).nome} · ${dove(e)}`, { breve: true }); }
     return ok;
   }, a, testi);
+}
+const descriviAperta = a => a.proposta ? descriviProposta(ai.proposta(a.proposta)) : descrivi(a.presa);
+
+// ------------------------------------------------------------ le proposte dell'AI: vedi chiedi.js
+/** Nella codifica indipendente i suggerimenti influenzerebbero il giudizio: l'AI non si offre e le sue proposte non si vedono. */
+const aiSi = () => accesa && !!info && !errore && !!righe && !archivio.ambito(qui())?.indipendente && !archivio.congelata(archivio.ambito(qui()));
+/** Chiede all'AI sul testo appena selezionato o, senza, su tutto il documento. */
+async function chiediAI(presa) {
+  if (bloccata()) return;
+  if (!presa) { if (await salva()) await ai.apri(null); return; }
+  const r = await trovaRighe(righe, presa.contesto?.pezzi ?? [], presa.testo);
+  if (r.da == null) return q.toast(MOTIVI.senza_testo, { err: true });
+  chiudi(); getSelection().removeAllRanges();
+  await ai.apri({ da: r.da, a: r.a, dove: dove({ posizioni: r.posizioni }) });
+}
+/** Più proposte insieme sono una sola operazione, che si annulla tutta insieme. */
+async function accetta(ids) {
+  if (!(await salva()) || bloccata()) return;
+  await accoda(async () => {
+    const d = q.doc(), l = ids.map(ai.proposta).filter(p => p?.posto), p = archivio.ambito(d.path), creata = new Date().toISOString(), cambi = { documento: await documento(), ...schemaUsato(), idee: {}, evidenze: {} }, inverso = { idee: {}, evidenze: {} };
+    for (const x of l) {
+      const id = nuovoId("ev"), idea = nuovoId("it");
+      cambi.idee[idea] = { creata }; inverso.idee[idea] = inverso.evidenze[id] = null;
+      cambi.evidenze[id] = { idee: [idea], ...p && { progetto: p.id }, ...await descriviProposta(x), categoria: x.categoria, sottocategoria: x.sottocategoria ?? "", parafrasi: x.parafrasi ?? "", schema: chiaveSchema(schema()), versione: info.sha256, ricercatore: archivio.chi(d.path), stato: "coded", origine: provenienza(x), creata, modificata: creata };
+    }
+    if (!l.length || q.doc() !== d) return true;
+    const copia = ai.copia(l.map(x => x.id));
+    attivo = Object.keys(cambi.evidenze)[0];
+    if (!(await registra("proposte", cambi, inverso, { proposte: copia }))) return false;
+    await ai.togli(Object.keys(copia));
+    if (l.length > 1) q.toast(T`${l.length} proposte accettate`, { button: "Annulla", run: () => annulla(true) });
+    return true;
+  });
+}
+/** La proposta nel riquadro, per cambiarla prima di tenerla. */
+async function cambiaProposta(id) {
+  if (!(await salva()) || bloccata()) return;
+  const p = ai.proposta(id);
+  if (!p?.posto) return;
+  aperta = { proposta: id, categoria: p.categoria, scheda: true, presa: { testo: p.citazione, prima: "", dopo: "", aree: p.posto.posizioni } };
+  $("ricercap").classList.remove("aperto");
+  vai(null, p.posto.posizioni); mostraRiquadro({ parafrasi: p.parafrasi, sottocategoria: p.sottocategoria }); tieniBozza();
 }
 const voceIdea = i => [...archivio.mondo.values()].map(d => d.idee?.[i]).find(Boolean);
 /** Lo stesso passaggio codificato un'altra volta: nasce con un'idea sua, pronta da cambiare. */
@@ -381,8 +446,8 @@ async function aggiornaPosto(id) {
   if (bloccata()) return;
   const e = dati.evidenze[id], r = spostate.get(id);
   if (!r) return;
-  const etichette = await q.pdf().getPageLabels().catch(() => null), doc = await documento();
-  const dopo = { posizioni: r.posizioni.map(({ di, ...p }) => { const l = etichette?.[p.pagina - 1]; return { ...p, ...l && l !== String(p.pagina) && { etichetta: l } }; }), testo_da: r.da, testo_a: r.a, versione: info.sha256, esito: "esatta", motivo: null };
+  const doc = await documento();
+  const dopo = { posizioni: await conEtichette(r.posizioni), testo_da: r.da, testo_a: r.a, versione: info.sha256, esito: "esatta", motivo: null };
   const prima = Object.fromEntries(Object.keys(dopo).map(k => [k, e[k] ?? null]));
   await registra("modifica", { documento: doc, evidenze: { [id]: { ...dopo, modificata: new Date().toISOString() } } }, { evidenze: { [id]: { ...prima, modificata: e.modificata } } });
 }
@@ -407,6 +472,9 @@ export function segni() {
     if (e.id === aperta?.id) continue;
     const aree = luogo(e).filter(p => qui.has(p.pagina));
     for (const r of q.screenRects({ aree })) { const m = segno(r, categoria(e).colore, `${e.citazione ? "" : "area"} ${e.id === attivo ? "on" : ""}`); m.dataset.ev = e.id; out.push(m); }
+  }
+  for (const p of ai.elenco()) if (p.posto && p.id !== aperta?.proposta) {
+    for (const r of q.screenRects({ aree: p.posto.posizioni.filter(x => qui.has(x.pagina)) })) { const m = segno(r, categoria(p).colore, "proposta"); m.dataset.proposta = p.id; out.push(m); }
   }
   if (aperta && !aperta.tieni) {
     const e = aperta.id && dati.evidenze[aperta.id], c = schema().categorie.find(c => c.id === aperta.categoria)?.colore ?? (e ? categoria(e).colore : "#a5b4cc");
@@ -474,10 +542,12 @@ function vai(id, dovunque) {
 /** L'evidenza sotto il mouse: tra più d'una, la più breve. */
 export function sotto(x, y) {
   const qui = vicine();
-  return mie().filter(e => q.screenRects({ aree: luogo(e).filter(p => qui.has(p.pagina)) }).some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
+  const cerca = (l, aree) => l.filter(e => q.screenRects({ aree: aree(e).filter(p => qui.has(p.pagina)) }).some(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
     .sort((a, b) => a.citazione.length - b.citazione.length)[0]?.id;
+  return cerca(mie(), luogo) ?? cerca(ai.elenco(), p => p.posto?.posizioni ?? []);
 }
 export async function apri(id) {
+  if (ai.proposta(id)) return cambiaProposta(id);
   if (aperta?.id === id || !(await salva())) return;
   const e = dati.evidenze?.[id];
   if (!e || bloccata()) return;
@@ -511,9 +581,11 @@ function disegna() {
   }));
   $("rq").hidden = !tutte.length; $("resporta").disabled = !tutte.length && !archivio.attivo();
   disegnaProgetto(tutte);
+  $("rai").replaceChildren(...[aiSi() && ai.comando()].filter(Boolean));
+  const proposte = ai.schede(filtro);
   const perIdea = new Map(); for (const e of tutte) for (const i of e.idee) perIdea.set(i, [...perIdea.get(i) ?? [], e]);
-  $("rlista").replaceChildren(...errore ? [crea("p", "warn", errore)] : l.length ? l.map(e => scheda(e, perIdea))
-    : [crea("p", "hint", tutte.length ? T`Nessuna evidenza corrisponde.` : q.tocco() ? T`Tieni premuto sul testo, regola la selezione e tocca una categoria.` : T`Seleziona un passaggio e scegli una categoria. Con la scorciatoia, per esempio Alt+G, si salva subito.`)]);
+  $("rlista").replaceChildren(...errore ? [crea("p", "warn", errore)] : [...proposte, ...l.length ? l.map(e => scheda(e, perIdea)) : proposte.length ? []
+    : [crea("p", "hint", tutte.length ? T`Nessuna evidenza corrisponde.` : q.tocco() ? T`Tieni premuto sul testo, regola la selezione e tocca una categoria.` : T`Seleziona un passaggio e scegli una categoria. Con la scorciatoia, per esempio Alt+G, si salva subito.`)]]);
 }
 /** Progetto, stato e tempo in cima al pannello, e l'invito quando questo documento è fuori dal progetto. */
 function disegnaProgetto(tutte) {
@@ -538,6 +610,7 @@ function scheda(e, perIdea) {
   if (e.parafrasi) x.append(crea("p", "par", e.parafrasi));
   x.append(crea("p", "cit", e.citazione || T`Area della pagina`));
   if (e.sottocategoria || e.tag?.length) x.append(crea("p", "tag", [e.sottocategoria, ...(e.tag ?? []).map(t => "#" + t)].filter(Boolean).join(" · ")));
+  if (e.origine?.tipo === "ai") { const m = e.origine.modello, o = crea("p", "tag", originaria(e) === "ai" ? (m ? T`Trovata dalla tua AI (${m})` : T`Trovata dalla tua AI`) : (m ? T`Trovata dalla tua AI (${m}), poi cambiata da te` : T`Trovata dalla tua AI, poi cambiata da te`)); if (e.origine.motivo) o.title = e.origine.motivo; x.append(o); }
   for (const i of e.idee) {
     const testo = dati.idee?.[i]?.testo, altre = perIdea.get(i).filter(x => x.id !== e.id), pagine = [...new Set(altre.map(x => x.posizioni[0]?.pagina))];
     if (testo || altre.length) x.append(crea("p", "idea", [T`Idea` + (testo ? `: ${testo}` : ""), altre.length ? T`anche a p. ${pagine.join(", ")}` : ""].filter(Boolean).join(" · ")));
@@ -741,6 +814,10 @@ export function avvia(contesto) {
   for (const e of ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"]) addEventListener(e, () => orologio?.c.vivo(Date.now()), { capture: true, passive: true });
   setInterval(passo, 1000);
   finestraSchema.avvia(q);
+  $("codai").onclick = () => { if (aperta?.presa) chiediAI(aperta.presa); };
+  ai.avvia({ toast: q.toast, doc: q.doc, righe: () => righe, info: () => info, schema, si: aiSi, dove: p => dove(p), chiedi: chiediAI, accetta, cambia: cambiaProposta, vai: a => { if (q.stretto()) mostraPannello(false); vai(null, a); },
+    ricorda: x => { Object.assign(R(), x); ricorda(); }, disegna: () => { if (accesa) { disegna(); q.layout(); } },
+    gia: p => mie().some(e => e.categoria === p.categoria && e.versione === info?.sha256 && e.testo_da < p.posto.a && p.posto.da < e.testo_a) });
   esportazione.avvia({ ...q, righe: () => accesa && righe && info && q.doc() ? async () => [q.doc().nome.replace(/\.[^.]*$/, "") + ".righe.txt", "\uFEFF" + await testoNumerato(righe, [`documento: ${q.doc().nome}`, `sha256 del file: ${info.sha256}`])] : null });
   archivio.quandoCambia(altrove);
   $("rchiudi").onclick = () => mostraPannello(false);

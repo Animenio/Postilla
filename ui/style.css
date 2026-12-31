@@ -98,6 +98,7 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 .mark.on, .mark.on:is(.t-dubbio, .t-domanda) { --q: 88% } .mark.on.t-correggi { --q: 66% }
 .mark.risolta { --q: 14% !important; border-color: #0000 }
 .mark.on.risolta { --q: 30% !important }
+.mark.proposta { --q: 16%; border: 2px dashed var(--c) }
 .mark.area { --q: 14% !important; border: 3px solid var(--c) }
 .mark.area.risolta { border-color: color-mix(in srgb, var(--c) 35%, transparent) }
 
@@ -201,6 +202,11 @@ dt { font-weight: 700 } dd { margin: 0; color: var(--dim) }
 #segnala { width: min(620px, 94vw); max-width: none } #segnala > label, #segpronta > label { display: block; font-weight: 700; margin-bottom: 6px } #segnala label.riga { display: flex; align-items: center; gap: 8px; font-weight: 400 }
 #segnala textarea { display: block; width: 100%; padding: 10px 12px; margin-bottom: 14px; resize: vertical; font-size: 14px; line-height: 1.45 } #segnala p b { color: var(--ink); overflow-wrap: anywhere; user-select: text }
 #segnala .fila { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 } #segnala .fila button, #segusa { border: var(--b) } #segpronta { border-top: var(--b); padding-top: 16px }
+#chiedi { width: min(600px, 94vw); max-width: none } #chiedi label[for], #chiedi legend { display: block; font-weight: 700; margin-bottom: 6px; padding: 0 } #chiedi fieldset { border: 0; padding: 0; margin: 14px 0 }
+#chcat { display: flex; flex-wrap: wrap; gap: 6px 16px } #chcat label { display: flex; align-items: center; gap: 7px; cursor: pointer } #chcat span { border-bottom: 3px solid var(--c) }
+#chiedi textarea { display: block; width: 100%; padding: 10px 12px; margin-bottom: 14px; resize: vertical; font-size: 14px; line-height: 1.45 } #chiedi summary { cursor: pointer } #chiedi .fila { margin: 14px 0 } #chiedi .fila button { border: var(--b) }
+#chstato { margin: 14px 0; color: var(--ink) } #chiedi .piede { margin-top: 18px }
+#chscarta { margin: 0 0 14px; padding-left: 20px; font-size: 13px; max-height: 26vh; overflow: auto; overflow-wrap: anywhere } #chscarta:empty, #chstato:empty { display: none }
 #segdati { margin: 8px 0 0; padding: 8px 10px; border: var(--b); white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 Consolas, monospace; user-select: text } #segnala summary { cursor: pointer; font-size: 14px }
 #segstato { color: var(--ink); font-weight: 600 } #segstato:empty { display: none } #segusa { margin-bottom: 14px }
 #chinome { width: 100%; padding: 8px 10px; margin-bottom: 16px }
@@ -253,6 +259,9 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 #ricercap > header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--panel); border-bottom: var(--b) }
 #rtot { font-size: 13.5px; font-weight: 800; white-space: nowrap } #ricercap > header button { padding-inline: 8px } #rimpo, #rdoc, .bordo { border-color: var(--line) }
 #rchiudi { display: none }
+#rai { padding: 8px 12px 0 } #rai:empty { display: none } .chiedi { display: flex; align-items: center; gap: 6px; font-size: 13px } .chiedi .hint { flex: 1; margin: 0 } .chiedi button { padding: 1px 9px; font-size: 13px }
+.propostet { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13.5px } .propostet b { flex: 1; white-space: nowrap } .propostet button { padding: 1px 9px; font-size: 13px }
+.evi.proposta { border-style: dashed } .evi.proposta .cit { -webkit-line-clamp: 5 } .evi.proposta .primary { padding: 1px 9px; font-size: 13px } #codai { display: block; margin-top: 8px; padding: 2px 9px; font-size: 13px } #codai[hidden] { display: none }
 #rfiltri { padding: 10px 12px 0 } #rq { width: 100%; padding: 5px 10px; margin-bottom: 8px }
 #rconta { display: flex; flex-wrap: wrap; gap: 5px } #rconta button { padding: 0 7px; font-size: 12.5px; border-color: var(--line); background: var(--panel) }
 #rconta b { margin-left: 5px; font-variant-numeric: tabular-nums }
