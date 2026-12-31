@@ -2,7 +2,7 @@
 
 Ultimo aggiornamento: 31 dicembre 2026
 
-**Postilla non raccoglie dati personali.** Non ha account, pubblicità, statistiche d'uso o tracciamento. Chi la sviluppa non riceve i tuoi documenti, le tue note né informazioni su come la usi.
+**Postilla non raccoglie dati personali.** Non ha account, pubblicità, statistiche d'uso o tracciamento. Chi la sviluppa non riceve i tuoi documenti, le tue note né informazioni su come la usi, salvo ciò che scegli di inviare.
 
 ## Che cosa resta sul tuo dispositivo
 
@@ -16,12 +16,14 @@ Ultimo aggiornamento: 31 dicembre 2026
 - **Copie ed esportazioni**: la copia di un progetto (`.postilla-ricerca`) e le esportazioni contengono citazioni, note, codice del ricercatore e tempi; la copia contiene anche i documenti, se lo chiedi. Guardale prima di darle a qualcuno.
 - **Cartelle del cloud (solo Windows)**: quando apri «Salva nel cloud», Postilla cerca dove sono le cartelle di Google Drive, OneDrive e simili. Ne legge la posizione, non il contenuto.
 - **Preferenze**: lingua, stile, posizione della finestra, ultima posizione, documenti aperti e recenti, il nome che scegli per i commenti, la nota o l'evidenza che stai scrivendo, categorie e codice del ricercatore, e la storia di Annulla, che può contenere il testo di note ed evidenze. Su Windows stanno in `%APPDATA%\it.postilla.app`.
+- **Segnalazione in corso (solo Windows)**: se chiedi aiuto alla tua AI per segnalare un problema, il testo sta in `%APPDATA%\it.postilla.app\segnalazione.json` finché non la invii.
 - **Sensore di luce**: se attivi «Auto», la lettura serve solo a regolare il tema e non viene conservata.
 
 ## Quando Postilla usa la rete
 
 - **Traduzione (solo Windows)**: scarica da Mozilla l'elenco delle lingue e, quando lo chiedi, i modelli. La traduzione avviene sul PC: il testo non viene inviato. Mozilla riceve i dati tecnici di ogni collegamento, come l'indirizzo IP: vedi la [sua informativa](https://www.mozilla.org/privacy/).
 - **Versione web**: la pagina è ospitata da GitHub, che riceve i dati tecnici del collegamento: vedi la [sua informativa](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+- **Segnalazioni di problemi**: «Segnala un problema» apre il tuo programma di posta o GitHub con il testo già scritto: Postilla non invia nulla, lo fai tu. Se lo lasci spuntato, aggiunge versione di Postilla e di Windows o del browser, lingua, modalità, stile, misura della finestra, tipo di documento aperto e gli ultimi errori, senza percorsi, nomi di file o citazioni: li vedi prima. L'email arriva a chi sviluppa Postilla, con il tuo indirizzo, e serve solo a capire il problema e a risponderti. Su GitHub la segnalazione è pubblica.
 - **Suggerimenti, versioni e codice**: i pulsanti in Impostazioni aprono GitHub nel browser. Ciò che scrivi nei suggerimenti è pubblico. Postilla non controlla gli aggiornamenti da sola.
 
 ## Salvare nel cloud
@@ -32,7 +34,7 @@ Ultimo aggiornamento: 31 dicembre 2026
 
 Postilla non contiene un'AI e non invia nulla a servizi di AI. Il pulsante «Applica» in alto, quando non ci sono ancora proposte, e `Ctrl+Maiusc+C` copiano le note negli appunti: decidi tu se e dove incollarle. Da quel momento vale l'informativa del servizio che usi.
 
-«Collega la tua AI» permette all'AI che scegli tu di leggere le note e il testo dei documenti aperti nelle schede di Postilla, anche quando Postilla è chiusa, e di scrivere le risposte. Ciò che l'AI legge arriva al servizio che la fornisce. Postilla non si collega a internet per questo e non riceve nulla. Il collegamento dà accesso solo a questo, ma un'AI che lavora sul PC può avere altri permessi, che decidi nel suo programma. Per scollegarla, chiedile di togliere «postilla» dai suoi server MCP.
+«Collega la tua AI» permette all'AI che scegli tu di leggere le note e il testo dei documenti aperti nelle schede di Postilla, anche quando Postilla è chiusa, e di scrivere le risposte. Se segnali un problema di Postilla, può leggere anche ciò che hai scritto lì e prepararne il testo. Ciò che l'AI legge arriva al servizio che la fornisce. Postilla non si collega a internet per questo e non riceve nulla. Il collegamento dà accesso solo a questo, ma un'AI che lavora sul PC può avere altri permessi, che decidi nel suo programma. Per scollegarla, chiedile di togliere «postilla» dai suoi server MCP.
 
 ## Cancellare i dati
 
@@ -40,4 +42,4 @@ Elimina i file delle note, quelli delle evidenze e i progetti accanto ai documen
 
 ## Contatti
 
-Domande e segnalazioni: [github.com/Animenio/Postilla/issues](https://github.com/Animenio/Postilla/issues). La pagina è pubblica: non scrivere dati personali.
+In privato: «Segnala un problema» in Impostazioni > Informazioni mostra l'indirizzo email. In pubblico: [github.com/Animenio/Postilla/issues](https://github.com/Animenio/Postilla/issues). La pagina è pubblica: non scrivere dati personali.

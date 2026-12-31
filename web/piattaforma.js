@@ -440,6 +440,17 @@
     save_state: ({ stato }) => scrive(t => t.scrivi("app", "stato", stato)),
     /** Senza filtro sul tipo: su iPhone i file .postilla risulterebbero non selezionabili. */
     apri_pagina: ({ quale }) => { open("https://github.com/Animenio/Postilla" + { suggerisci: "/issues/new/choose", privacy: "/blob/main/PRIVACY.md", codice: "" }[quale], "_blank", "noopener"); },
+    segnalazione: () => null, // sul web l'AI non è collegata: la sua risposta si incolla
+    posta: () => "__POSTA__",
+    /** Come in src/segnala.rs. */
+    invia_segnalazione({ dove, titolo, testo, breve }) {
+      const c = s => encodeURIComponent(s.replace(/\r?\n/g, "\r\n"));
+      const fai = t => dove === "email" ? `mailto:${comandi.posta()}?subject=${c("[Postilla] " + titolo)}&body=${c(t)}`
+        : `https://github.com/Animenio/Postilla/issues/new?template=problema.yml&title=${c(titolo)}&cosa=${c(t)}`;
+      const intero = fai(testo).length <= 2000, u = fai(intero ? testo : breve);
+      if (dove === "email") location.href = u; else open(u, "_blank", "noopener");
+      return intero;
+    },
     pick_files: () => new Promise((ok, ko) => {
       const i = document.createElement("input");
       i.type = "file"; i.multiple = true; i.hidden = true; i.id = "scegli";

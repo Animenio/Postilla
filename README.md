@@ -31,7 +31,7 @@ Postilla non contiene un'AI e non è legata a un servizio: usi quella che prefer
 |---|---|
 | Windows 11 (64 bit) | Sì. Per i file Word serve Microsoft Word installato |
 | Windows 10 | Dovrebbe funzionare, ma non è stata provata |
-| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF e note. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
+| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF, con note, Modifica e Ricerca. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
 | Mac, Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
 
 Il programma per Windows è quello completo. La versione web ha la stessa interfaccia, adattata al dito, ma non apre i Word e non traduce: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
@@ -70,6 +70,8 @@ Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, con
 - **Esporta**: Excel, CSV per R, Python o SPSS, oppure JSON completo, e il testo numerato per controllare ogni citazione.
 
 ### Progetti con molti documenti
+
+![Il dataset di un progetto: tutte le evidenze di tre documenti in una tabella, con pagina, righe, categoria e citazione](docs/dataset.png)
 
 Premi `D` o il pulsante **Progetti** nel pannello delle evidenze. Un progetto è facoltativo: senza, tutto funziona documento per documento.
 
@@ -112,7 +114,7 @@ La versione web è una pagina che si aggiunge alla schermata Home e poi si apre 
 
 1. Apri in Safari **<https://animenio.github.io/Postilla/>**, tocca **Condividi → Aggiungi alla schermata Home** e usa Postilla da quell'icona. Fallo prima di aggiungere documenti: Safari e l'icona hanno archivi separati, e quello di Safari può essere svuotato dopo 7 giorni senza usarlo.
 2. **Apri un documento** e scegli un PDF. Per un file Word, prima salvalo come PDF.
-3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi.
+3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi. Con **Ricerca** raccogli evidenze, apri i progetti e ne porti una copia sul PC.
 4. **Copia per l'AI** copia le note aperte: l'AI risponde nella chat, perché non può leggere i file del telefono.
 
 Documenti, note e versioni stanno dentro il browser del dispositivo e non vengono inviati da nessuna parte. Per questo **non si sincronizzano** e si perdono se elimini l'icona o i dati del sito: dal menu ▾ di Salva, **Esporta il progetto** crea un file `.postilla` da tenere come copia o da aprire in Postilla su un altro dispositivo.
@@ -122,6 +124,7 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 ![Postilla nello stile nero, con le pagine scure](docs/nero.png)
 
+- **Barra in alto**: schede e comandi della finestra stanno nella stessa barra, con i colori dello stile scelto. Trascina la parte vuota per spostare la finestra, doppio clic per ingrandirla.
 - **Aspetto** (Impostazioni): stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
 - **Regola con la luce della stanza** (Impostazioni > Aspetto, o `A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
 - **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase. Funziona in Lettura, Revisione e Ricerca; in Ricerca il riquadro sta in fondo all'elenco delle evidenze.
@@ -137,7 +140,7 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 - **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`).
 - **Collega la tua AI** (Impostazioni > AI): dà un messaggio breve da incollare nella tua AI, che aggiunge da sola Postilla ai suoi strumenti. Poi basta chiederle di rispondere alle note: le risposte compaiono accanto al testo. Funziona con le AI che lavorano sul PC e usano server MCP, come Claude Code, Codex e Gemini CLI.
-  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note.
+  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
 - **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.
 - **File delle note**: `NomeDocumento.docx.note.json`, accanto al documento e aggiornato a ogni nota.
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.
@@ -151,7 +154,9 @@ quelli che non esistono più restano a margine con l'avviso "Testo cambiato".
 
 ## Suggerimenti e problemi
 
-Hai un'idea o qualcosa non funziona? Usa **Suggerisci un miglioramento** in Impostazioni > Informazioni, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
+Qualcosa non funziona? **Segnala un problema** (Impostazioni > Informazioni, oppure `F1`): lo racconti in una frase, copi il messaggio per la tua AI e lei cerca la causa nel codice pubblico e scrive la segnalazione. Se è collegata a Postilla, il testo compare da solo nella finestra; altrimenti lo incolli tu. Poi scegli: **Prepara l'email** o **Proponi su GitHub**. Se l'AI trova la correzione, può proporla con una pull request, solo se le dici di sì. Funziona anche senza AI. Postilla non invia nulla da sola, e i dati tecnici che aggiunge si vedono prima.
+
+Hai un'idea? Usa **Suggerisci un miglioramento** in Impostazioni > Informazioni, oppure [scrivi qui](https://github.com/Animenio/Postilla/issues/new/choose). La pagina è pubblica: non allegare documenti riservati.
 
 ## Limiti
 

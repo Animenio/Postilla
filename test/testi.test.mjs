@@ -18,7 +18,7 @@ function modelli(s) {
   }
   return out;
 }
-const MODULI = ["ricerca", "progetti", "riconcilia", "tabella", "schema", "esportazione"];
+const MODULI = ["ricerca", "progetti", "riconcilia", "tabella", "schema", "esportazione", "segnala", "finestra"];
 test("i moduli della Modalità Ricerca: tutte le frasi hanno la traduzione", () => {
   const frasi = [...MODULI.flatMap(f => { const s = leggi(f + ".js"); return [...modelli(s), ...[...s.matchAll(/toast\((?:\w+ \? )?"([^"]+)"(?: : "([^"]+)")?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean)]; }), ...[...leggi("evidenze.js").matchAll(/\[(?:i|"\w+"), "([^"]{3,})"\]/g)].map(m => m[1])];
   assert.ok(frasi.length > 250);

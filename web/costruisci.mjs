@@ -41,7 +41,9 @@ html = cambia(html, "<title>Postilla</title>", `<meta http-equiv="Content-Securi
 html = cambia(html, '<script type="module" src="app.js"></script>', '<script src="piattaforma.js"></script>\n<script type="module" src="app.js"></script>');
 writeFileSync(join(dist, "index.html"), html);
 const { version } = JSON.parse(readFileSync(join(qui, "..", "tauri.conf.json"), "utf8"));
-writeFileSync(join(dist, "piattaforma.js"), cambia(readFileSync(join(dist, "piattaforma.js"), "utf8"), "__VERSIONE__", version));
+const posta = readFileSync(join(qui, "..", "posta.txt"), "utf8").replace("\uFEFF", "").trim(); // vedi src/segnala.rs
+if (posta && !/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(posta)) throw Error("posta.txt contiene un indirizzo non valido");
+writeFileSync(join(dist, "piattaforma.js"), cambia(cambia(readFileSync(join(dist, "piattaforma.js"), "utf8"), "__VERSIONE__", version), "__POSTA__", posta));
 
 const file = readdirSync(dist, { recursive: true, withFileTypes: true }).filter(f => f.isFile())
   .map(f => relative(dist, join(f.parentPath, f.name)).replaceAll("\\", "/")).sort();

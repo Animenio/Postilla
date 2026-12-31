@@ -6,6 +6,8 @@ import { S, ricorda, adesso, primoAvvio } from "./stato.js";
 import * as aspetto from "./aspetto.js";
 import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
+import "./finestra.js";
+import * as segnala from "./segnala.js";
 import { perDocumento } from "./margini.js";
 import { perDocumento as righeDi } from "./righe.js";
 import * as modifica from "./modifica.js";
@@ -57,7 +59,7 @@ function fitWidth() {
   const v = viewer.getPageView(0)?.viewport;
   if (!v) return;
   const margin = parseFloat(getComputedStyle($("viewer")).paddingRight) + 14;
-  viewer.currentScale = Math.min(1.8, Math.max(.4, (box.clientWidth - margin) / (v.width / viewer.currentScale)));
+  viewer.currentScale = Math.min(1.8, Math.max(.4, (box.clientWidth - margin - 3) / (v.width / viewer.currentScale))); // 3: pdf.js arrotonda la pagina per eccesso, e un punto in più farebbe comparire la barra di scorrimento
 }
 const zoom = f => { fit = false; viewer.currentScale = Math.min(6, Math.max(.3, viewer.currentScale * f)); };
 
@@ -1040,7 +1042,7 @@ function fineArea(e) {
 addEventListener("mouseup", async e => {
   if (e.button || !pdf) return;
   if (area) return fineArea(e);
-  if (e.target.closest?.("#pop, .card, #bar, #tabs, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi, #codifica, #ricercap, #progetti")) return;
+  if (e.target.closest?.("#pop, .card, #bar, #titolo, #salvap, #find, dialog, #toast, #trads, #sotto, #elenco, #annota, #riscrivi, #codifica, #ricercap, #progetti")) return;
   if (modifica.attiva()) { if (giu && box.contains(e.target)) modifica.tocca(giu, { x: e.clientX, y: e.clientY }); return; }
   if (committing) await committing;
   if (draft) return;
@@ -1493,6 +1495,7 @@ modifica.avvia({ disegnaModi, box, viewer, pageBox, toView, where, locale, toast
 // ------------------------------------------------------------ varie
 let toastTimer;
 function toast(msg, { err = false, button, run, resta = false, breve = false } = {}) {
+  if (err) segnala.errore(msg);
   $("toasttxt").textContent = tr(msg);
   $("toast").classList.toggle("err", err);
   $("toastbtn").hidden = !button; $("toastbtn").textContent = tr(button ?? "");
@@ -1509,6 +1512,7 @@ $("filter").onclick = () => { showDone = !showDone; render(); };
 $("ai").onclick = applicaAI; $("export").onclick = () => { $("salvap").hidePopover(); saveAs(); }; $("stampab").onclick = () => { $("salvap").hidePopover(); stampaDoc(); }; $("nuvolab").onclick = () => { $("salvap").hidePopover(); salvaNelCloud(); };
 $("salva").onclick = salva; $("casa").onclick = andiamoHome; $("help").onclick = () => $("keys").showModal();
 impostazioni.avvia({ toast, lascia: leave, cartelle: () => libreria.apriLibreria(true), impronta: () => doc?.impronta, ridisegna: () => { drawHome(); if (doc) drawHist(); } });
+segnala.avvia({ tipo: () => doc && doc.path.split(".").pop().toLowerCase() });
 $("page").onfocus = e => e.target.select();
 $("page").onkeydown = e => {
   if (e.key !== "Enter") return;

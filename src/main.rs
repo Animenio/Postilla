@@ -10,6 +10,7 @@ mod library;
 mod progetti;
 mod project;
 mod ricerca;
+mod segnala;
 mod store;
 mod text;
 mod translate;
@@ -536,9 +537,40 @@ fn apri_pagina(quale: String) -> Res<()> {
         "codice" => "https://github.com/Animenio/Postilla",
         _ => return Err("Pagina non prevista".into()),
     };
+    apri_indirizzo(url)
+}
+
+fn apri_indirizzo(url: &str) -> Res<()> {
     std::process::Command::new("rundll32.exe")
         .args(["url.dll,FileProtocolHandler", url])
         .spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
+}
+
+/// Dove inviare una segnalazione per email; vuoto se non è previsto.
+#[tauri::command]
+fn posta() -> &'static str {
+    segnala::posta()
+}
+
+/// Apre il programma di posta o il browser con la segnalazione già scritta. `true` se il testo ci stava tutto.
+#[tauri::command]
+fn invia_segnalazione(dove: String, titolo: String, testo: String, breve: String) -> Res<bool> {
+    let (url, intero) = segnala::indirizzo(segnala::posta(), &dove, &titolo, &testo, &breve)?;
+    apri_indirizzo(&url)?;
+    Ok(intero)
+}
+
+/// La segnalazione in corso, che l'AI collegata legge e completa (`ai.rs`). `chiusa`: è stata inviata, si elimina.
+#[tauri::command]
+fn segnalazione(app: AppHandle, nuova: Option<Value>, chiusa: Option<bool>) -> Res<Value> {
+    let p = data(&app, ai::SEGNALAZIONE)?;
+    if chiusa == Some(true) {
+        let _ = fs::remove_file(&p);
+    }
+    if let Some(v) = nuova {
+        appstate::save(&p, &v)?;
+    }
+    Ok(appstate::load(&p))
 }
 
 const FINESTRA: &str = "finestra.json";
@@ -592,6 +624,7 @@ fn main() {
                 .title("Postilla")
                 .inner_size(1280.0, 900.0)
                 .min_inner_size(720.0, 480.0)
+                .decorations(false) // la barra è la fascia delle schede: vedi ui/finestra.js
                 .visible(false)
                 .build()?;
             let come = data(app.handle(), FINESTRA).map(|p| appstate::load(&p)).unwrap_or_default();
@@ -612,7 +645,8 @@ fn main() {
             research_projects, save_research_project, delete_research_project, describe_docs, folder_docs, find_docs,
             save_research_set, read_research_sets, delete_research_set, pick_research_sets,
             export_research_project, peek_research_project, import_research_project,
-            esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie
+            esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie,
+            posta, segnalazione, invia_segnalazione
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito");

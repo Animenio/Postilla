@@ -8,7 +8,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="empty">
-<nav id="tabs" role="tablist" aria-label="Documenti aperti"></nav>
+<div id="titolo">
+  <nav id="tabs" role="tablist" aria-label="Documenti aperti"></nav>
+  <div id="finestra" class="solo-pc">
+    <button id="minimo" tabindex="-1" title="Riduci a icona" aria-label="Riduci a icona"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14"/></svg></button>
+    <button id="massimo" tabindex="-1" title="Ingrandisci la finestra" aria-label="Ingrandisci la finestra"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="uno" d="M4 4h12v12H4z"/><path class="due" d="M3 7h10v10H3zM7 7V3h10v10h-4"/></svg></button>
+    <button id="esci" tabindex="-1" title="Chiudi Postilla" aria-label="Chiudi Postilla"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+  </div>
+</div>
 <header id="bar">
   <button id="casa" class="doc-only" title="Torna alla pagina iniziale: documenti aperti e recenti (Ctrl+H)">Home</button>
   <button id="open" title="Apri uno o più documenti (Ctrl+O)">Apri</button>
@@ -234,8 +241,8 @@
   <section data-v="info" hidden>
     <h3>Postilla</h3>
     <p><b id="impoversione"></b><br>© 2026 Animenio</p>
-    <div class="fila"><button id="impoversioni" class="solo-pc">Controlla se c'è una versione nuova</button><button id="sugg">Suggerisci un miglioramento</button><button id="impocodice">Codice su GitHub</button></div>
-    <p>I pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.</p>
+    <div class="fila"><button id="impoversioni" class="solo-pc">Controlla se c'è una versione nuova</button><button id="segnalab">Segnala un problema</button><button id="sugg">Suggerisci un miglioramento</button><button id="impocodice">Codice su GitHub</button></div>
+    <p>Gli altri pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.</p>
     <h3>Componenti di altri</h3>
     <p>PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT o Apache 2.0)<span class="solo-pc">, Bergamot (MPL 2.0)</span>. Le licenze complete sono nel codice su GitHub.</p>
   </section>
@@ -438,6 +445,23 @@
   <p>L'AI potrà leggere note e testo di tutti i documenti aperti nelle schede e scrivere le risposte; ciò che legge arriva al suo servizio. Il collegamento non le permette di cambiare i documenti. Se sposti Postilla in un'altra cartella, ripeti.</p>
   <form method="dialog" class="piede"><button>Chiudi</button><button id="collcopia" type="button" class="primary">Copia il messaggio</button></form>
 </dialog>
+<dialog id="segnala" aria-labelledby="segnalat">
+  <h2 id="segnalat">Segnala un problema</h2>
+  <label for="segcosa">Che cosa non funziona?</label>
+  <textarea id="segcosa" rows="3" placeholder="Per esempio: premo Traduci e non succede niente."></textarea>
+  <label class="riga"><input type="checkbox" id="segsi" checked> Aggiungi i dati tecnici, senza nomi né testo dei documenti</label>
+  <details><summary>Guarda quali</summary><pre id="segdati"></pre></details>
+  <div class="fila"><button id="segai" class="primary">Fatti aiutare dalla tua AI</button><button id="segsenza">Continua senza AI</button></div>
+  <div id="segpronta" hidden>
+    <label for="segtesto">Segnalazione: la prima riga è il titolo</label>
+    <textarea id="segtesto" rows="7"></textarea>
+    <p><span id="segnotaposta">L'email arriva a chi sviluppa Postilla: <b id="segposta"></b>.</span> Su GitHub la segnalazione è pubblica. Rileggila: Postilla non invia nulla da sola, l'ultima conferma è tua.</p>
+    <div class="fila"><button id="segmail" class="primary">Prepara l'email</button><button id="seggit">Proponi su GitHub</button></div>
+  </div>
+  <p id="segstato" role="status"></p>
+  <button id="segusa" hidden>Usa il testo dell'AI</button>
+  <form method="dialog" class="piede"><button>Chiudi</button></form>
+</dialog>
 <dialog id="nosave">
   <h2>La nota non è stata salvata</h2>
   <p>Non riesco a scrivere il file delle note. Se chiudi, il testo resta come bozza e lo ritrovi riaprendo questo documento.</p>
@@ -475,7 +499,7 @@
     <dt>Ctrl + Maiusc + S</dt><dd>salva con nome, con i commenti nel file</dd>
     <dt>Ctrl + H</dt><dd>torna alla pagina iniziale</dd>
   </dl>
-  <form method="dialog"><button class="primary" autofocus>Chiudi</button></form>
+  <form method="dialog" class="piede"><button id="segnalak" type="button">Segnala un problema</button><button class="primary" autofocus>Chiudi</button></form>
 </dialog>
 <div id="toast" role="status" hidden><span id="toasttxt"></span><button id="toastbtn" hidden></button></div>
 <script type="module" src="app.js"></script>
