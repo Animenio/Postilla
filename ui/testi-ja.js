@@ -277,6 +277,8 @@ export default {
   "Suggerisci un miglioramento": "改善を提案",
   "Codice su GitHub": "GitHub のコード",
   "Gli altri pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.": "ほかのボタンはブラウザーで GitHub を開きます。Postilla が自動で更新を確認することはありません。",
+  "Licenza": "ライセンス", "Leggi la licenza": "ライセンスを読む",
+  "Gratuita per uso personale, studio e ricerca. Anche l'uso professionale è gratuito, finché la licenza professionale non sarà in vendita.": "個人利用、学習、研究は無料です。業務での利用も、業務用ライセンスの販売が始まるまでは無料です。",
   "Componenti di altri": "第三者のコンポーネント",
   "PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT o Apache 2.0)": "PDF.js (Apache 2.0)、pdf-lib (MIT)、Archivo (SIL OFL 1.1)、Tauri (MIT または Apache 2.0)",
   ". Le licenze complete sono nel codice su GitHub.": "。ライセンスの全文は GitHub のコードにあります。",

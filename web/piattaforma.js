@@ -440,7 +440,7 @@
     async load_state() { return { ...await legge(t => t.leggi("app", "stato")), cartelle: ["dispositivo"] }; },
     save_state: ({ stato }) => scrive(t => t.scrivi("app", "stato", stato)),
     /** Senza filtro sul tipo: su iPhone i file .postilla risulterebbero non selezionabili. */
-    apri_pagina: ({ quale }) => { open("https://github.com/Animenio/Postilla" + { suggerisci: "/issues/new/choose", privacy: "/blob/main/PRIVACY.md", "privacy-en": "/blob/main/PRIVACY.en.md", codice: "" }[quale], "_blank", "noopener"); },
+    apri_pagina: ({ quale }) => { open("https://github.com/Animenio/Postilla" + { suggerisci: "/issues/new/choose", privacy: "/blob/main/PRIVACY.md", "privacy-en": "/blob/main/PRIVACY.en.md", licenza: "/blob/main/LICENZA.md", "licenza-en": "/blob/main/LICENSE.md", codice: "" }[quale], "_blank", "noopener"); },
     segnalazione: () => null, // sul web l'AI non è collegata: la sua risposta si incolla
     posta: () => "__POSTA__",
     /** Come in src/segnala.rs. */

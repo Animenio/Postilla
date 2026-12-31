@@ -277,6 +277,8 @@ export default {
   "Suggerisci un miglioramento": "提出改进建议",
   "Codice su GitHub": "GitHub 上的代码",
   "Gli altri pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.": "其他按钮会在浏览器中打开 GitHub。Postilla 不会自行检查更新。",
+  "Licenza": "许可证", "Leggi la licenza": "阅读许可证",
+  "Gratuita per uso personale, studio e ricerca. Anche l'uso professionale è gratuito, finché la licenza professionale non sarà in vendita.": "个人使用、学习和研究免费。在专业许可证开始销售之前，专业用途也免费。",
   "Componenti di altri": "第三方组件",
   "PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT o Apache 2.0)": "PDF.js (Apache 2.0)、pdf-lib (MIT)、Archivo (SIL OFL 1.1)、Tauri (MIT 或 Apache 2.0)",
   ". Le licenze complete sono nel codice su GitHub.": "。完整许可证见 GitHub 上的代码。",
