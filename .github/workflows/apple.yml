@@ -55,7 +55,8 @@ jobs:
           tasti 'keystroke "," using command down'   # Impostazioni
           tasti 'key code 126'                       # freccia in su: l'ultima voce, Informazioni
           screencapture -x foto/licenza.png
-          tasti 'click at {429, 508}'                # «Leggi la licenza», con lo schermo di 1024 × 768 di questo Mac
+          # Un clic vero su «Leggi la licenza», con lo schermo di 1024 × 768 di questo Mac: spostamento, giù, su
+          osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); for (const t of [5, 1, 2]) { $.CGEventPost(0, $.CGEventCreateMouseEvent($(), t, { x: 429, y: 508 }, 0)); delay(0.2); }'
           sleep 20; screencapture -x foto/licenza-aperta.png
           pgrep -x Safari                            # se il browser non si è aperto, la prova fallisce
           pkill -x postilla
