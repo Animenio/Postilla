@@ -77,7 +77,27 @@ fn startup_file() -> Option<PathBuf> {
 /// Ciò che serve a un'AI per collegarsi: questo programma e, se non sono i soliti, la cartella dei dati.
 #[tauri::command]
 fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
-    Ok((std::env::current_exe().map_err(|e| e.to_string())?, std::env::var_os("POSTILLA_DATI").map(PathBuf::from)))
+    let exe = match dallo_store() { Some(p) => p, None => std::env::current_exe().map_err(|e| e.to_string())? };
+    Ok((exe, std::env::var_os("POSTILLA_DATI").map(PathBuf::from)))
+}
+
+/// Installata dallo Store, Postilla sta in una cartella che cambia a ogni versione e non si avvia da fuori, e Windows
+/// tiene i suoi dati in un posto privato. Il comando dichiarato in negozio/AppxManifest.xml è fisso e vede gli stessi dati.
+#[cfg(windows)]
+fn dallo_store() -> Option<PathBuf> {
+    use windows::{core::PWSTR, Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName};
+    let mut nome = [0u16; 256];
+    let mut n = nome.len() as u32;
+    if unsafe { GetCurrentPackageFamilyName(&mut n, Some(PWSTR(nome.as_mut_ptr()))) }.is_err() { return None }
+    comando(&String::from_utf16_lossy(&nome[..(n as usize).saturating_sub(1)]), &PathBuf::from(std::env::var_os("LOCALAPPDATA")?))
+}
+#[cfg(not(windows))]
+fn dallo_store() -> Option<PathBuf> { None }
+
+/// Un programma avviato da un'altra app dello Store ne eredita il nome: vale solo quello di Postilla.
+fn comando(famiglia: &str, locale: &Path) -> Option<PathBuf> {
+    famiglia.rsplit_once('_').filter(|(n, _)| n.split('.').any(|p| p == "Postilla"))
+        .map(|_| locale.join(r"Microsoft\WindowsApps").join(famiglia).join("postilla.exe"))
 }
 
 #[tauri::command]
@@ -665,4 +685,18 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn il_comando_dello_store_vale_solo_per_postilla() {
+        let l = Path::new("L");
+        let c = comando("Boringan.Postilla_4q336bfn93wq0", l).unwrap();
+        assert_eq!(c, l.join(r"Microsoft\WindowsApps").join("Boringan.Postilla_4q336bfn93wq0").join("postilla.exe"));
+        assert!(comando("Postilla.Prova_8wekyb3d8bbwe", l).is_some());
+        assert_eq!(comando("Claude_pzs8sxrjxfjjc", l), None); // avviata da un'altra app
+    }
 }

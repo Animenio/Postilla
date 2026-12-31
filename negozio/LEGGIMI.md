@@ -54,7 +54,8 @@ Le schede per Apple vanno riviste prima dell'invio: su Mac i file Word e la trad
 | Informativa sulla privacy | https://github.com/Animenio/Postilla/blob/main/PRIVACY.en.md (per l'italiano `PRIVACY.md`) |
 | Sito web | https://postillaapp.com/en (in italiano `/it`, e così `/fr`, `/es`, `/de`, `/pt`) |
 | Contatto per l'assistenza | https://github.com/Animenio/Postilla/issues |
-| L'app raccoglie o trasmette dati personali? | No. Indica comunque l'informativa: l'app apre file dell'utente |
+| L'app usa dati personali? | Sì, con l'informativa: l'app apre i file dell'utente e tiene il nome da revisore, sul PC |
+| Copia dei dati su OneDrive | No |
 | Requisiti | Windows 11 a 64 bit; Microsoft Word solo per i file Word |
 
 ### Perché serve `runFullTrust` (Opzioni di invio, in inglese)
