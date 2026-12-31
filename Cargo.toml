@@ -5,6 +5,12 @@ description = "Lettore di PDF e Word per revisioni veloci: evidenzi, scrivi, l'A
 edition = "2021"
 default-run = "postilla"
 
+# L'app per iPhone e iPad: su Windows e Mac è vuota.
+[lib]
+name = "postilla_telefono"
+path = "src/telefono.rs"
+crate-type = ["staticlib", "rlib"]
+
 # postilla-ai è il solo collegamento con l'AI, per l'estensione di Claude Desktop: vedi src/ai.rs e ai/
 [[bin]]
 name = "postilla"
@@ -21,7 +27,6 @@ tauri-build = "2.8"
 tauri = { version = "2.13", features = ["custom-protocol"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rfd = "0.18"
 lopdf = "0.48"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 quick-xml = "0.43"
@@ -30,6 +35,9 @@ ureq = "3.6.0"
 ruzstd = "0.9.1"
 sha2 = "0.11.3"
 whatlang = "0.18.0"
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+rfd = "0.18"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = ["Devices_Sensors", "Foundation", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_System_Registry"] }

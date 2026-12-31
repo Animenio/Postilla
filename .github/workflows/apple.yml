@@ -1,0 +1,70 @@
+# Compila Postilla per Mac e per iPhone e iPad e la avvia, con le immagini di che cosa si vede. Non firma e non pubblica nulla.
+name: Apple
+on:
+  push:
+    branches: [apple]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      - run: npx --yes @tauri-apps/cli@2 build --debug --bundles app
+      - name: Avvia e fotografa
+        run: |
+          mkdir -p foto
+          open target/debug/bundle/macos/Postilla.app
+          sleep 12
+          pgrep -fl Postilla.app
+          screencapture -x foto/mac.png
+          ls -la ~/Library/Application\ Support/it.postilla || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac
+          path: |
+            foto
+            target/debug/bundle/macos
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node web/costruisci.mjs
+      - run: rustup target add aarch64-apple-ios-sim aarch64-apple-ios
+      - run: npx --yes @tauri-apps/cli@2 ios init --ci
+      - run: npx --yes @tauri-apps/cli@2 icon icons/icon.png >/dev/null
+      - run: npx --yes @tauri-apps/cli@2 ios build --debug --target aarch64-sim --ci
+      - name: Avvia e fotografa
+        run: |
+          mkdir -p foto
+          find gen/apple/build -maxdepth 4 -name "*.app"
+          APP=$(find gen/apple/build -name "*.app" -type d | head -1)
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
+          for TIPO in iPhone iPad; do
+            ID=$(xcrun simctl list devices available | grep "$TIPO" | head -1 | grep -oE "[0-9A-F-]{36}")
+            xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
+            xcrun simctl install "$ID" "$APP"
+            xcrun simctl launch "$ID" it.postilla
+            sleep 20
+            xcrun simctl io "$ID" screenshot "foto/$TIPO.png"
+            xcrun simctl shutdown "$ID"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone
+          path: |
+            foto
+            gen/apple/**/*.plist
+            gen/apple/project.yml

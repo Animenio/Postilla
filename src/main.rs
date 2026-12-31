@@ -460,6 +460,8 @@ fn reveal(path: PathBuf) {
         use std::os::windows::process::CommandExt;
         let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
     }
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
 }
 
 /// Una sola finestra per tutti i documenti: un secondo avvio consegna il file alla prima ed esce.
@@ -576,9 +578,11 @@ fn apri_pagina(quale: String) -> Res<()> {
 }
 
 fn apri_indirizzo(url: &str) -> Res<()> {
-    std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", url])
-        .spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
+    #[cfg(target_os = "macos")]
+    let mut c = std::process::Command::new("open");
+    #[cfg(not(target_os = "macos"))]
+    let mut c = { let mut c = std::process::Command::new("rundll32.exe"); c.arg("url.dll,FileProtocolHandler"); c };
+    c.arg(url).spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
 }
 
 /// Dove inviare una segnalazione per email; vuoto se non è previsto.

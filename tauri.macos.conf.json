@@ -1,0 +1,7 @@
+{
+  "identifier": "it.postilla",
+  "bundle": {
+    "active": true, "targets": ["app"], "icon": ["icons/icon.png", "icons/icon.icns"], "category": "Productivity",
+    "macOS": { "minimumSystemVersion": "13.3" }
+  }
+}
