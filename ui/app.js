@@ -97,9 +97,10 @@ bus.on("pagechanging", e => { if (document.activeElement !== $("page")) $("page"
 new ResizeObserver(() => { if (pdf) { if (fit) fitWidth(); layout(); } }).observe(box);
 function barra() {
   const b = $("bar"), larga = () => b.scrollWidth > b.clientWidth;
-  b.classList.remove("poca", "minima");
+  b.classList.remove("poca", "minima", "corta");
   if (larga()) b.classList.add("poca");
   if (larga()) b.classList.add("minima");
+  if (larga()) b.classList.add("corta");
 }
 { const o = new ResizeObserver(barra); for (const id of ["bar", "filter", "ai", "salva", "pages", "trad"]) o.observe($(id)); }
 
