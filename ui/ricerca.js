@@ -35,7 +35,10 @@ const schema = () => archivio.schema(qui() ?? null);
 const categoria = e => categoriaDi(e, schema(), dati);
 /** Le evidenze che contano adesso: quelle del progetto attivo o, fuori da un progetto, quelle libere. */
 const mie = () => ordinate(soltanto(dati, archivio.mia(qui())));
-const pid = () => archivio.ambito(qui())?.id ?? "nessuno";
+const pid = () => archivio.pid(qui() ?? null);
+const stato = quante => statoDi(dati, pid(), { aperto: true, quante, fermo: !!archivio.congelata(archivio.ambito(qui())) });
+/** Se la codifica non si può cambiare lo dice, e basta. */
+function bloccata() { const m = archivio.fermo(qui() ?? null); if (m) q.toast(m, { err: true }); return !!m; }
 export const NOMI_STATO = { nuovo: T`Non iniziato`, lettura: T`In lettura`, codifica: T`In codifica`, verificare: T`Da verificare`, completato: T`Completato`, vuoto: T`Completato senza evidenze`, congelato: T`Congelato` };
 
 export async function usa(si) {
@@ -102,7 +105,7 @@ const luogo = e => e.versione === info?.sha256 ? e.posizioni : spostate.get(e.id
 
 async function scrivi(cambi) {
   const d = q.doc();
-  const r = await invoke("save_research", { path: d.path, impronta: d.impronta, cambi });
+  const r = await invoke("save_research", { path: d.path, impronta: d.impronta, cambi: archivio.prepara(d.path, cambi, dati) });
   archivio.ricevi(d.path, r);
   if (q.doc() !== d) return;
   dati = r; disegna(); q.layout();
@@ -200,6 +203,7 @@ const MOTIVI = {
 /** Una selezione è pronta. `tieni`: resta selezionata, perché col dito si può ancora regolare. */
 export function prendi(presa, { tieni = false } = {}) {
   if (errore) return q.toast(errore, { err: true });
+  if (bloccata()) return; // il testo resta selezionato: si può copiare
   if (!tieni) getSelection().removeAllRanges();
   aperta = { presa, tieni, categoria: null };
   mostraRiquadro();
@@ -360,12 +364,13 @@ const voceIdea = i => [...archivio.mondo.values()].map(d => d.idee?.[i]).find(Bo
 /** Lo stesso passaggio codificato un'altra volta: nasce con un'idea sua, pronta da cambiare. */
 async function duplica(id) {
   await coda;
+  if (bloccata()) return;
   const { id: _, ...e } = mie().find(x => x.id === id), nuovo = nuovoId("ev"), idea = nuovoId("it"), creata = new Date().toISOString();
   if (await registra("nuova", { idee: { [idea]: { creata } }, evidenze: { [nuovo]: { ...e, idee: [idea], creata, modificata: creata } } }, { idee: { [idea]: null }, evidenze: { [nuovo]: null } })) apri(nuovo);
 }
 async function togli(id) {
   await coda;
-  if (!dati.evidenze?.[id]) return;
+  if (!dati.evidenze?.[id] || bloccata()) return;
   const { cambi, inverso } = eliminazione(dati, id);
   if (attivo === id) attivo = null;
   if (await registra("elimina", cambi, inverso)) q.toast("Evidenza eliminata", { button: "Annulla", run: () => annulla(true) });
@@ -373,6 +378,7 @@ async function togli(id) {
 /** La provenienza passa alla versione aperta del documento: quella di prima resta nella storia di Annulla e nell'elenco delle versioni. */
 async function aggiornaPosto(id) {
   await coda;
+  if (bloccata()) return;
   const e = dati.evidenze[id], r = spostate.get(id);
   if (!r) return;
   const etichette = await q.pdf().getPageLabels().catch(() => null), doc = await documento();
@@ -439,6 +445,15 @@ export async function mostra(id) {
   attivo = id; disegna(); q.layout(); mostraScheda(id); vai(id);
 }
 
+/** Un passaggio di un'altra codifica: si mostra dov'è, senza aggiungerlo alle proprie evidenze. */
+export async function indica(e) {
+  await caricamento;
+  if (!info || !righe) return;
+  const certo = e.versione === info.sha256 && e.posizioni.length && e.posizioni.every(p => p.rett?.length), aree = certo ? e.posizioni : e.citazione ? (await ritrova(righe, e))?.posizioni : null;
+  if (!aree) return q.toast("Questa citazione non si trova alla lettera nel documento", { err: true });
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); vai(null, aree);
+}
+
 /** Il riquadro sta sotto il passaggio, dentro la finestra; sul telefono lo mette in basso lo stile. */
 export function colloca() {
   if (!aperta) return;
@@ -465,7 +480,7 @@ export function sotto(x, y) {
 export async function apri(id) {
   if (aperta?.id === id || !(await salva())) return;
   const e = dati.evidenze?.[id];
-  if (!e) return;
+  if (!e || bloccata()) return;
   attivo = id; aperta = { id, categoria: e.categoria, scheda: true };
   if (!luogo({ id, ...e }).length) { aperta = null; q.toast("Questo passaggio non si ritrova nella versione aperta del documento", { err: true }); return disegna(); }
   $("ricercap").classList.remove("aperto");
@@ -503,7 +518,7 @@ function disegna() {
 function disegnaProgetto(tutte) {
   const p = archivio.attivo(), dentro = archivio.ambito(qui()), a = p && archivio.mondo.size ? archivio.avanzamento() : null;
   $("rprog").textContent = p ? p.nome + (a ? ` · ${a.finiti}/${a.tutti}` : "") : T`Progetti`;
-  $("rstat").textContent = NOMI_STATO[statoDi(dati, pid(), { aperto: true, quante: tutte.length })];
+  $("rstat").textContent = NOMI_STATO[stato(tutte.length)];
   const altri = new Map();
   if (!dentro) for (const e of Object.values(dati.evidenze ?? {})) if (!archivio.libera(e, qui())) altri.set(e.progetto, (altri.get(e.progetto) ?? 0) + 1);
   const riga = (testo, bottone, f) => { const x = crea("p", "hint", testo + " "), b = crea("button", "bordo", bottone); b.onclick = async () => { if (!(await salva())) return; try { await f(); } catch (e) { q.toast(e, { err: true }); } }; x.append(b); return x; };
@@ -555,7 +570,7 @@ export function tasto(e, scrive) {
     if (!c && l !== "E") return false;
     if (e.repeat) return true;
     if (!aperta) { const p = q.selezione(); if (p) prendi(p); }
-    if (errore) return true;
+    if (errore || !aperta && bloccata()) return true;
     if (!aperta) q.toast(T`Seleziona prima un passaggio`, { breve: true });
     else if (!c) { aperta.scheda = true; aperta.tieni = false; mostraRiquadro(aperta.id ? null : valori()); }
     else if (aperta.id || aperta.scheda) scegli(c.id);
@@ -595,7 +610,7 @@ export function apriSchema(p = qui() ? archivio.ambito(qui()) : archivio.attivo(
 // ------------------------------------------------------------ stato del documento e tempo di lavoro
 let orologio = null; // { path, progetto, id, c: Cronometro, scritto }
 let pausa = false;
-const tempoSi = () => !!R().tempo?.si;
+const tempoSi = () => !!R().tempo?.si && !archivio.congelata(archivio.ambito(qui()));
 /** Che cosa si sta facendo: si legge, si codifica un passaggio nuovo o si riguarda ciò che c'è già. */
 const cosaFaccio = () => aperta?.id || dati.codifica?.[pid()]?.stato === "verificare" ? COSE[2] : aperta ? COSE[1] : COSE[0];
 function passo() {
@@ -612,7 +627,7 @@ function scriviTempo() {
   const o = orologio;
   if (!o || attivoMs(o.c) < 5000) return Promise.resolve(); // un'occhiata non è una sessione
   o.scritto = Date.now();
-  return archivio.applica([{ path: o.path, cambi: { tempi: { [o.id]: o.c.sessione({ progetto: o.progetto, ricercatore: archivio.chi(o.path) }) } } }]).catch(() => {}); // riprova da sé al prossimo minuto
+  return archivio.applica([{ path: o.path, cambi: { tempi: { [o.id]: o.c.sessione({ progetto: o.progetto.split("@")[0], ricercatore: archivio.chi(o.path) }) } } }]).catch(() => {}); // riprova da sé al prossimo minuto
 }
 /** Fine di una sessione: si scrive ciò che manca. */
 export function chiudiTempo() { const f = scriviTempo(); orologio = null; return f; }
@@ -630,10 +645,11 @@ async function apriStato() {
   if (!(await salva())) return;
   await caricamento;
   if (errore || !info) return q.toast(errore || "Il documento non è ancora pronto", { err: true });
+  if (bloccata()) return;
   await scriviTempo();
-  const l = mie(), stato = statoDi(dati, pid(), { aperto: true, quante: l.length }), mio = soltanto(dati, archivio.mia(qui())), c = dati.codifica?.[pid()] ?? {};
+  const l = mie(), ora = stato(l.length), mio = soltanto(dati, archivio.mia(qui())), c = dati.codifica?.[pid()] ?? {};
   $("rstati").replaceChildren(...STATI.filter(k => k !== "congelato").map(k => {
-    const x = crea("label"), r = crea("input"); r.type = "radio"; r.name = "rstato"; r.value = k; r.checked = k === stato;
+    const x = crea("label"), r = crea("input"); r.type = "radio"; r.name = "rstato"; r.value = k; r.checked = k === ora;
     r.disabled = !!l.length && ["nuovo", "lettura", "vuoto"].includes(k); x.append(r, crea("span", "", NOMI_STATO[k])); return x;
   }));
   $("rassenti").replaceChildren(...schema().categorie.map(k => {
@@ -651,10 +667,10 @@ async function salvaStato(ev) {
   if (!(soglia >= 1)) { $("rtsoglia").focus(); return q.toast("I minuti devono essere un numero da 1 in su", { err: true }); }
   if (dich && !(+dich >= 0)) { $("rtdich").focus(); return q.toast("I minuti devono essere un numero", { err: true }); }
   R().tempo = { si: $("rtsi").checked, soglia }; pausa = false; ricorda();
-  const c = dati.codifica?.[pid()] ?? {}, l = mie(), stato = document.querySelector("[name=rstato]:checked")?.value, prima = statoDi(dati, pid(), { aperto: true, quante: l.length });
+  const c = dati.codifica?.[pid()] ?? {}, l = mie(), scelto = document.querySelector("[name=rstato]:checked")?.value, prima = stato(l.length);
   const segnate = [...$("rassenti").querySelectorAll("input:checked:not(:disabled)")].map(x => x.value), ora = new Date().toISOString(), assenti = Object.fromEntries(segnate.map(k => [k, c.assenti?.[k] ?? ora]));
   const dopo = {};
-  if (stato && stato !== prima) dopo.stato = stato;
+  if (scelto && scelto !== prima) dopo.stato = scelto;
   if (!uguali(Object.keys(assenti).sort(), Object.keys(c.assenti ?? {}).sort())) dopo.assenti = assenti;
   if ((dich ? +dich : null) !== (c.tempo_dichiarato ?? null)) dopo.tempo_dichiarato = dich ? +dich : null;
   if (!orologio && R().tempo.si) passo();

@@ -5,6 +5,7 @@ import { norm } from "./testo.js";
 import * as archivio from "./archivio.js";
 import * as tabella from "./tabella.js";
 import * as esportazione from "./esportazione.js";
+import * as confronto from "./riconcilia.js";
 import { modelli, riempiModelli } from "./schema.js";
 import { categoriaDi, copiaSchema, FINITI, STATI, statoDi } from "./evidenze.js";
 import { aggiungiIdea, collega, elenco, nomeIdea, scriviIdea, separa, unisci } from "./idee.js";
@@ -42,15 +43,16 @@ const prova = f => async (...a) => { try { return await f(...a); } catch (e) { q
 export async function esegui(cosa, ops) {
   if (!ops.length) return true;
   try { await archivio.applica(ops); } catch (e) { q.toast(e, { err: true }); return false; }
-  pila.u.push({ cosa, ops }); pila.r = []; if (pila.u.length > 100) pila.u.shift();
-  bottoni(); return true;
+  registra({ cosa, ops }); return true;
 }
+/** `op`: { cosa, ops } o { cosa, fai(indietro) }. */
+function registra(op) { pila.u.push(op); pila.r = []; if (pila.u.length > 100) pila.u.shift(); bottoni(); }
 let girando = false;
 async function annulla(indietro) {
   const da = indietro ? pila.u : pila.r, op = da.at(-1);
   if (!op) return q.toast(indietro ? "Niente da annullare" : "Niente da ripetere");
   if (girando) return; girando = true;
-  try { await archivio.applica(op.ops, indietro ? "inverso" : "cambi"); da.pop(); (indietro ? pila.r : pila.u).push(op); q.toast(indietro ? T`Annullato: ${op.cosa}` : T`Ripetuto: ${op.cosa}`, { breve: true }); }
+  try { if (op.fai) await op.fai(indietro); else await archivio.applica(op.ops, indietro ? "inverso" : "cambi"); da.pop(); (indietro ? pila.r : pila.u).push(op); q.toast(indietro ? T`Annullato: ${op.cosa}` : T`Ripetuto: ${op.cosa}`, { breve: true }); }
   catch (e) { q.toast(e, { err: true }); } finally { girando = false; bottoni(); }
 }
 function bottoni() { $("pgundo").disabled = !pila.u.length; $("pgredo").disabled = !pila.r.length; }
@@ -71,7 +73,9 @@ let righe = [];
 export function disegna() {
   if (!aperta()) return;
   const p = archivio.attivo(), voci = archivio.visibile(), pid = archivio.pid();
-  $("progetti").classList.toggle("senza", !p);
+  $("progetti").classList.toggle("senza", !p); if (!p && vista === "conf") vista = "doc";
+  const ferma = archivio.congelata(p), cod = archivio.codice(p); $("pgcod").hidden = !p?.indipendente && !ferma;
+  $("pgcod").textContent = ferma ? T`${cod}: congelata, versione ${ferma.versione}` : cod ? T`Codifica indipendente · ${cod}` : T`Codifica indipendente: manca il tuo codice`;
   $("pgquale").replaceChildren(new Option(T`Nessun progetto: documenti aperti`, ""), ...[...archivio.progetti.values()].sort((a, b) => a.nome.localeCompare(b.nome)).map(x => new Option(x.nome, x.id)));
   $("pgquale").value = p?.id ?? "";
   for (const b of $("pgvoci").children) { const si = b.dataset.v === vista; b.setAttribute("aria-selected", si); b.tabIndex = si ? 0 : -1; $("pg" + b.dataset.v).hidden = !si; }
@@ -79,13 +83,13 @@ export function disegna() {
   const per = new Map(voci.map(v => [v.path, v]));
   righe = archivio.documenti().map(d => {
     const v = per.get(d.path), n = Object.keys(v?.dati.evidenze ?? {}).length;
-    return { ...d, n, idee: new Set(Object.values(v?.dati.evidenze ?? {}).flatMap(e => e.idee)).size, t: riepilogo(v?.dati, pid, n), stato: statoDi(v?.dati, pid, { aperto: !!d.aperto, quante: n }), manca: archivio.manca.has(d.path), errore: archivio.illeggibili.get(d.path) };
+    return { ...d, n, idee: new Set(Object.values(v?.dati.evidenze ?? {}).flatMap(e => e.idee)).size, t: riepilogo(v?.dati, pid, n), stato: statoDi(v?.dati, pid, { aperto: !!d.aperto, quante: n, fermo: !!archivio.congelata(p) }), manca: archivio.manca.has(d.path), errore: archivio.illeggibili.get(d.path) };
   });
   const finiti = righe.filter(r => FINITI.has(r.stato)).length, tot = righe.reduce((a, r) => a + r.n, 0), attivo = righe.reduce((a, r) => a + r.t.attivo, 0), perc = righe.length ? Math.floor(finiti / righe.length * 100) : 0;
   $("pgnumeri").textContent = [p && T`${finiti} di ${righe.length} documenti completati (${perc}%)`, conta(tot, T`1 passaggio`, T`${tot} passaggi`), conta(idee.length, T`1 idea`, T`${idee.length} idee`), attivo ? T`${durata(attivo).replaceAll(" ", "\u00a0")} di lavoro stimato` : ""].filter(Boolean).join(" · ");
   $("pgbarra").firstElementChild.style.width = perc + "%"; $("pgbarra").setAttribute("aria-valuenow", perc);
   $("pgesporta").disabled = !righe.length; bottoni();
-  if (vista === "doc") disegnaDoc(p); else if (vista === "tab") tabella.aggiorna(idee); else disegnaIdee();
+  if (vista === "doc") disegnaDoc(p); else if (vista === "tab") tabella.aggiorna(idee); else if (vista === "idee") disegnaIdee(); else confronto.disegna();
 }
 const orario = new Intl.DateTimeFormat(LOC, { dateStyle: "medium" });
 function disegnaDoc(p) {
@@ -187,19 +191,36 @@ function finestra(modo) {
   $("pgmodl").hidden = modo !== "nuovo"; riempiModelli($("pgmod"), T`Come le categorie che uso adesso`);
   const aperti = S.schede.length; $("pgconl").hidden = modo === "imposta" || modo === "nuovo" && !aperti; $("pgcon").checked = true;
   $("pgcont").textContent = modo === "duplica" ? T`Copia anche evidenze, idee e stati` : conta(aperti, T`Aggiungi il documento aperto`, T`Aggiungi i ${aperti} documenti aperti`);
-  $("pgset").showModal();
+  $("pgind").checked = modo !== "nuovo" && !!p.indipendente; $("pgind").closest("label").hidden = modo === "duplica"; firme(); $("pgset").showModal();
+}
+/** Passando alla codifica indipendente, le evidenze senza firma non sarebbero di nessuno: si chiede di firmarle. */
+function firme() {
+  const p = archivio.attivo(), n = modoF === "imposta" && $("pgind").checked && !p.indipendente ? archivio.firme(p, $("pgchi").value.trim()) : { senza: 0 };
+  $("pgfirl").hidden = !n.senza; $("pgfirt").textContent = conta(n.senza, T`Firma con il tuo codice l'evidenza che non ha firma`, T`Firma con il tuo codice le ${n.senza} evidenze che non hanno firma`);
 }
 async function salvaFinestra(e) {
   e.preventDefault();
   const nome = $("pgnome").value.trim(), descrizione = $("pgdesc").value.trim(), ricercatore = $("pgchi").value.trim(), con = !$("pgconl").hidden && $("pgcon").checked, p = archivio.attivo();
+  const ind = $("pgind").checked && modoF !== "duplica", cambia = modoF === "imposta" && ind !== !!p.indipendente;
   if (!nome) return $("pgnome").focus();
+  if (ind && !ricercatore && !archivio.R().ricercatore) { $("pgchi").focus(); return q.toast("Per la codifica indipendente serve il tuo codice di ricercatore, per esempio R1", { err: true }); }
+  if (cambia && archivio.congelata(p)) return q.toast("La tua codifica è congelata: riaprila prima di cambiare il modo di codificare", { err: true });
   $("pgsi").disabled = true;
   try {
-    if (modoF === "imposta") await archivio.salvaProgetto(p.id, { nome, descrizione, ricercatore });
+    if (modoF === "imposta") {
+      const prima = archivio.codice(p); await archivio.salvaProgetto(p.id, { nome, descrizione, ricercatore });
+      const chi = archivio.codice(archivio.attivo());
+      if (cambia) {
+        await archivio.indipendente(archivio.attivo(), ind, chi, !$("pgfirl").hidden && $("pgfir").checked);
+        const n = ind ? archivio.firme(p, chi) : { altre: 0, senza: 0 }, via = n.altre + n.senza;
+        q.toast(ind ? T`Codifica indipendente: da adesso vedi solo le evidenze di ${chi}` + (via ? "\n" + conta(via, T`1 evidenza di altri è nascosta`, T`${via} evidenze di altri sono nascoste`) : "") : T`Codifica condivisa: da adesso si vedono le evidenze di tutti`);
+      } else if (ind && chi !== prima) q.toast(T`Adesso codifica ${chi}: si vedono solo le sue evidenze`);
+    }
     else if (modoF === "duplica") { await archivio.duplica(p.id, nome, con); await archivio.salvaProgetto(archivio.attivo().id, { descrizione, ricercatore }); }
     else {
       if (ricercatore) { archivio.R().ricercatore ||= ricercatore; ricorda(); }
       const m = $("pgmod").value; await archivio.crea({ nome, descrizione, ricercatore, schema: m === "" ? copiaSchema(archivio.R().schema) : modelli()[+m][1]() });
+      if (ind) await archivio.indipendente(archivio.attivo(), true, ricercatore || archivio.R().ricercatore, false);
       if (con) racconta(await archivio.aggiungi(S.schede.map(s => s.path)));
     }
     pila.u = []; pila.r = []; $("pgset").close();
@@ -223,19 +244,27 @@ export const importa = prova(async file => {
   await archivio.carica(); await archivio.scegli(r.progetto.id);
   pila.u = []; pila.r = []; if (!aperta()) await apri("doc"); else { vista = "doc"; disegna(); }
   q.toast(T`Progetto «${r.progetto.nome}» aperto: ${r.evidenze} evidenze nuove o aggiornate` + (r.assenti ? "\n" + conta(r.assenti, T`1 documento manca: cercalo dalla lista`, T`${r.assenti} documenti mancano: cercali dalla lista`) : ""), { err: !!r.assenti });
+  if (r.progetto.indipendente && !archivio.codice(archivio.attivo())) { finestra("imposta"); $("pgchi").focus(); q.toast("La codifica è indipendente: scrivi il tuo codice di ricercatore, diverso da quello degli altri", { resta: true }); }
 });
 
 /** File trascinati mentre la pagina è aperta: entrano nel progetto. */
 export function ricevi(paths) {
   if (!aperta() || !archivio.attivo()) return false;
+  const cod = paths.filter(p => /\.postilla-codifica$/i.test(p) || vista === "conf" && /\.(csv|json|tsv|txt)$/i.test(p)); if (cod.length) { codifiche(cod); paths = paths.filter(p => !cod.includes(p)); if (!paths.length) return true; }
   prova(async () => { for (const p of paths.filter(p => /\.postilla-ricerca$/i.test(p))) await importa(p); await aggiungi(paths.filter(p => !/\.postilla(-ricerca)?$/i.test(p))); })();
   return true;
+}
+/** Codifiche di altri, trascinate o aperte come un documento: si aggiungono al progetto attivo. */
+export async function codifiche(paths) {
+  if (!archivio.attivo()) return q.toast("Apri prima il progetto a cui appartiene questa codifica", { err: true });
+  confronto.vai("fonti"); if (!aperta()) await apri("conf"); else { vista = "conf"; disegna(); }
+  await confronto.importa(paths);
 }
 export function tasto(e) {
   if (document.querySelector("dialog[open]")) return;
   const k = e.key.toLowerCase(), scrive = e.target.closest?.("input:not([type=checkbox]), textarea, select"), ctrl = e.ctrlKey || e.metaKey;
   if (k === "escape") { if (!tabella.chiudiTendine() && !scrive) chiudi(); else if (scrive) e.target.blur(); return e.preventDefault(); }
-  if (ctrl && k === "f") { e.preventDefault(); return $({ doc: "pgq", tab: "dq", idee: "iq" }[vista]).focus(); }
+  if (ctrl && k === "f") { e.preventDefault(); return $({ doc: "pgq", tab: "dq", idee: "iq", conf: "coq" }[vista])?.focus(); }
   if (ctrl && !scrive && (k === "z" || k === "y")) { e.preventDefault(); return annulla(k === "z" && !e.shiftKey); }
   if (ctrl && "ohkwstpr,".includes(k) || /^f[357]$/.test(k)) e.preventDefault();
 }
@@ -244,6 +273,9 @@ export function avvia(contesto) {
   q = contesto; NOMI = contesto.stati;
   tabella.avvia({ toast: q.toast, esegui, elimina, apri: apriDoc, unisci: l => unisciIdee([...new Set(l.flatMap(r => r.e.idee))]),
     idee: (path, id) => finestraIdee({ path, id, esegui: ops => esegui(T`idee del passaggio`, ops), mondo: () => archivio.mondo, mio: archivio.mondoMio, dopo: () => $("dgriglia").focus() }) });
+  confronto.avvia({ ...q, registra, annulla: () => annulla(true), impostazioni: () => { finestra("imposta"); $("pgchi").focus(); }, indica: prova(async (path, e) => { chiudi(); await q.indica(path, e); }) });
+  $("pgcod").onclick = () => { if (!archivio.codice(archivio.attivo())) return finestra("imposta"); vista = "conf"; confronto.vai("fonti"); disegna(); };
+  $("pgind").onchange = $("pgchi").oninput = firme;
   $("rideeno").onclick = () => $("rideed").close();
   $("pgchiudi").onclick = chiudi; $("pgundo").onclick = () => annulla(true); $("pgredo").onclick = () => annulla(false);
   $("pgquale").onchange = prova(async () => { pila.u = []; pila.r = []; scelti.clear(); await archivio.scegli($("pgquale").value || null); if (archivio.manca.size) await archivio.ritrova(archivio.cartelle(), false); });
@@ -254,28 +286,29 @@ export function avvia(contesto) {
   menu("pgduplica", () => finestra("duplica"));
   menu("pgelimina", prova(async () => { const p = archivio.attivo(), indietro = await archivio.elimina(p.id); pila.u = []; pila.r = []; q.toast(T`Progetto «${p.nome}» eliminato. Documenti ed evidenze restano dove sono`, { button: "Annulla", run: prova(indietro), err: true }); }));
   menu("pgimporta", prova(async () => { const l = await invoke("pick_files", { ricerca: true }); const f = l.find(x => /\.postilla-ricerca$/i.test(x)); if (f) await importa(f); else if (l.length) q.toast("Non è la copia di un progetto di ricerca (.postilla-ricerca)", { err: true }); }));
-  menu("pgcopia", () => { $("pgpacdoc").checked = false; $("pgpac").showModal(); });
+  menu("pgcopia", () => { $("pgpacdoc").checked = false; document.querySelector("[name=pgpacche][value=tutto]").checked = true; $("pgpac").showModal(); });
   $("pgpacno").onclick = () => $("pgpac").close();
   $("pgpacsi").onclick = prova(async () => {
-    const p = archivio.attivo(), documenti = $("pgpacdoc").checked; $("pgpac").close();
+    const p = archivio.attivo(), documenti = $("pgpacdoc").checked, perAltri = document.querySelector("[name=pgpacche]:checked").value === "altri"; $("pgpac").close();
     const out = await invoke("ask_save_text", { path: archivio.documenti()[0]?.path ?? null, nome: p.nome.replace(/[<>:"/\\|?*]/g, "-") + ".postilla-ricerca", titolo: T`Salva una copia del progetto` });
     if (!out) return;
-    const senza = await invoke("export_research_project", { id: p.id, out, documenti });
-    esportazione.salvato(out, T`copia del progetto` + (senza ? "\n" + conta(senza, T`Manca 1 documento, che non è più dov'era`, T`Mancano ${senza} documenti, che non sono più dov'erano`) : ""), !!senza);
+    const senza = await invoke("export_research_project", { id: p.id, out, documenti, perAltri });
+    esportazione.salvato(out, (perAltri ? T`progetto per un altro ricercatore, senza evidenze` : T`copia del progetto`) + (senza ? "\n" + conta(senza, T`Manca 1 documento, che non è più dov'era`, T`Mancano ${senza} documenti, che non sono più dov'erano`) : ""), !!senza);
   });
   $("pgvoci").onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) { vista = v; disegna(); } };
   $("pgvoci").onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; const l = [...$("pgvoci").children], b = l[(l.findIndex(x => x.dataset.v === vista) + d + l.length) % l.length]; vista = b.dataset.v; disegna(); b.focus(); };
   $("pgq").oninput = $("pgfstato").onchange = () => disegna();
   $("pgfstato").replaceChildren(new Option(T`Tutti gli stati`, ""), ...STATI.filter(k => k !== "congelato").map(k => new Option(NOMI[k], k)));
-  $("pgagg").onclick = prova(async () => aggiungi((await invoke("pick_files")).filter(f => !/\.postilla(-ricerca)?$/i.test(f))));
+  $("pgagg").onclick = prova(async () => aggiungi((await invoke("pick_files")).filter(f => !/\.postilla(-ricerca|-codifica)?$/i.test(f))));
   $("pgcart").hidden = WEB; $("pgcart").onclick = prova(async () => { const c = await invoke("pick_folder"); if (!c) return; const l = await invoke("folder_docs", { cartella: c }); if (!l.length) return q.toast("In questa cartella non ci sono PDF o Word", { err: true }); await aggiungi(l); });
   $("pgaperti").onclick = prova(() => S.schede.length ? aggiungi(S.schede.map(s => s.path)) : q.toast("Non ci sono documenti aperti"));
   $("iq").oninput = $("imostra").onchange = () => { quanteIdee = 100; disegnaIdee(); }; $("iunisci").onclick = () => unisciIdee([...ideeScelte]);
-  $("pgesporta").onclick = () => {
+  $("pgesporta").onclick = prova(async () => {
     const p = archivio.attivo(), nome = p?.nome ?? T`Evidenze`, tutto = { nome: p ? T`Tutto il progetto (${righe.length} documenti)` : T`Tutti i documenti aperti nelle schede (${S.schede.length})`, file: nome, voci: () => archivio.visibile() }, l = [tutto];
     if (scelti.size) l.unshift({ nome: conta(scelti.size, T`Il documento scelto`, T`I ${scelti.size} documenti scelti`), file: nome, voci: () => { const s = new Set(righe.filter(r => scelti.has(r.k)).map(r => r.path)); return archivio.visibile().filter(v => s.has(v.path)); } });
     if (vista === "tab" && tabella.filtrato()) l.unshift({ nome: T`Solo i risultati dei filtri (${tabella.quante()} passaggi)`, file: nome, voci: tabella.risultati });
+    const f = p?.codifiche ? await confronto.finale(p) : null; if (f) l[vista === "conf" ? "unshift" : "push"](f);
     esportazione.apri(l);
-  };
+  });
   archivio.quandoCambia(() => disegna());
 }

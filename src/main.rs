@@ -196,6 +196,28 @@ async fn delete_research_project(app: AppHandle, id: String) -> Res<()> {
 async fn describe_docs(paths: Vec<PathBuf>) -> Res<Vec<progetti::Descritto>> {
     blocking(move || Ok(progetti::descrivi(&paths))).await
 }
+/// Una codifica congelata o importata, o le decisioni del confronto su un documento.
+#[tauri::command]
+async fn save_research_set(app: AppHandle, id: String, nome: String, testo: String) -> Res<()> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::salva_codifica(&d, &id, &nome, &testo)).await
+}
+#[tauri::command]
+async fn read_research_sets(app: AppHandle, id: String, prefisso: String) -> Res<Vec<(String, String)>> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::leggi_codifiche(&d, &id, &prefisso)).await
+}
+#[tauri::command]
+async fn delete_research_set(app: AppHandle, id: String, nome: String) -> Res<()> {
+    let d = data(&app, PROGETTI)?;
+    blocking(move || progetti::togli_codifica(&d, &id, &nome)).await
+}
+/// Le codifiche di altri ricercatori o di un'AI da confrontare.
+#[tauri::command]
+async fn pick_research_sets() -> Vec<PathBuf> {
+    rfd::AsyncFileDialog::new().add_filter("Codifiche", &["postilla-codifica", "csv", "json", "txt", "tsv"])
+        .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
+}
 /// PDF e Word dentro una cartella e le sue sottocartelle.
 #[tauri::command]
 async fn folder_docs(cartella: PathBuf) -> Res<Vec<PathBuf>> {
@@ -207,9 +229,9 @@ async fn find_docs(mancanti: Vec<progetti::Manca>, cartelle: Vec<PathBuf>, profo
 }
 /// Chiede dove salvare e scrive il pacchetto; `None` se si annulla, altrimenti il file e quanti documenti mancavano.
 #[tauri::command]
-async fn export_research_project(app: AppHandle, id: String, out: PathBuf, documenti: bool) -> Res<usize> {
+async fn export_research_project(app: AppHandle, id: String, out: PathBuf, documenti: bool, per_altri: bool) -> Res<usize> {
     let (d, fermi) = (data(&app, PROGETTI)?, data(&app, PAGINE)?);
-    blocking(move || progetti::esporta(&d, &fermi, &id, &out, documenti)).await
+    blocking(move || progetti::esporta(&d, &fermi, &id, &out, documenti, per_altri)).await
 }
 #[tauri::command]
 async fn peek_research_project(app: AppHandle, path: PathBuf) -> Res<Value> {
@@ -234,7 +256,7 @@ async fn ask_save_text(window: tauri::WebviewWindow, path: Option<PathBuf>, nome
 #[tauri::command]
 async fn write_export(out: PathBuf, dati: String) -> Res<()> {
     blocking(move || {
-        if !matches!(&*ext(&out), "csv" | "txt" | "xlsx" | "json") { return Err("Si esporta solo come .csv, .xlsx, .json o .txt.".into()) }
+        if !matches!(&*ext(&out), "csv" | "txt" | "xlsx" | "json" | "postilla-codifica") { return Err("Si esporta solo come .csv, .xlsx, .json o .txt.".into()) }
         appstate::write_atomic(&out, &edit::base64(&dati).ok_or("Dati non validi")?).map_err(|e| format!("Esportazione NON riuscita: se il file è aperto in un altro programma, per esempio Excel, chiudilo e riprova. ({e})"))
     }).await
 }
@@ -588,6 +610,7 @@ fn main() {
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
             load_research, save_research, read_research, update_research, ask_save_text, write_export,
             research_projects, save_research_project, delete_research_project, describe_docs, folder_docs, find_docs,
+            save_research_set, read_research_sets, delete_research_set, pick_research_sets,
             export_research_project, peek_research_project, import_research_project,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie
         ])

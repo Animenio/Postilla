@@ -80,6 +80,17 @@ Premi `D` o il pulsante **Progetti** nel pannello delle evidenze. Un progetto è
 - **Tempo di lavoro**: spento finché non lo accendi. È una stima e si ferma da sola quando non lavori.
 - **Copia del progetto** (`.postilla-ricerca`), con o senza i documenti: serve a passare a un altro PC o alla versione web. Riaprendola le evidenze si uniscono, senza doppioni.
 
+### Più ricercatori e confronto
+
+1. Nelle **Impostazioni** del progetto accendi **Codifica indipendente** e scrivi il tuo codice, per esempio `R1`. Da quel momento vedi solo le tue evidenze.
+2. Dai agli altri il progetto con **Altro → Salva una copia → Per un altro ricercatore**: contiene schema e documenti, non le tue evidenze. Ognuno scrive il proprio codice.
+3. Finito il lavoro, in **Confronto** premi **Congela la mia codifica** e poi **Salva il file per gli altri**. Una codifica congelata non si cambia più; se la riapri, nasce una versione nuova.
+4. **Importa codifiche**: i file `.postilla-codifica` degli altri, oppure CSV e JSON preparati da ChatGPT, Codex, Claude o altri programmi. **Controlla le citazioni** dice quali ci sono davvero nel documento.
+5. In **Corrispondenze** Postilla affianca i passaggi che stanno nello stesso punto. Se l'idea è la stessa lo decidi tu, e scegli che cosa entra nel dataset finale. Si fa anche da tastiera; gli originali non cambiano mai.
+6. **Misure di accordo** mostra accordo percentuale, kappa di Cohen, alfa di Krippendorff, precision, recall e F1, con i numeri da cui nascono. Quando non hanno senso, lo dice.
+
+Tutto passa da file che vi scambiate voi: non servono server né account.
+
 Le evidenze si salvano da sole in `NomeDocumento.pdf.ricerca.json`, accanto al documento: se sposti il documento, sposta anche quello. Colonne, metodo delle righe, limiti e verifiche sono in [docs/ricerca.md](docs/ricerca.md).
 
 ## Modificare il testo

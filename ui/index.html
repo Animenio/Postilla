@@ -137,8 +137,8 @@
     <button id="pgesporta" class="primary">Esporta</button>
   </header>
   <div id="pgmenu" popover><button id="pgimporta">Apri la copia di un progetto…</button><button id="pgcopia" class="con">Salva una copia del progetto…</button><button id="pgduplica" class="con">Duplica il progetto…</button><button id="pgelimina" class="con">Elimina il progetto</button></div>
-  <div id="pgsunto"><div id="pgbarra" class="con" role="progressbar" aria-label="Documenti completati" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="pgnumeri" role="status"></span></div>
-  <nav id="pgvoci" role="tablist" aria-label="Vista"><button role="tab" data-v="doc" aria-controls="pgdoc">Documenti</button><button role="tab" data-v="tab" aria-controls="pgtab">Dataset</button><button role="tab" data-v="idee" aria-controls="pgidee">Idee</button></nav>
+  <div id="pgsunto"><div id="pgbarra" class="con" role="progressbar" aria-label="Documenti completati" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="pgnumeri" role="status"></span><button id="pgcod" class="bordo con" title="Codifica indipendente, congelamento e confronto" hidden></button></div>
+  <nav id="pgvoci" role="tablist" aria-label="Vista"><button role="tab" data-v="doc" aria-controls="pgdoc">Documenti</button><button role="tab" data-v="tab" aria-controls="pgtab">Dataset</button><button role="tab" data-v="idee" aria-controls="pgidee">Idee</button><button role="tab" data-v="conf" aria-controls="pgconf" class="con">Confronto</button></nav>
   <div id="pgdoc" role="tabpanel">
     <div class="attrezzi con"><input id="pgq" placeholder="Cerca un documento" aria-label="Cerca un documento" autocomplete="off" spellcheck="false"><select id="pgfstato" aria-label="Mostra solo uno stato"></select><button id="pgagg" class="bordo">Aggiungi documenti…</button><button id="pgcart" class="bordo">Aggiungi una cartella…</button><button id="pgaperti" class="bordo">Aggiungi quelli aperti</button></div>
     <div id="pgmanca" class="avviso" hidden></div>
@@ -157,6 +157,10 @@
   <div id="pgidee" role="tabpanel" hidden>
     <div class="attrezzi"><input id="iq" placeholder="Cerca tra le idee" aria-label="Cerca tra le idee" autocomplete="off" spellcheck="false"><select id="imostra" aria-label="Mostra"><option value="tutte">Tutte le idee</option><option value="piu">Con più passaggi</option><option value="senza">Senza un testo</option></select><button id="iunisci" class="bordo" disabled>Unisci in una sola idea</button><span id="in" role="status"></span></div>
     <div id="ilista"></div>
+  </div>
+  <div id="pgconf" role="tabpanel" hidden>
+    <div id="covoci" role="group" aria-label="Parti del confronto"><button data-v="fonti">Codifiche</button><button data-v="corr">Corrispondenze</button><button data-v="misure">Misure di accordo</button></div>
+    <div id="cocorpo"></div>
   </div>
 </section>
 <dialog id="impo" aria-labelledby="impot">
@@ -341,15 +345,61 @@
     <label class="riga">Descrizione <textarea id="pgdesc" rows="2"></textarea></label>
     <label class="riga">Codice o nome del ricercatore <input id="pgchi" placeholder="Per esempio R1" autocomplete="off" spellcheck="false" maxlength="40"></label>
     <label class="riga" id="pgmodl">Schema di codifica <select id="pgmod"></select></label>
+    <label class="riga unica"><input type="checkbox" id="pgind"> <span>Codifica indipendente<small>Più ricercatori codificano gli stessi documenti senza vedere il lavoro degli altri. Ognuno ha il suo codice, vede solo le sue evidenze e alla fine congela la sua codifica; poi si confrontano.</small></span></label>
+    <label class="riga unica" id="pgfirl" hidden><input type="checkbox" id="pgfir" checked> <span id="pgfirt"></span></label>
     <label class="riga unica" id="pgconl"><input type="checkbox" id="pgcon" checked> <span id="pgcont"></span></label>
     <div class="piede"><span></span><button id="pgno" type="button">Annulla</button><button id="pgsi" class="primary"></button></div>
   </form>
 </dialog>
 <dialog id="pgpac" aria-labelledby="pgpact">
   <h2 id="pgpact">Salva una copia del progetto</h2>
-  <p>Un solo file con schema, evidenze, idee, stati e tempi: serve come copia di sicurezza, o per continuare su un altro PC.</p>
+  <label class="riga unica"><input type="radio" name="pgpacche" value="tutto" checked> <span>Una copia completa<small>Schema, evidenze, idee, stati, tempi e codifiche: come copia di sicurezza, o per continuare su un altro PC.</small></span></label>
+  <label class="riga unica"><input type="radio" name="pgpacche" value="altri"> <span>Per un altro ricercatore<small>Schema ed elenco dei documenti, senza le evidenze, gli stati e le codifiche di nessuno: così può codificare in modo indipendente.</small></span></label>
   <label class="riga unica"><input type="checkbox" id="pgpacdoc"> <span>Includi anche i documenti<small>Il file diventa più grande. Controlla di poterli condividere: spesso gli articoli sono protetti dal diritto d'autore.</small></span></label>
   <div class="piede"><span></span><button id="pgpacno">Annulla</button><button id="pgpacsi" class="primary">Salva la copia</button></div>
+</dialog>
+<dialog id="ccong" aria-labelledby="ccongt">
+  <h2 id="ccongt"></h2>
+  <p id="ccongp"></p><p id="ccongw" class="warn"></p>
+  <div class="piede"><span></span><button id="ccongno">Annulla</button><button id="ccongsi" class="primary">Congela</button></div>
+</dialog>
+<dialog id="cimp" aria-labelledby="cimpt">
+  <h2 id="cimpt"></h2>
+  <form id="cimpf">
+    <label class="riga" id="cimptipol">Chi l'ha fatta <select id="cimptipo"><option value="ai">Un'AI</option><option value="umano">Un ricercatore</option></select></label>
+    <label class="riga" id="cimpstrl">Quale programma <input id="cimpstr" list="cimpstrumenti" autocomplete="off" placeholder="Per esempio Claude" maxlength="60"><datalist id="cimpstrumenti"><option>Claude</option><option>ChatGPT</option><option>Codex</option><option>Gemini</option></datalist></label>
+    <label class="riga">Nome nel confronto <input id="cimpnome" autocomplete="off" spellcheck="false" placeholder="Per esempio R2" maxlength="40"></label>
+    <label class="riga unica" id="cimptuttil"><input type="checkbox" id="cimptutti"> <span>Ha analizzato tutti i documenti del progetto<small>Se è vero, un documento che il file non nomina vuol dire «nessuna evidenza». Altrimenti resta fuori dalle misure.</small></span></label>
+    <div id="cimpinfo" aria-live="polite"></div>
+    <p id="cimperr" class="warn" role="alert"></p>
+    <div class="piede"><span></span><button id="cimpno" type="button">Annulla</button><button class="primary">Importa</button></div>
+  </form>
+</dialog>
+<dialog id="cdec" aria-labelledby="cdect">
+  <h2 id="cdect">Evidenza del dataset finale</h2>
+  <form id="cdecf">
+    <label class="riga">Parti da <select id="cdecda"></select></label>
+    <p id="cdeccit" class="cit"></p>
+    <label class="riga">Categoria <select id="cdeccat"></select></label>
+    <label class="riga">Sottocategoria <input id="cdecsub" autocomplete="off"></label>
+    <label class="riga">Parafrasi <textarea id="cdecpar" rows="3"></textarea></label>
+    <label class="riga">Interpretazione <textarea id="cdecint" rows="3"></textarea></label>
+    <label class="riga">Motivo della decisione (facoltativo) <input id="cdecmot" autocomplete="off"></label>
+    <p class="hint">Le codifiche originali restano come sono.</p>
+    <div class="piede"><span></span><button id="cdecno" type="button">Annulla</button><button class="primary">Salva la decisione</button></div>
+  </form>
+</dialog>
+<dialog id="ccol" aria-labelledby="ccolt">
+  <h2 id="ccolt">Con quale porta la stessa idea?</h2>
+  <p id="ccolc" class="cit"></p>
+  <div id="ccoll" class="coelenco"></div>
+  <div class="piede"><span></span><button id="ccolno">Annulla</button></div>
+</dialog>
+<dialog id="csto" aria-labelledby="cstot">
+  <h2 id="cstot">Cronologia della tua codifica</h2>
+  <p id="cston" class="hint"></p>
+  <ul id="cstol" class="coelenco"></ul>
+  <div class="piede"><button id="cstocsv">Esporta la cronologia (CSV)…</button><span></span><button id="cstono" class="primary">Chiudi</button></div>
 </dialog>
 <dialog id="dmassa" aria-labelledby="dmassat">
   <h2 id="dmassat"></h2>

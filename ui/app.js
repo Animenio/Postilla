@@ -7,6 +7,7 @@ import * as aspetto from "./aspetto.js";
 import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
 import { perDocumento } from "./margini.js";
+import { perDocumento as righeDi } from "./righe.js";
 import * as modifica from "./modifica.js";
 import * as ricerca from "./ricerca.js";
 import * as archivio from "./archivio.js";
@@ -22,6 +23,8 @@ const $ = id => document.getElementById(id);
 const asset = p => new URL(`./pdfjs/${p}`, import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = asset("build/pdf.worker.min.mjs");
 pdfjs.GlobalWorkerOptions.rendererSrc = asset("build/pdf.renderer.min.mjs");
+
+const apriPdf = data => pdfjs.getDocument({ data: new Uint8Array(data), cMapUrl: asset("cmaps/"), standardFontDataUrl: asset("standard_fonts/"), wasmUrl: asset("wasm/"), iccUrl: asset("iccs/") }).promise;
 
 const TIPI = { correggi: T`Correggi`, dubbio: T`Non chiaro`, domanda: T`Domanda` };
 const box = $("container");
@@ -95,10 +98,7 @@ async function openDoc(path, keepScroll = false) {
   try {
     const d = await invoke("open_doc", { path });
     const data = await invoke("read_pdf", { path: d.path, impronta: d.impronta });
-    const next = await pdfjs.getDocument({
-      data: new Uint8Array(data), cMapUrl: asset("cmaps/"), standardFontDataUrl: asset("standard_fonts/"),
-      wasmUrl: asset("wasm/"), iccUrl: asset("iccs/"),
-    }).promise;
+    const next = await apriPdf(data);
     if (turn !== opening) return next.loadingTask.destroy();
     savePos();
     const old = pdf, qui = S.schede.findIndex(s => s.path === doc?.path);
@@ -175,6 +175,7 @@ async function openMany(scelti) {
   const paths = [];
   for (const p of scelti) {
     if (/\.postilla-ricerca$/i.test(p)) { await progetti.importa(p); continue; }
+    if (/\.postilla-codifica$/i.test(p)) { await progetti.codifiche([p]); continue; }
     if (!/\.postilla$/i.test(p)) { paths.push(p); continue; }
     try { // un progetto apre il suo documento, ricreandolo se manca
       const [path, v] = await invoke("open_project", { path: p });
@@ -1464,7 +1465,13 @@ async function apriProgetti(vista) { if (await commit()) await progetti.apri(vis
 progetti.avvia({ box, toast, stati: ricerca.NOMI_STATO, schema: ricerca.apriSchema, offri: (out, testo, err) => offri(out, testo, err), doc: () => doc,
   chiusa: () => { if (doc) layout(); else drawHome(); },
   /** Dal dataset al passaggio originale. */
-  apri: async (path, id) => { await usaModo("ricerca"); await openDoc(path); if (id && doc?.path === path) await ricerca.mostra(id); } });
+  apri: async (path, id) => { await usaModo("ricerca"); await openDoc(path); if (id && doc?.path === path) await ricerca.mostra(id); },
+  indica: async (path, e) => { await usaModo("ricerca"); await openDoc(path); if (doc?.path === path) await ricerca.indica(e); }, numerato });
+/** Il testo numerato di un documento, senza metterlo a schermo: per controllare le citazioni arrivate da fuori. */
+async function numerato(path) {
+  const d = await invoke("open_doc", { path }), [{ sha256 }] = await invoke("describe_docs", { paths: [path] }), p = await apriPdf(await invoke("read_pdf", { path: d.path, impronta: d.impronta }));
+  return { sha256, righe: righeDi(p, perDocumento(p)), chiudi: () => p.loadingTask.destroy() };
+}
 $("hprog").onclick = () => apriProgetti("doc");
 modifica.avvia({ disegnaModi, box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
   nota: (id, m) => write("patch_notes", { modifiche: [[id, m]] }),

@@ -26,7 +26,7 @@ const ID = ["project_id", "project_name", "paper_id", "file_name", "file_hash", 
 
 /** Una tabella: { colonne: [chiavi], righe: [{ chiave: valore }] }. Il livello «evidenze» è il formato standard. */
 export function tabella(livello, voci, { schema, progetto }) {
-  const pid = progetto?.id ?? "nessuno";
+  const pid = progetto?.chiave ?? progetto?.id ?? "nessuno", fermo = !!progetto?.fermo;
   if (livello === "evidenze") return { colonne: [...COLONNE, ...(schema.campi ?? []).map(colonnaCampo)], righe: voci.flatMap(v => dataset(v.dati, v.nome, schema, progetto)) };
   if (livello === "idee") {
     const m = new Map(), uniche = l => [...new Set(l.filter(Boolean))];
@@ -40,13 +40,13 @@ export function tabella(livello, voci, { schema, progetto }) {
   }
   const cat = categorie(voci, schema);
   if (livello === "categorie") return { colonne: [...ID, ...cat.flatMap(c => [c.nome, `${c.nome} Source`])], righe: voci.map(v => {
-    const l = ordinate(v.dati), quante = l.length, stato = statoDi(v.dati, pid, { quante }), r = base(v, progetto);
+    const l = ordinate(v.dati), quante = l.length, stato = statoDi(v.dati, pid, { quante, fermo }), r = base(v, progetto);
     for (const c of cat) { const mie = l.filter(e => e.categoria === c.id); r[c.nome] = mie.length ? mie.map(e => e.parafrasi || e.citazione).join("\n") : conteggio(v.dati, pid, c.id, stato); r[`${c.nome} Source`] = mie.map(fonte).join("\n"); }
     return r;
   }) };
   const tempi = ["sessions", "open_minutes", "reading_minutes_estimated", "coding_minutes_estimated", "review_minutes_estimated", "minutes_per_evidence_estimated", "declared_minutes"];
   return { colonne: [...ID, "document_status", "item_count", "evidence_count", ...cat.map(c => "n_" + (c.codice || c.nome)), ...tempi], righe: voci.map(v => {
-    const l = Object.values(v.dati?.evidenze ?? {}), stato = statoDi(v.dati, pid, { quante: l.length, aperto: v.aperto }), t = riepilogo(v.dati, pid, l.length);
+    const l = Object.values(v.dati?.evidenze ?? {}), stato = statoDi(v.dati, pid, { quante: l.length, aperto: v.aperto, fermo }), t = riepilogo(v.dati, pid, l.length);
     return { ...base(v, progetto), document_status: STATO[stato], item_count: new Set(l.flatMap(e => e.idee)).size, evidence_count: l.length, ...Object.fromEntries(cat.map(c => ["n_" + (c.codice || c.nome), conteggio(v.dati, pid, c.id, stato)])),
       ...t.sessioni ? { sessions: t.sessioni, open_minutes: minuti(t.aperto), reading_minutes_estimated: minuti(t.lettura), coding_minutes_estimated: minuti(t.codifica), review_minutes_estimated: minuti(t.revisione), minutes_per_evidence_estimated: minuti(t.medio) } : {}, declared_minutes: t.dichiarato ?? "" };
   }) };
@@ -85,9 +85,9 @@ export function codifica(testo, come) {
 }
 /** Tutto ciò che Postilla sa di queste evidenze, senza perdite: per altri programmi e per rifare i controlli. */
 export function json(voci, schema, progetto) {
-  const { documenti: _, esporta: __, schema: ___, ...p } = progetto ?? {}, schemi = {};
+  const { id, nome, descrizione, creato, modificato, indipendente } = progetto ?? {}, p = { id, nome, descrizione, creato, modificato, indipendente }, chiave = progetto?.chiave ?? id ?? "nessuno", schemi = {};
   for (const v of voci) Object.assign(schemi, v.dati?.schemi);
   return { formato: "postilla-ricerca-dataset/1", progetto: progetto ? p : null, schema, schemi,
-    documenti: voci.map(v => ({ file: v.nome, ...v.dati?.documento, codifica: v.dati?.codifica?.[progetto?.id ?? "nessuno"] ?? null, tempi: Object.values(v.dati?.tempi ?? {}).filter(t => t.progetto === progetto?.id),
+    documenti: voci.map(v => ({ file: v.nome, ...v.dati?.documento, codifica: v.dati?.codifica?.[chiave] ?? null, tempi: Object.values(v.dati?.tempi ?? {}).filter(t => t.progetto === id && (!indipendente || (t.ricercatore ?? "") === progetto.ricercatore)),
       idee: v.dati?.idee ?? {}, evidenze: ordinate(v.dati) })) };
 }

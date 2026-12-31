@@ -2,6 +2,7 @@
 //! schema di codifica e impostazioni; le evidenze restano accanto a ogni documento (vedi ricerca.rs).
 //! Un pacchetto `.postilla-ricerca` è uno zip con `progetto.json`, `evidenze/<chiave>.json` e, se richiesti,
 //! `documenti/<chiave>/<nome>` e `pagine/<impronta>.pdf` (le pagine di riferimento dei Word).
+//! Le codifiche congelate o importate e le decisioni del confronto stanno in `progetti/<id>.codifiche/`, una per file.
 
 use crate::{appstate::write_atomic, library, ricerca, store, word};
 use serde::{Deserialize, Serialize};
@@ -41,7 +42,12 @@ pub fn elenco(dir: &Path) -> Vec<Value> {
 pub fn aggiorna(dir: &Path, id: &str, mut cambi: Map<String, Value>) -> Res<Value> {
     let _g = store::turno();
     let p = file(dir, id)?;
-    let mut v = if p.exists() { carica(&p)? } else { Map::new() };
+    let mut v = if p.exists() { carica(&p)? } else {
+        // Un'eliminazione annullata riporta anche le codifiche conservate.
+        let (messe, qui) = (dir.join("eliminati").join(format!("{id}.codifiche")), raccolta(dir, id)?);
+        if messe.is_dir() && !qui.exists() { fs::rename(&messe, &qui).map_err(|e| format!("Progetto NON salvato. {e}"))? }
+        Map::new()
+    };
     if let Some(Value::Object(d)) = cambi.remove("documenti") {
         let tutti = v.entry("documenti").or_insert_with(|| json!({})).as_object_mut().ok_or("Progetto non valido")?;
         ricerca::unisci_voci(tutti, d);
@@ -56,7 +62,49 @@ pub fn aggiorna(dir: &Path, id: &str, mut cambi: Map<String, Value>) -> Res<Valu
 /// Il progetto si mette da parte, non si cancella: le evidenze accanto ai documenti restano dove sono.
 pub fn elimina(dir: &Path, id: &str) -> Res<()> {
     let (p, via) = (file(dir, id)?, dir.join("eliminati"));
-    fs::create_dir_all(&via).and_then(|_| fs::rename(&p, via.join(format!("{id}.json")))).map_err(|e| format!("Non riesco a eliminare il progetto: {e}"))
+    let bad = |e: std::io::Error| format!("Non riesco a eliminare il progetto: {e}");
+    fs::create_dir_all(&via).and_then(|_| fs::rename(&p, via.join(format!("{id}.json")))).map_err(bad)?;
+    let (cod, messe) = (raccolta(dir, id)?, via.join(format!("{id}.codifiche")));
+    if cod.is_dir() {
+        if messe.exists() { fs::remove_dir_all(&messe).map_err(bad)? } // di un'eliminazione precedente dello stesso progetto
+        fs::rename(&cod, &messe).map_err(bad)?;
+    }
+    Ok(())
+}
+
+// ------------------------------------------------------------ codifiche conservate
+/// `cod-…`: una codifica congelata o importata, che nessuno può più cambiare. `confronto-…`: le decisioni su un documento.
+const FERMA: &str = "cod-";
+fn raccolta(dir: &Path, id: &str) -> Res<PathBuf> { Ok(dir.join(format!("{}.codifiche", valido(id)?))) }
+
+pub fn salva_codifica(dir: &Path, id: &str, nome: &str, testo: &str) -> Res<()> {
+    let _g = store::turno();
+    let d = raccolta(dir, id)?;
+    let p = d.join(format!("{}.json", valido(nome)?));
+    if nome.starts_with(FERMA) && p.exists() { return Err("Questa codifica è già conservata: non si può cambiare.".into()) }
+    fs::create_dir_all(&d).map_err(|e| e.to_string()).and_then(|_| write_atomic(&p, testo.as_bytes())).map_err(|e| format!("Codifica NON salvata. {e}"))
+}
+/// Le raccolte il cui nome comincia così, con il testo esatto: l'interfaccia ne controlla l'impronta.
+pub fn leggi_codifiche(dir: &Path, id: &str, prefisso: &str) -> Res<Vec<(String, String)>> {
+    let mut l: Vec<PathBuf> = fs::read_dir(raccolta(dir, id)?).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(prefisso))).collect();
+    l.sort();
+    l.into_iter().map(|p| Ok((p.file_stem().unwrap_or_default().to_string_lossy().into_owned(), fs::read_to_string(&p).map_err(|e| format!("Non riesco a leggere {}: {e}", p.display()))?))).collect()
+}
+pub fn togli_codifica(dir: &Path, id: &str, nome: &str) -> Res<()> {
+    let _g = store::turno();
+    fs::remove_file(raccolta(dir, id)?.join(format!("{}.json", valido(nome)?))).map_err(|e| format!("Non riesco a togliere la codifica: {e}"))
+}
+/// Le decisioni arrivate da un'altra copia: voce per voce vince la più recente, nulla si toglie.
+fn fondi_decisioni(qui: &str, nuove: &[u8]) -> Res<String> {
+    let bad = |e: serde_json::Error| format!("Il pacchetto è danneggiato: {e}");
+    let (mut a, b): (Value, Value) = (serde_json::from_str(qui).map_err(bad)?, serde_json::from_slice(nuove).map_err(bad)?);
+    for (k, voci) in b.as_object().into_iter().flatten() {
+        let Value::Object(voci) = voci else { continue };
+        if !a[k].is_object() { a[k] = json!({}) }
+        for (id, v) in voci { if a[k].get(id).is_none_or(|o| v["quando"].as_str() > o["quando"].as_str()) { a[k][id] = v.clone() } }
+    }
+    serde_json::to_string(&a).map_err(|e| e.to_string())
 }
 
 /// Per Windows maiuscole e verso delle barre non contano.
@@ -146,11 +194,16 @@ fn solo(dati: &Value, id: &str) -> Value {
     json!({
         "formato": 1, "documento": dati["documento"].as_object().cloned().unwrap_or_default(),
         "idee": voci("idee", &|i, _| idee.iter().any(|x| x == i)), "schemi": voci("schemi", &|i, _| schemi.iter().any(|x| x == i)),
-        "codifica": voci("codifica", &|i, _| i == id), "tempi": voci("tempi", &|_, t| t["progetto"] == id), "evidenze": evidenze,
+        "codifica": voci("codifica", &|i, _| i == id || i.strip_prefix(id).is_some_and(|r| r.starts_with('@'))), // «progetto@ricercatore» nella codifica indipendente
+        "tempi": voci("tempi", &|_, t| t["progetto"] == id), "storia": voci("storia", &|_, t| t["progetto"] == id), "evidenze": evidenze,
     })
 }
 
-pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool) -> Res<usize> {
+/// Ciò che riguarda chi codifica qui, e non il progetto comune.
+const PERSONALI: [&str; 9] = ["ricercatore", "codifiche", "congelate", "visti", "osservatori", "registro", "tabella", "esporta", "confronto"];
+
+/// `per_altri`: schema, documenti e impostazioni comuni, senza evidenze, stati e codifiche di nessuno.
+pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool, per_altri: bool) -> Res<usize> {
     if crate::ext(out) != EST { return Err(format!("Il progetto di ricerca si salva solo come file .{EST}.")) }
     let mut p = carica(&file(dir, id)?)?;
     let bad = |e: &dyn std::fmt::Display| format!("Esportazione NON riuscita: {e}");
@@ -167,7 +220,7 @@ pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool) 
         for (k, d) in p.get_mut("documenti").and_then(Value::as_object_mut).into_iter().flatten() {
             let path = PathBuf::from(d["path"].as_str().unwrap_or_default());
             let dati = ricerca::load(&path)?;
-            put(&format!("evidenze/{}.json", valido(k)?), &serde_json::to_vec_pretty(&solo(&dati, id)).map_err(|e| e.to_string())?, CompressionMethod::Deflated)?;
+            put(&format!("evidenze/{}.json", valido(k)?), &serde_json::to_vec_pretty(&solo(&dati, if per_altri { "-" } else { id })).map_err(|e| e.to_string())?, CompressionMethod::Deflated)?;
             if documenti {
                 match fs::read(&path) {
                     Ok(b) => put(&format!("documenti/{k}/{}", path.file_name().unwrap_or_default().to_string_lossy()), &b, CompressionMethod::Stored)?,
@@ -181,7 +234,10 @@ pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool) 
                     pagine.push(fp.to_string());
                 }
             }
-            if let Some(o) = d.as_object_mut() { o.remove("path"); } // i percorsi di questo PC non servono altrove
+            if let Some(o) = d.as_object_mut() { o.remove("path"); if per_altri { o.remove("aperto"); } } // i percorsi di questo PC non servono altrove
+        }
+        if per_altri { for k in PERSONALI { p.remove(k); } } else {
+            for (nome, testo) in leggi_codifiche(dir, id, "")? { put(&format!("codifiche/{nome}.json"), testo.as_bytes(), CompressionMethod::Deflated)? }
         }
         put("progetto.json", &serde_json::to_vec_pretty(&p).map_err(|e| e.to_string())?, CompressionMethod::Deflated)?;
         z.finish().map_err(|e| bad(&e))?.sync_all().map_err(|e| bad(&e))?;
@@ -243,7 +299,7 @@ pub fn importa(dir: &Path, fermi: &Path, da: &Path, cartella: &Path) -> Res<Valu
     let da_cercare: Vec<Manca> = mancanti.iter().filter(|m| qui(&m.chiave).is_none()).cloned().collect();
     let trovati = cerca(&da_cercare, &[cartella.to_path_buf()], true)?;
     let mut nuova = None; // la cartella nasce solo se serve
-    let (mut out, mut evidenze, mut assenti) = (Map::new(), 0, 0);
+    let (mut out, mut evidenze, mut assenti, mut codifiche) = (Map::new(), 0, 0, None);
     for (k, mut d) in documenti {
         valido(&k)?;
         let dati: Value = serde_json::from_slice(&entra(&mut z, &format!("evidenze/{k}.json"))?).map_err(|e| format!("Il pacchetto è danneggiato: {e}"))?;
@@ -268,9 +324,24 @@ pub fn importa(dir: &Path, fermi: &Path, da: &Path, cartella: &Path) -> Res<Valu
         d["nome"] = json!(path.file_name().unwrap_or_default().to_string_lossy());
         out.insert(k, d);
     }
+    // Le codifiche conservate si aggiungono; quelle che ci sono già non si toccano.
+    let cod = raccolta(dir, &id)?;
+    for n in nomi.iter().filter_map(|n| n.strip_prefix("codifiche/")?.strip_suffix(".json")) {
+        let (out, b) = (cod.join(format!("{}.json", valido(n)?)), entra(&mut z, &format!("codifiche/{n}.json"))?);
+        fs::create_dir_all(&cod).map_err(|e| format!("Codifica NON salvata. {e}"))?;
+        if !out.exists() { write_atomic(&out, &b)? }
+        else if !n.starts_with(FERMA) { write_atomic(&out, fondi_decisioni(&fs::read_to_string(&out).map_err(|e| e.to_string())?, &b)?.as_bytes())? }
+    }
+    if let Some(v) = &vecchio {
+        for k in ["ricercatore", "congelate", "visti", "osservatori"] { p.remove(k); } // chi codifica qui resta lo stesso
+        let mut tutte = v.get("codifiche").and_then(Value::as_object).cloned().unwrap_or_default();
+        for (k, x) in p.remove("codifiche").and_then(|c| c.as_object().cloned()).into_iter().flatten() { tutte.entry(k).or_insert(x); }
+        codifiche = Some(tutte).filter(|t| !t.is_empty());
+    }
     // Di un progetto che c'è già restano le impostazioni più recenti.
     if let Some(v) = &vecchio { if v.get("modificato").and_then(Value::as_str) >= p.get("modificato").and_then(Value::as_str) { p.clear() } }
     p.insert("documenti".into(), Value::Object(out));
+    if let Some(c) = codifiche { p.insert("codifiche".into(), Value::Object(c)); }
     Ok(json!({"progetto": aggiorna(dir, &id, p)?, "evidenze": evidenze, "assenti": assenti, "cartella": nuova}))
 }
 
@@ -322,7 +393,7 @@ mod tests {
     fn package_round_trip_with_documents() {
         let d = tmp("pacchetto");
         let (dir, fermi, out) = prepara(&d);
-        assert_eq!(esporta(&dir, &fermi, "pr-1", &out, true).unwrap(), 0);
+        assert_eq!(esporta(&dir, &fermi, "pr-1", &out, true, false).unwrap(), 0);
         // Un altro PC: niente progetti, niente documenti.
         let (dir2, fermi2, casa) = (d.join("altro/progetti"), d.join("altro/fermi"), d.join("altro/casa"));
         fs::create_dir_all(&casa).unwrap();
@@ -342,7 +413,7 @@ mod tests {
     fn importing_again_merges_and_the_newest_wins() {
         let d = tmp("unione");
         let (dir, fermi, out) = prepara(&d);
-        esporta(&dir, &fermi, "pr-1", &out, false).unwrap();
+        esporta(&dir, &fermi, "pr-1", &out, false, false).unwrap();
         let doc = d.join("documenti/a.pdf");
         ricerca::update(&doc, m(json!({"evidenze": {"ev-0": {"parafrasi": "dopo", "modificata": "2026-02-01"}, "ev-nuova": ev("pr-1", "2026-02-01")}}))).unwrap();
         aggiorna(&dir, "pr-1", m(json!({"nome": "Nuovo nome", "modificato": "2026-02-01"}))).unwrap();
@@ -357,7 +428,7 @@ mod tests {
     fn without_documents_evidence_waits_for_them() {
         let d = tmp("senza");
         let (dir, fermi, out) = prepara(&d);
-        esporta(&dir, &fermi, "pr-1", &out, false).unwrap();
+        esporta(&dir, &fermi, "pr-1", &out, false, false).unwrap();
         let (dir2, casa) = (d.join("altro/progetti"), d.join("altro/casa"));
         fs::create_dir_all(casa.join("articoli")).unwrap();
         fs::copy(d.join("documenti/a.pdf"), casa.join("articoli/Altro nome.pdf")).unwrap(); // riconosciuto dal contenuto
@@ -391,5 +462,50 @@ mod tests {
         z.write_all(br#"{"id": "../../x", "documenti": {}}"#).unwrap();
         z.finish().unwrap();
         assert!(importa(&d, &d, &p, &d).is_err());
+    }
+
+    #[test]
+    fn frozen_sets_never_change_and_travel_with_the_project() {
+        let d = tmp("codifiche");
+        let (dir, fermi, out) = prepara(&d);
+        salva_codifica(&dir, "pr-1", "cod-1", "{\"a\": 1}").unwrap();
+        assert!(salva_codifica(&dir, "pr-1", "cod-1", "{}").is_err());
+        assert!(salva_codifica(&dir, "pr-1", "../cod-2", "{}").is_err());
+        salva_codifica(&dir, "pr-1", "confronto-pd-0", r#"{"legami":{"x":{"esito":"stessa","quando":"2"},"y":{"esito":"stessa","quando":"1"}}}"#).unwrap();
+        assert_eq!(leggi_codifiche(&dir, "pr-1", "cod-").unwrap(), [("cod-1".to_string(), "{\"a\": 1}".to_string())]);
+        aggiorna(&dir, "pr-1", m(json!({"ricercatore": "R1", "codifiche": {"cod-1": {"versione": 1}}, "congelate": {"R1": {"id": "cod-1"}}}))).unwrap();
+        esporta(&dir, &fermi, "pr-1", &out, false, false).unwrap();
+        // Su un PC che ha già il progetto: ognuno tiene il suo codice, le codifiche si sommano, le decisioni più recenti vincono.
+        aggiorna(&dir, "pr-1", m(json!({"ricercatore": "R2", "modificato": "2020", "codifiche": {"cod-2": {"versione": 1}}, "congelate": null}))).unwrap();
+        fs::remove_file(dir.join("pr-1.codifiche/cod-1.json")).unwrap();
+        salva_codifica(&dir, "pr-1", "confronto-pd-0", r#"{"legami":{"x":{"esito":"diversa","quando":"1"},"y":{"esito":"diversa","quando":"3"}}}"#).unwrap();
+        let p = importa(&dir, &fermi, &out, &d).unwrap()["progetto"].clone();
+        assert_eq!((&p["ricercatore"], p["codifiche"].as_object().unwrap().len(), p.get("congelate")), (&json!("R2"), 2, None));
+        let c: Value = serde_json::from_str(&leggi_codifiche(&dir, "pr-1", "confronto-").unwrap()[0].1).unwrap();
+        assert_eq!((&c["legami"]["x"]["esito"], &c["legami"]["y"]["esito"]), (&json!("stessa"), &json!("diversa")));
+        assert_eq!(leggi_codifiche(&dir, "pr-1", "cod-1").unwrap()[0].1, "{\"a\": 1}");
+        // Eliminare e annullare.
+        elimina(&dir, "pr-1").unwrap();
+        assert!(leggi_codifiche(&dir, "pr-1", "").unwrap().is_empty());
+        aggiorna(&dir, "pr-1", m(json!({"nome": "Di nuovo"}))).unwrap();
+        assert_eq!(leggi_codifiche(&dir, "pr-1", "").unwrap().len(), 2);
+        togli_codifica(&dir, "pr-1", "cod-1").unwrap();
+    }
+
+    #[test]
+    fn the_copy_for_another_researcher_reveals_nothing() {
+        let d = tmp("per-altri");
+        let (dir, fermi, out) = prepara(&d);
+        ricerca::update(&d.join("documenti/a.pdf"), m(json!({"codifica": {"pr-1@R1": {"stato": "vuoto"}, "pr-1": {}, "pr-10": {}}, "storia": {"st-1": {"progetto": "pr-1"}}}))).unwrap();
+        aggiorna(&dir, "pr-1", m(json!({"ricercatore": "R1", "indipendente": true, "schema": {"nome": "S"}, "codifiche": {"cod-1": {}}, "documenti": {"pd-0": {"aperto": "x"}}}))).unwrap();
+        salva_codifica(&dir, "pr-1", "cod-1", "{}").unwrap();
+        let dentro = solo(&ricerca::load(&d.join("documenti/a.pdf")).unwrap(), "pr-1");
+        assert_eq!((dentro["codifica"].as_object().unwrap().len(), dentro["storia"].as_object().unwrap().len()), (2, 1));
+        esporta(&dir, &fermi, "pr-1", &out, true, true).unwrap();
+        let (mut z, p) = apri(&out).unwrap();
+        assert_eq!((p.get("ricercatore"), p.get("codifiche"), &p["indipendente"], &p["schema"]["nome"], p["documenti"]["pd-0"].get("aperto")), (None, None, &json!(true), &json!("S"), None));
+        assert!(!z.file_names().flatten().any(|n| n.starts_with("codifiche/")));
+        let e: Value = serde_json::from_slice(&entra(&mut z, "evidenze/pd-0.json").unwrap()).unwrap();
+        assert_eq!((&e["evidenze"], &e["idee"], &e["codifica"], &e["storia"], &e["documento"]["id"]), (&json!({}), &json!({}), &json!({}), &json!({}), &json!("do-0")));
     }
 }

@@ -76,13 +76,13 @@ export function eliminazione(dati, id) {
 }
 
 // ------------------------------------------------------------ stato dei documenti
-/** «Congelato» arriverà con la codifica indipendente: nessuno lo può scegliere a mano. */
+/** «Congelato» non si sceglie a mano: è un documento finito in una codifica congelata. */
 export const STATI = ["nuovo", "lettura", "codifica", "verificare", "completato", "vuoto", "congelato"];
 export const FINITI = new Set(["completato", "vuoto", "congelato"]);
 /** Stato dichiarato, o quello che risulta dai fatti. Un documento dichiarato senza evidenze che ora ne ha è di nuovo in codifica. */
-export function statoDi(dati, progetto, { aperto = false, quante = Object.values(dati?.evidenze ?? {}).length } = {}) {
+export function statoDi(dati, progetto, { aperto = false, fermo = false, quante = Object.values(dati?.evidenze ?? {}).length } = {}) {
   const s = dati?.codifica?.[progetto || "nessuno"]?.stato;
-  if (s && !(s === "vuoto" && quante) && !(quante && (s === "nuovo" || s === "lettura"))) return s;
+  if (s && !(s === "vuoto" && quante) && !(quante && (s === "nuovo" || s === "lettura"))) return fermo && FINITI.has(s) ? "congelato" : s;
   return quante ? "codifica" : aperto ? "lettura" : "nuovo";
 }
 /** Quante evidenze ha una categoria: un numero, 0 se dichiarata assente, "" se non ancora analizzata. */

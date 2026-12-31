@@ -9,7 +9,7 @@ use std::{fs, path::{Path, PathBuf}};
 
 const FORMATO: u64 = 1;
 const DESCRIZIONE: &str = "Evidenze raccolte con la Modalità Ricerca di Postilla. 'evidenze': passaggi originali, con pagina e righe; \
-'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'codifica': stato del documento e categorie dichiarate assenti; 'tempi': sessioni di lavoro; 'documento': metadati e versioni del file.";
+'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'codifica': stato del documento e categorie dichiarate assenti; 'tempi': sessioni di lavoro; 'storia': cronologia delle modifiche nella codifica indipendente; 'documento': metadati e versioni del file.";
 
 pub fn sha256(b: &[u8]) -> String {
     Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
@@ -56,7 +56,7 @@ pub fn unisci_voci(tutte: &mut Map<String, Value>, voci: Map<String, Value>) {
 pub fn fondi(doc: &Path, nuovi: &Value) -> Result<usize, String> {
     let qui = load(doc)?;
     let (mut cambi, mut quante) = (Map::new(), 0);
-    for k in ["schemi", "idee", "evidenze", "codifica", "tempi"] {
+    for k in ["schemi", "idee", "evidenze", "codifica", "tempi", "storia"] {
         let voci: Map<String, Value> = nuovi[k].as_object().into_iter().flatten().filter(|(id, v)| match qui[k].get(id) {
             None => true,
             Some(o) => v["modificata"].as_str() > o["modificata"].as_str(),
@@ -81,7 +81,7 @@ pub fn update(doc: &Path, cambi: Map<String, Value>) -> Result<Value, String> {
     let mut file = load(doc)?;
     let f = file.as_object_mut().ok_or("Dati non validi")?;
     for (nome, voci) in cambi {
-        if !matches!(&*nome, "documento" | "schemi" | "idee" | "evidenze" | "codifica" | "tempi") { return Err(format!("Raccolta non prevista: {nome}")) }
+        if !matches!(&*nome, "documento" | "schemi" | "idee" | "evidenze" | "codifica" | "tempi" | "storia") { return Err(format!("Raccolta non prevista: {nome}")) }
         let Value::Object(voci) = voci else { return Err(format!("Dati non validi in {nome}")) };
         let tutte = f.entry(nome.clone()).or_insert_with(|| json!({})).as_object_mut().ok_or(format!("Dati non validi in {nome}"))?;
         if nome == "documento" { unisci(tutte, voci); continue }

@@ -17,9 +17,10 @@ export class Cronometro {
   }
   sessione(altro) { return { ...altro, inizio: new Date(this.inizio).toISOString(), fine: new Date(this.ultimo).toISOString(), ...Object.fromEntries(Object.entries(this.ms).map(([k, v]) => [k + "_s", Math.round(v / 1000)])) }; }
 }
-/** Totali, in secondi, delle sessioni di un progetto. */
+/** Totali, in secondi, delle sessioni di un progetto. Nella codifica indipendente la chiave è «progetto@ricercatore»: contano solo le sue. */
 export function riepilogo(dati, progetto, evidenze) {
-  const l = Object.values(dati?.tempi ?? {}).filter(t => t.progetto === progetto), s = k => l.reduce((a, t) => a + (t[k + "_s"] ?? 0), 0);
+  const i = (progetto ?? "").indexOf("@"), id = i < 0 ? progetto : progetto.slice(0, i), chi = i < 0 ? null : progetto.slice(i + 1);
+  const l = Object.values(dati?.tempi ?? {}).filter(t => t.progetto === id && (chi === null || (t.ricercatore ?? "") === chi)), s = k => l.reduce((a, t) => a + (t[k + "_s"] ?? 0), 0);
   const r = { sessioni: l.length, aperto: s("aperto"), lettura: s("lettura"), codifica: s("codifica"), revisione: s("revisione") }, attivo = r.lettura + r.codifica + r.revisione;
   return { ...r, attivo, medio: evidenze && attivo ? attivo / evidenze : null, dichiarato: dati?.codifica?.[progetto]?.tempo_dichiarato ?? null };
 }

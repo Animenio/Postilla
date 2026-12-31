@@ -8,10 +8,11 @@
   // doc: nome -> { nome, impronta, mtime }        byte: impronta -> ArrayBuffer (una copia sola)
   // note: nome -> { file, mtime }                 versioni: nome -> [{ n, quando, impronta, …, file, ricerca? }]
   // ricerca: nome -> evidenze della Modalità Ricerca (come ricerca.rs)      progetti: id -> progetto (come progetti.rs)
-  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca", "progetti"];
+  // codifiche: «progetto/nome» -> testo di una codifica conservata o delle decisioni su un documento
+  const NEGOZI = ["doc", "byte", "note", "versioni", "app", "ricerca", "progetti", "codifiche"];
   let base;
   const apriBase = () => base ??= new Promise((ok, ko) => {
-    const r = indexedDB.open("postilla", 3);
+    const r = indexedDB.open("postilla", 4);
     r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); base = null; }; ok(r.result); };
     r.onerror = () => { base = null; ko(Error("Questo browser non permette di conservare i documenti (navigazione privata?).")); };
@@ -254,7 +255,7 @@
   /** Le evidenze di un'altra copia: vince la voce modificata per ultima, nulla si toglie. */
   async function fondi(t, path, nuovi) {
     const qui = await t.leggi("ricerca", path) ?? {}, cambi = {};
-    for (const k of ["schemi", "idee", "evidenze", "codifica", "tempi"]) cambi[k] = Object.fromEntries(Object.entries(nuovi[k] ?? {}).filter(([id, v]) => { const o = qui[k]?.[id]; return !o || (v.modificata ?? "") > (o.modificata ?? ""); }));
+    for (const k of ["schemi", "idee", "evidenze", "codifica", "tempi", "storia"]) cambi[k] = Object.fromEntries(Object.entries(nuovi[k] ?? {}).filter(([id, v]) => { const o = qui[k]?.[id]; return !o || (v.modificata ?? "") > (o.modificata ?? ""); }));
     cambi.documento = Object.fromEntries(Object.entries(nuovi.documento ?? {}).filter(([c]) => qui.documento?.[c] === undefined));
     if (qui.documento?.versioni) { const v = { ...qui.documento.versioni }; for (const [h, x] of Object.entries(nuovi.documento?.versioni ?? {})) if (!v[h]) v[h] = { ...x, n: Object.keys(v).length + 1 }; cambi.documento.versioni = v; }
     await cambiaRicerca(t, path, cambi);
@@ -269,8 +270,13 @@
   /** Di un documento, solo ciò che riguarda un progetto. */
   function solo(d, id) {
     const f = (k, si) => Object.fromEntries(Object.entries(d[k] ?? {}).filter(([i, v]) => si(i, v))), evidenze = f("evidenze", (_, e) => e.progetto === id), l = Object.values(evidenze), idee = new Set(l.flatMap(e => e.idee)), schemi = new Set(l.map(e => e.schema));
-    return { formato: 1, documento: d.documento ?? {}, schemi: f("schemi", i => schemi.has(i)), idee: f("idee", i => idee.has(i)), codifica: f("codifica", i => i === id), tempi: f("tempi", (_, t) => t.progetto === id), evidenze };
+    return { formato: 1, documento: d.documento ?? {}, schemi: f("schemi", i => schemi.has(i)), idee: f("idee", i => idee.has(i)), codifica: f("codifica", i => i === id || i.startsWith(id + "@")), tempi: f("tempi", (_, t) => t.progetto === id), storia: f("storia", (_, s) => s.progetto === id), evidenze };
   }
+  const PERSONALI = ["ricercatore", "codifiche", "congelate", "visti", "osservatori", "registro", "tabella", "esporta", "confronto"]; // come in progetti.rs
+  const daLeggere = new Map(); // nome -> File scelto da importare
+  const conservate = async (t, id, prefisso) => { const l = (await t.chiavi("codifiche")).filter(k => k.startsWith(`${id}/${prefisso}`)), out = []; for (const k of l) out.push([k.slice(id.length + 1), await t.leggi("codifiche", k)]); return out; };
+  /** Voce per voce vince la decisione più recente, nulla si toglie. */
+  const fondiDecisioni = (qui, nuove) => { const a = JSON.parse(qui); for (const [k, voci] of Object.entries(JSON.parse(nuove))) if (voci && typeof voci === "object") for (const [i, v] of Object.entries(voci)) if (!a[k]?.[i] || (v.quando ?? "") > (a[k][i].quando ?? "")) (a[k] ??= {})[i] = v; return JSON.stringify(a); };
   const ID = /^[a-z0-9-]{1,79}$/i, NUOVO = "Questo progetto è stato salvato con una versione più recente di Postilla: aggiorna il programma per aprirlo.";
   async function pacchetto(path) {
     const f = progetti.get(path);
@@ -309,14 +315,31 @@
       for (const d of mancanti) { const p = m.get(d.sha256); if (!p) continue; out[d.chiave] = p; if (p !== d.path) await scrive(async t => { const r = await t.leggi("ricerca", d.path); if (r) await fondi(t, p, r); }); }
       return out;
     },
-    async export_research_project({ id, out, documenti }) {
+    save_research_set: ({ id, nome, testo }) => scrive(async t => {
+      if (!ID.test(id) || !ID.test(nome)) throw Error("Identificativo non valido");
+      if (nome.startsWith("cod-") && await t.leggi("codifiche", `${id}/${nome}`) != null) throw Error("Questa codifica è già conservata: non si può cambiare.");
+      await t.scrivi("codifiche", `${id}/${nome}`, testo);
+    }),
+    read_research_sets: ({ id, prefisso }) => legge(t => conservate(t, id, prefisso)),
+    delete_research_set: ({ id, nome }) => scrive(t => t.togli("codifiche", `${id}/${nome}`)),
+    pick_research_sets: () => new Promise(ok => {
+      const i = document.createElement("input"); i.type = "file"; i.multiple = true; i.hidden = true; i.id = "scegli";
+      if (!tocco.matches) i.accept = ".postilla-codifica,.csv,.json,.tsv,.txt";
+      i.onchange = () => { i.remove(); for (const f of i.files) daLeggere.set(f.name, f); ok([...i.files].map(f => f.name)); };
+      i.oncancel = () => { i.remove(); ok([]); };
+      document.getElementById("scegli")?.remove(); document.body.append(i); i.click();
+    }),
+    async read_doc({ path }) { const f = daLeggere.get(path); if (!f) throw Error("Scegli di nuovo il file."); daLeggere.delete(path); return f.arrayBuffer(); },
+    async export_research_project({ id, out, documenti, perAltri }) {
       let senza = 0; const testo = x => new TextEncoder().encode(JSON.stringify(x, null, 2));
       const voci = await legge(async t => {
         const p = await t.leggi("progetti", id), l = [], docs = {};
         for (const [k, { path, ...d }] of Object.entries(p.documenti ?? {})) {
-          docs[k] = d; l.push([`evidenze/${k}.json`, testo(solo(await t.leggi("ricerca", path) ?? {}, id))]);
+          docs[k] = d; if (perAltri) delete d.aperto;
+          l.push([`evidenze/${k}.json`, testo(solo(await t.leggi("ricerca", path) ?? {}, perAltri ? "-" : id))]);
           if (documenti) { const x = await t.leggi("doc", path), b = x && await t.leggi("byte", x.impronta); if (b) l.push([`documenti/${k}/${path}`, new Uint8Array(b)]); else senza++; }
         }
+        if (perAltri) for (const k of PERSONALI) delete p[k]; else for (const [n, x] of await conservate(t, id, "")) l.push([`codifiche/${n}.json`, new TextEncoder().encode(x)]);
         return [...l, ["progetto.json", testo({ ...p, documenti: docs })]];
       });
       pronti.clear(); pronti.set(out, new File([zip(voci)], out, { type: "application/octet-stream" }));
@@ -324,8 +347,9 @@
     },
     async peek_research_project({ path }) { const { p } = await pacchetto(path); return { id: p.id, nome: p.nome, esiste: !!(await legge(t => t.leggi("progetti", p.id))), documenti: Object.keys(p.documenti).length }; },
     async import_research_project({ path }) {
-      const { voce, p } = await pacchetto(path), m = await impronte(), lette = [];
+      const { voce, p } = await pacchetto(path), m = await impronte(), lette = [], cod = [];
       progetti.delete(path);
+      for (const n of voce.nomi()) { const k = /^codifiche\/([a-z0-9-]{1,79})\.json$/i.exec(n)?.[1]; if (k) cod.push([k, new TextDecoder().decode(await voce(n))]); }
       for (const [k, d] of Object.entries(p.documenti)) {
         const dentro = voce.nomi().find(n => n.startsWith(`documenti/${k}/`)), byte = dentro && !m.has(d.sha256) && /\.pdf$/i.test(dentro) ? (await voce(dentro)).buffer : null;
         lette.push({ k, d, dati: json(await voce(`evidenze/${k}.json`)), byte, nome: (dentro?.slice(`documenti/${k}/`.length) ?? d.nome).replace(/[\\/]/g, "-") });
@@ -341,8 +365,11 @@
           }
           evidenze += await fondi(t, dove, dati); documenti[k] = { ...d, path: dove, nome: dove };
         }
-        const { documenti: _, ...campi } = p, tieni = vecchio && (vecchio.modificato ?? "") >= (p.modificato ?? "");
-        return { progetto: await salvaProgetto(t, p.id, { ...tieni ? {} : campi, documenti }), evidenze, assenti, cartella: null };
+        for (const [k, x] of cod) { const n = `${p.id}/${k}`, qui = await t.leggi("codifiche", n); if (qui == null) await t.scrivi("codifiche", n, x); else if (!k.startsWith("cod-")) await t.scrivi("codifiche", n, fondiDecisioni(qui, x)); }
+        const { documenti: _, codifiche, ...campi } = p, tieni = vecchio && (vecchio.modificato ?? "") >= (p.modificato ?? "");
+        if (vecchio) for (const k of ["ricercatore", "congelate", "visti", "osservatori"]) delete campi[k]; // chi codifica qui resta lo stesso
+        const tutte = { ...codifiche, ...vecchio?.codifiche };
+        return { progetto: await salvaProgetto(t, p.id, { ...tieni ? {} : campi, ...Object.keys(tutte).length && { codifiche: tutte }, documenti }), evidenze, assenti, cartella: null };
       });
     },
   };

@@ -2,6 +2,7 @@
 // Le evidenze stanno accanto a ogni documento; il progetto sa quali documenti lo compongono e con quale schema si codifica.
 import { S, ricorda } from "./stato.js";
 import { EN } from "./testi.js";
+import { chiaveCodifica, passaggio, registro, sua } from "./codifiche.js";
 import { categoriaDi, copiaSchema, FINITI, nuovoId, ordinate, schemaIniziale, soltanto, statoDi } from "./evidenze.js";
 const { invoke } = window.__TAURI__.core;
 const WEB = !!window.__TAURI__.web;
@@ -26,9 +27,21 @@ export const attivo = () => progetti.get(S.progetto) ?? null;
 export const ambito = path => { const p = attivo(); return chiaveDi(p, path) ? p : null; };
 /** Un'evidenza conta solo nel suo progetto. Quelle di progetti che non ci sono, o che non hanno più il documento, sono libere. */
 export const libera = (e, path) => !e.progetto || !chiaveDi(progetti.get(e.progetto), path);
-export const mia = (path, p = ambito(path)) => p ? e => e.progetto === p.id : e => libera(e, path);
+export const mia = (path, p = ambito(path)) => p ? sua(p, codice(p)) : e => libera(e, path);
+/** Chi codifica adesso in un progetto. */
+export const codice = p => p?.ricercatore || R().ricercatore || "";
+/** La versione congelata di chi codifica, se non l'ha riaperta: { id, versione, quando }. */
+export const congelata = p => p?.congelate?.[codice(p)] ?? null;
+/** Il progetto come serve a stati ed esportazioni: con la chiave di chi codifica e se la sua codifica è ferma. */
+export const contesto = p => p ? { ...p, ricercatore: codice(p), chiave: chiaveCodifica(p, codice(p)), fermo: !!congelata(p) } : null;
+/** Perché adesso non si può codificare un documento, o "". */
+export function fermo(path) {
+  const p = path === undefined ? attivo() : ambito(path);
+  if (p?.indipendente && !codice(p)) return "La codifica è indipendente: prima scrivi il tuo codice di ricercatore nelle impostazioni del progetto";
+  return congelata(p) ? "La tua codifica è congelata. Per cambiarla riaprila da Progetti, Confronto: nascerà una versione nuova" : "";
+}
 export const schema = path => (path === undefined ? attivo() : ambito(path))?.schema ?? R().schema;
-export const chi = path => ambito(path)?.ricercatore || R().ricercatore;
+export const chi = path => codice(ambito(path));
 
 export async function carica() {
   progetti.clear(); rotti.length = 0;
@@ -79,19 +92,31 @@ export const datiDi = path => { for (const [k, d] of mondo) if (uguale(k) === ug
 /** Le sole evidenze che contano adesso, documento per documento. */
 export const visibile = (tieni = () => true) => documenti().filter(d => mondo.has(d.path)).map(d => {
   const f = mia(d.path);
-  return { nome: d.nome, path: d.path, sha256: d.sha256, aperto: !!d.aperto, dati: soltanto(mondo.get(d.path), (e, id) => f(e) && tieni({ path: d.path, id, e })) };
+  return { k: d.k, nome: d.nome, path: d.path, sha256: d.sha256, aperto: !!d.aperto, dati: soltanto(mondo.get(d.path), (e, id) => f(e) && tieni({ path: d.path, id, e })) };
 });
 export const mondoMio = () => new Map(visibile().map(v => [v.path, v.dati]));
 /** Una riga per passaggio, già con documento e categoria. */
 export const passaggi = () => visibile().flatMap(v => { const s = schema(v.path); return ordinate(v.dati).map(e => ({ path: v.path, nome: v.nome, id: e.id, e, dati: v.dati, c: categoriaDi(e, s, v.dati) })); });
-export const pid = () => attivo()?.id ?? "nessuno";
+/** La chiave dello stato: del progetto attivo o, con `path`, di quello che vale per un documento. */
+export const pid = path => { const p = path === undefined ? attivo() : ambito(path); return chiaveCodifica(p, codice(p)); };
 export function avanzamento() {
-  const l = visibile(), stati = l.map(v => statoDi(v.dati, pid(), { aperto: v.aperto })), tutti = documenti().length;
+  const l = visibile(), f = !!congelata(attivo()), stati = l.map(v => statoDi(v.dati, pid(), { aperto: v.aperto, fermo: f })), tutti = documenti().length;
   return { tutti, finiti: stati.filter(s => FINITI.has(s)).length };
+}
+const CODIFICA = ["evidenze", "idee", "codifica"];
+/** Prima di scrivere: una codifica congelata non cambia; nella codifica indipendente ogni modifica resta nella cronologia. */
+export function prepara(path, cambi, prima = datiDi(path)) {
+  if (!CODIFICA.some(k => Object.keys(cambi[k] ?? {}).length)) return cambi;
+  const no = fermo(path), p = ambito(path);
+  if (no) throw no;
+  if (!p?.indipendente) return cambi;
+  const storia = registro(prima, cambi, { ricercatore: codice(p), progetto: p.id });
+  return Object.keys(storia).length ? { ...cambi, storia } : cambi;
 }
 /** Applica (o annulla, con `campo` «inverso») le modifiche a uno o più documenti. */
 export async function applica(ops, campo = "cambi") {
   if (!ops.length) return;
+  ops = ops.map(o => ({ path: o.path, cambi: prepara(o.path, o[campo]) })); campo = "cambi";
   try {
     const r = await invoke("update_research", { modifiche: ops.map(o => [o.path, o[campo]]) });
     ops.forEach((o, i) => ricevi(o.path, r[i]));
@@ -117,8 +142,8 @@ export async function aggiungi(paths) {
     const sue = Object.entries(x.dati?.evidenze ?? {}).filter(([, e]) => libera(e, l[i].path) && e.progetto !== p.id);
     if (!sue.length) return;
     esito.adottate += sue.length;
-    const stato = x.dati.codifica?.nessuno;
-    modifiche.push([l[i].path, { evidenze: Object.fromEntries(sue.map(([id]) => [id, { progetto: p.id }])), ...stato && !x.dati.codifica[p.id] && { codifica: { [p.id]: stato } } }]);
+    const stato = x.dati.codifica?.nessuno, qui = chiaveCodifica(p, codice(p));
+    modifiche.push([l[i].path, { evidenze: Object.fromEntries(sue.map(([id]) => [id, { progetto: p.id }])), ...stato && !x.dati.codifica[qui] && { codifica: { [qui]: stato } } }]);
   });
   if (modifiche.length) await invoke("update_research", { modifiche });
   await salvaProgetto(p.id, { documenti: voci });
@@ -146,20 +171,36 @@ export const cartelle = () => [...new Set(documenti().map(d => d.path.replace(/[
 
 /** Copia un progetto; con `evidenze`, anche le evidenze, con identificativi nuovi e gli stessi legami tra idee e passaggi. */
 export async function duplica(id, nome, evidenze) {
-  const { id: _, creato: __, ...p } = progetti.get(id), nuovo = nuovoId("pr"), ora = new Date().toISOString();
+  const { id: _, creato: __, codifiche: ___, congelate: ____, visti: _____, osservatori: ______, registro: _______, ...p } = progetti.get(id), vecchio = progetti.get(id), chiave = chiaveCodifica(vecchio, codice(vecchio)), tieni = sua(vecchio, codice(vecchio)), nuovo = nuovoId("pr"), ora = new Date().toISOString();
   const docs = Object.fromEntries(Object.values(p.documenti ?? {}).map(d => [nuovoId("pd"), evidenze ? d : { ...d, aperto: null }]));
   const l = Object.values(docs), modifiche = [];
   if (evidenze && l.length) {
     const idee = new Map(), nuova = i => { if (!idee.has(i)) idee.set(i, nuovoId("it")); return idee.get(i); };
     (await invoke("read_research", { paths: l.map(d => d.path) })).forEach((x, i) => {
       if (x.errore) throw x.errore;
-      const sue = Object.values(x.dati.evidenze ?? {}).filter(e => e.progetto === id), stato = x.dati.codifica?.[id];
+      const sue = Object.values(x.dati.evidenze ?? {}).filter(tieni), stato = x.dati.codifica?.[chiave];
       if (!sue.length && !stato) return;
       const usate = new Set(sue.flatMap(e => e.idee));
-      modifiche.push([l[i].path, { evidenze: Object.fromEntries(sue.map(e => [nuovoId("ev"), { ...e, progetto: nuovo, idee: e.idee.map(nuova) }])), idee: Object.fromEntries([...usate].map(i => [nuova(i), x.dati.idee?.[i] ?? { creata: ora }])), ...stato && { codifica: { [nuovo]: stato } } }]);
+      modifiche.push([l[i].path, { evidenze: Object.fromEntries(sue.map(e => [nuovoId("ev"), { ...e, progetto: nuovo, idee: e.idee.map(nuova) }])), idee: Object.fromEntries([...usate].map(i => [nuova(i), x.dati.idee?.[i] ?? { creata: ora }])), ...stato && { codifica: { [chiaveCodifica({ ...vecchio, id: nuovo }, codice(vecchio))]: stato } } }]);
     });
     if (modifiche.length) await invoke("update_research", { modifiche });
   }
   await salvaProgetto(nuovo, { ...p, nome, creato: ora, documenti: docs });
   await scegli(nuovo);
+}
+
+// ------------------------------------------------------------ codifica indipendente
+/** Quante evidenze del progetto non sono di `chi`: { senza: non firmate, altre: di altri o di un'AI }. */
+export function firme(p, chi) {
+  const l = [...mondo.values()].flatMap(d => Object.values(d.evidenze ?? {})).filter(e => e.progetto === p.id);
+  return { senza: l.filter(e => !e.ricercatore && !e.ai).length, altre: l.filter(e => e.ai || e.ricercatore && e.ricercatore !== chi).length };
+}
+/** Accende o spegne la codifica indipendente. Il registro del progetto lo ricorda, perché conta per il metodo. */
+export async function indipendente(p, si, ricercatore, adotta) {
+  await leggi();
+  if (illeggibili.size) throw [...illeggibili.values()][0];
+  const ops = passaggio(mondo, { id: p.id, ricercatore, indipendente: si, adotta });
+  if (ops.length) await invoke("update_research", { modifiche: ops.map(o => [o.path, o.cambi]) });
+  await salvaProgetto(p.id, { indipendente: si, ricercatore, registro: [...p.registro ?? [], { quando: new Date().toISOString(), chi: ricercatore, cosa: si ? "indipendente" : "condivisa" }] });
+  await leggi();
 }

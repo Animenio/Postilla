@@ -18,14 +18,18 @@ function modelli(s) {
   }
   return out;
 }
-const MODULI = ["ricerca", "progetti", "tabella", "schema", "esportazione"];
+const MODULI = ["ricerca", "progetti", "riconcilia", "tabella", "schema", "esportazione"];
 test("i moduli della Modalità Ricerca: tutte le frasi hanno la traduzione", () => {
   const frasi = [...MODULI.flatMap(f => { const s = leggi(f + ".js"); return [...modelli(s), ...[...s.matchAll(/toast\((?:\w+ \? )?"([^"]+)"(?: : "([^"]+)")?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean)]; }), ...[...leggi("evidenze.js").matchAll(/\[(?:i|"\w+"), "([^"]{3,})"\]/g)].map(m => m[1])];
   assert.ok(frasi.length > 250);
   assert.deepEqual([...new Set(frasi)].filter(f => diz[f] === undefined), []);
 });
+test("gli errori che nascono fuori dall'interfaccia hanno la traduzione", () => {
+  const l = ["codifiche.js", "riconcilia.js", "archivio.js"].flatMap(f => [...leggi(f).matchAll(/(?:throw (?:Error\()?|return |\? )"([A-Z][^"]{20,})"/g)].map(m => m[1])); assert.ok(l.length > 6);
+  assert.deepEqual(l.filter(f => diz[f] === undefined), []);
+});
 test("index.html: testi, titoli ed etichette hanno la traduzione", () => {
-  const uguali = new Set(["Postilla", "Home", "Account", "AI", "Privacy", "English", "Italiano", "DOI", "✕", "?", "−", "+", "↑", "↓", "Annulla", "zoom", "© 2026 Animenio", ", Bergamot (MPL 2.0)"]), s = leggi("index.html").replace(/^[^]*?<body/, "<body").replace(/<script[^]*$/, "");
+  const uguali = new Set(["Postilla", "Home", "Account", "AI", "Privacy", "English", "Italiano", "Claude", "ChatGPT", "Codex", "Gemini", "DOI", "✕", "?", "−", "+", "↑", "↓", "Annulla", "zoom", "© 2026 Animenio", ", Bergamot (MPL 2.0)"]), s = leggi("index.html").replace(/^[^]*?<body/, "<body").replace(/<script[^]*$/, "");
   const frasi = [...s.matchAll(/>([^<>]*\p{L}[^<>]*)</gu), ...s.matchAll(/\s(?:title|aria-label|placeholder)="([^"]+)"/g)].map(m => m[1].replace(/\s+/g, " ").trim().replace(/&amp;/g, "&"));
   const tasti = f => /^(?:(?:Ctrl|Alt) ?\+.*|[A-Z](?: \/ [A-Z])?)$/.test(f);
   assert.deepEqual([...new Set(frasi)].filter(f => diz[f] === undefined && !uguali.has(f) && !tasti(f)), []);

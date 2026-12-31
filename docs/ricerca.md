@@ -18,6 +18,45 @@ Come si usa è nel [README](../README.md#modalità-ricerca). Qui c'è ciò che s
 - La copia `.postilla-ricerca` è un archivio zip con `progetto.json`, le evidenze di ogni documento e, se richiesti, i documenti. Riaprirla unisce: a parità di voce vince la modifica più recente.
 - **Tempo**: lettura, codifica e revisione si contano solo a finestra in primo piano e finché usi mouse, tastiera o schermo (soglia: 3 minuti, si cambia). Il tempo passato nella pagina del progetto non si conta. I minuti che dichiari tu restano in una colonna a parte.
 
+## Codifica indipendente
+
+- Ognuno ha un codice. Evidenze, stati e tempi portano quel codice e Postilla mostra solo i propri. **Non è un lucchetto**: chi apre i file `.ricerca.json` o `.postilla-codifica` con un altro programma li legge. Serve a non farsi influenzare.
+- Ogni modifica finisce in una cronologia (data, codice, valore prima e dopo), esportabile in CSV.
+- **Congelare** crea un file a parte in `progetti\<progetto>.codifiche`, che Postilla non riscrive più. A ogni lettura ne controlla lo SHA-256: se non torna, la codifica non si usa. Dopo, evidenze e stati di quel codice sono bloccati; riaprendo, le modifiche formano la versione successiva.
+- Corrispondenze e misure si aprono solo dopo aver congelato la propria codifica, o dichiarando di non codificare. Una versione congelata dopo aver visto il confronto lo riporta (`after_comparison`).
+- Il file `.postilla-codifica` è un JSON con la codifica e la sua impronta. L'impronta scopre modifiche ed errori di copia; non è una firma e non prova chi l'ha scritto.
+
+## Importare da un'AI o da altri programmi
+
+CSV (punto e virgola, virgola o tabulazione; UTF-8) o JSON, una riga per passaggio. Servono:
+
+| Colonna | Altri nomi accettati |
+|---|---|
+| il documento: `file_hash`, `doi`, `paper_id` o `file_name` | `sha256`, `document_id`, `file`, `document`, `paper` |
+| `category` | `categoria`, `code`, `codice` |
+| `quote`, oppure almeno `page_start` | `citazione`, `text`, `passage`; `page`, `pagina` |
+
+Facoltative: `line_start`, `line_end`, `locations`, `subcategory`, `paraphrase`, `interpretation`, `notes`. Le colonne sconosciute si conservano. Le righe non usabili si elencano con il motivo. Pagine e righe scritte da un'AI restano «non verificate» finché **Controlla le citazioni** non trova il testo alla lettera nel documento.
+
+Un documento che il file non nomina resta fuori dalle misure, a meno che chi importa dichiari che sono stati analizzati tutti.
+
+## Confronto
+
+- **Testo in comune**: caratteri in comune sul totale, se le due codifiche hanno letto la stessa versione del file; altrimenti gruppi di tre parole; per le aree, la superficie. **Righe in comune** e **categoria** si mostrano a parte.
+- Postilla **propone** una corrispondenza quando almeno il 50% della citazione più breve (si cambia) sta nell'altra. Vuol dire solo «stesso punto del testo». Che l'idea sia la stessa lo conferma una persona; due passaggi lontani si possono collegare a mano.
+- Il **dataset finale** contiene solo ciò che è stato deciso, con provenienza (`source_coders`, `source_evidence_ids`, `source_categories`), autore, data e motivo. Le codifiche di partenza non si toccano. Se un gruppo cambia dopo la decisione, Postilla chiede di riguardarlo.
+
+| Domanda | Unità | Misure |
+|---|---|---|
+| Hanno trovato le stesse evidenze? | evidenza trovata da almeno uno dei due | Jaccard, F1 |
+| Hanno dato la stessa categoria? | evidenza trovata da entrambi e confermata | accordo percentuale, kappa di Cohen, alfa di Krippendorff (nominale) |
+| Concordano sulle categorie presenti? | categoria × documento, presente o assente | accordo percentuale, kappa, alfa |
+| Quanto si avvicinano al dataset finale? | evidenze decise | precision, recall, F1, con e senza categoria |
+
+- Contano solo i documenti **completati** da chi si confronta: «non finito» non diventa mai «assente». I documenti con proposte da confermare restano fuori, salvo il calcolo provvisorio, che è segnalato.
+- Kappa e alfa non si calcolano sull'estrazione, perché non si può contare quanti passaggi entrambi hanno giustamente ignorato; e nemmeno se tutte le unità hanno lo stesso valore. Sotto le 30 unità compare un avviso.
+- Ogni valore riporta numeratore, denominatore, documenti usati ed esclusi. Il foglio `Agreement` dell'Excel contiene anche i criteri; `Comparison` ha una riga per unità, `Codings` versioni e impronte.
+
 ## Come si numerano le righe
 
 Metodo `postilla-righe/1`. Le righe nascono dalle coordinate del testo scritte nel PDF, non da ciò che si vede: zoom, finestra, schermo e dispositivo non le cambiano.
@@ -74,9 +113,12 @@ Nel CSV un testo che comincia con `=`, `+`, `-` o `@` riceve un apostrofo davant
 - La versione web apre solo PDF e non aggiunge cartelle intere. I Word di una copia aperta sul web risultano mancanti, con le loro evidenze.
 - **Copia di un progetto**: Windows non la apre con un doppio clic. Si usa **Progetti → Altro → Apri la copia di un progetto**.
 - **Il tempo è una stima**: chi legge a lungo senza toccare nulla viene contato meno.
-- **Lo stesso progetto su due PC**: si uniscono le copie, ma se due persone cambiano la stessa evidenza resta solo la modifica più recente. Il lavoro indipendente con confronto è la Fase 3.
+- **Lo stesso progetto su due PC senza codifica indipendente**: si uniscono le copie, ma se due persone cambiano la stessa evidenza resta solo la modifica più recente.
+- **Misure**: mancano gli intervalli di confidenza e i pesi per categorie simili. Un'evidenza che nessuno ha trovato non può risultare mancante: precision e recall valgono rispetto al dataset finale, non alla verità. Se il riferimento usa le evidenze di chi si valuta, il valore è più alto, e Postilla lo segnala.
+- **Riconciliazione**: decide chi usa quel PC, con il suo codice; non c'è una discussione a distanza.
+- Non si importano file `.xlsx`: vanno salvati in CSV.
 
-Non ci sono ancora: codifica indipendente e misure di accordo (Fase 3); suggerimenti di un'AI (Fase 4).
+Non ci sono ancora i suggerimenti di un'AI (Fase 4).
 
 ## Verifiche svolte (31 dicembre 2026, Windows 11)
 
@@ -103,10 +145,20 @@ Nel programma vero, con mouse e tastiera simulati:
 | Citazioni del CSV confrontate con il testo numerato | tutte alle righe dichiarate |
 | Citazioni dell'Excel di un progetto cercate nei PDF con un altro programma (MuPDF) | 3 su 3 nella pagina dichiarata del file con quell'impronta |
 | 10.880 righe dell'Excel grande confrontate con i file delle evidenze | tutte uguali (evidenze generate per la prova) |
+| Due ricercatori con dati separati: progetto senza evidenze, codifica, congelamento, scambio dei file, confronto, decisioni | nessuna evidenza dell'uno visibile all'altro; codifiche originali identiche alla fine |
+| Codifica congelata: selezione, scorciatoia, scrittura diretta dal dataset; riapertura | tutte bloccate con spiegazione; la versione 1 resta identica byte per byte |
+| File di codifica ritoccato a mano | rifiutato |
+| CSV di un'AI con una citazione inventata e un documento sconosciuto | citazione segnalata, riga elencata con il motivo |
+| Misure su 5 unità contate a mano; esempi pubblicati per kappa e alfa (Krippendorff 2011) | valori uguali |
+| Due codifiche di 10.880 e 9.760 evidenze su 160 documenti | congelare 0,8 s, importare 1,0 s, aprire il confronto 2,3 s, decidere 0,1 s; 9.760 proposte giuste su 9.760 (dati generati) |
+| Dataset finale in Excel: 4 citazioni cercate nei PDF con MuPDF; file aperti con Excel | 4 su 4 nella pagina dichiarata; tutti i fogli leggibili |
+| Stesso flusso nella versione web, in inglese e a misura di telefono | riuscito |
 | Versione web in Edge | stesse righe e stesso SHA-256; progetto `.postilla` di Windows aperto con le sue evidenze |
 
 Problemi trovati provando la Fase 2 e corretti: aggiungendo un documento a un progetto il pannello restava vuoto fino alla riapertura; `Invio` nel dataset apriva il passaggio e insieme la sua scheda, e il tasto premuto dopo finiva nella parafrasi; scegliendo le righe le colonne si disallineavano dall'intestazione; il pulsante «Fatto» delle idee non rispondeva; nomi tagliati sul telefono.
 
+Problemi trovati provando la Fase 3 e corretti: le nuove caselle delle impostazioni uscivano dalla finestra; con la codifica congelata `Alt` e la lettera coprivano la spiegazione con «Seleziona prima un passaggio»; nel calcolo dell'alfa era scritto l'accordo al posto del disaccordo osservato (il valore era giusto); sul telefono lo stato della codifica usciva dallo schermo; una posizione senza intervallo di righe veniva ignorata.
+
 I tempi sono di una compilazione di prova, più lenta di quella pubblicata, con altre prove in corso.
 
-Non provato: due persone che lavorano davvero sullo stesso progetto, articoli veri di molti editori diversi, Safari e dispositivi Apple veri, la selezione con il dito su uno schermo vero, Windows 10, spostare il documento in un'altra cartella senza il suo `.ricerca.json` (le evidenze restano nel file: vanno spostati insieme).
+Non provato: due persone vere sullo stesso progetto (la prova usa due copie del programma sullo stesso PC), file prodotti davvero da ChatGPT o Codex, articoli veri di molti editori diversi, Safari e dispositivi Apple veri, la selezione con il dito su uno schermo vero, Windows 10, spostare il documento in un'altra cartella senza il suo `.ricerca.json` (le evidenze restano nel file: vanno spostati insieme).

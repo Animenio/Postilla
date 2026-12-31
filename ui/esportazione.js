@@ -33,7 +33,7 @@ export function apri(offerte) {
   $("resprighe").hidden = !q.righe();
   cambia(); $("resp").showModal();
 }
-const schemaOra = () => ({ schema: archivio.schema(scelte[0]?.path), progetto: scelte[0]?.path ? archivio.ambito(scelte[0].path) : archivio.attivo() });
+const schemaOra = () => ({ schema: archivio.schema(scelte[0]?.path), progetto: archivio.contesto(scelte[0]?.path ? archivio.ambito(scelte[0].path) : archivio.attivo()), ...scelte[0]?.contesto });
 function cambia() {
   const f = $("rformato").value, liv = $("rlivello").value, json = f === "json";
   $("rlivellol").hidden = $("ropz").hidden = json;
