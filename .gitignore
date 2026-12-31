@@ -12,6 +12,7 @@ gen/schemas/
 *.pdf
 
 web/dist/
+web/mac/
 
 # video per gli store: 37 MB, si tengono solo sul PC
 negozio/video/

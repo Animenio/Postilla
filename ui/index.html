@@ -226,7 +226,7 @@
   <section data-v="documenti" class="solo-pc" hidden>
     <h3>Documenti sul PC</h3>
     <button id="impocartelle">Cartelle in cui cercare…</button>
-    <p>Le cartelle di cui Postilla elenca PDF e Word.</p>
+    <p id="impocartellep">Le cartelle di cui Postilla elenca PDF e Word.</p>
     <h3>Pulizia</h3>
     <button id="impodimentica">Svuota l'elenco dei recenti</button>
     <p>Dimentica titoli, punto di lettura e passi di Annulla dei documenti chiusi. I file e le note restano.</p>
@@ -262,7 +262,7 @@
   </div>
   <div id="consenso" hidden>
     <h2>Trovare i documenti sul PC</h2>
-    <p>Con il tuo consenso Postilla cerca i PDF e i Word in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.</p>
+    <p id="consensop">Con il tuo consenso Postilla cerca i PDF e i Word in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.</p>
     <div id="dirs"></div>
     <button id="diradd">Aggiungi una cartella…</button>
     <div class="piede"><button id="libno"></button><button id="libok" class="primary"></button></div>
@@ -433,7 +433,7 @@
   <h2>Salva nel cloud</h2>
   <p>Postilla mette una copia nella cartella del tuo cloud su questo PC. A caricarla pensa il programma del cloud: Postilla non entra nel tuo account.</p>
   <div id="nuvcosa" role="radiogroup" aria-label="Che cosa salvare">
-    <label><input type="radio" name="nuvcosa" value="copia" checked><span>Il documento con i commenti<small>Word o PDF, si apre con qualsiasi programma</small></span></label>
+    <label><input type="radio" name="nuvcosa" value="copia" checked><span>Il documento con i commenti<small id="nuvcopiap">Word o PDF, si apre con qualsiasi programma</small></span></label>
     <label><input type="radio" name="nuvcosa" value="progetto"><span>Il progetto di Postilla<small>Documento, note e versioni in un file, per continuare su un altro dispositivo</small></span></label>
   </div>
   <p id="nuvinfo"></p>

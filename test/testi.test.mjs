@@ -1,9 +1,10 @@
 // Ogni frase deve esistere in tutte le lingue.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { spawn } from "node:child_process";
 import diz from "../ui/testi-en.js";
-import { LINGUE, formato, riconosci, scegli, separatore, svizzero } from "../ui/lingue.js";
+import { LINGUE, comeMac, formato, riconosci, scegli, separatore, svizzero } from "../ui/lingue.js";
 import { MESSAGGI } from "../ui/messaggi.js";
 const leggi = f => readFileSync(new URL("../ui/" + f, import.meta.url), "utf8");
 
@@ -71,4 +72,31 @@ test("i messaggi per l'AI: in ogni lingua hanno tutto ciò che serve", () => {
 });
 test("nessun modulo dà per scontate due sole lingue", () => {
   for (const f of ["app", "archivio", "chiedi", "guida", "segnala", "proposte", "impostazioni"]) assert.ok(!/\bEN\b/.test(leggi(f + ".js")), f);
+});
+test("sul Mac: i tasti e il nome del computer, in ogni lingua", async () => {
+  const p = { "Ctrl+K": "⌘K", "Ctrl+Y": "⇧⌘Z", "Ctrl + Z / Ctrl + Y": "⌘ + Z / ⌘ + ⇧ + Z", "(Ctrl+H)": "(⇧⌘H)", "Ctrl + Tab": "Ctrl + Tab", "(Strg+Umschalt+C)": "(⇧⌘C)", "Ctrl+Mayús+S": "⇧⌘S", "Ctrl + Maj + C": "⌘ + ⇧ + C", "(Ctrl+Canc)": "(⇧⌘⌫)",
+    Supr: "⌫", "Alt+2": "⌘2", "Alt + 1 / 2 / 3": "⌘ + 1 / 2 / 3", "Alt+G": "⌥G", "Alt +": "⌥ +", "Altro": "Altro", "sul tuo PC.": "sul tuo PC." };
+  for (const [a, b] of Object.entries(p)) assert.equal(comeMac(a), b);
+  assert.equal(comeMac("Cerca nel PC", true), "Cerca nel Mac"); assert.equal(comeMac("PC에서 찾기", true), "Mac에서 찾기");
+  for (const l of Object.keys(LINGUE)) {
+    const d = l === "it" ? Object.fromEntries(Object.keys(diz).map(k => [k, k])) : (await import(`../ui/testi-${l}.js`)).default;
+    for (const [k, v] of Object.entries(d)) {
+      const m = comeMac(v, true);
+      assert.ok(!/\bPC\b|\b(?:Ctrl|Strg)\b(?! ?\+ ?Tab)|\b(?:Alt|Maiusc|Shift|Umschalt|Maj|Mayús) ?\+/.test(m), `${l}: ${m}`);
+      if (/^(?:Canc|Supr|Suppr|Entf|Del)$/.test(v)) assert.equal(k, "Canc", l);
+    }
+    assert.ok(!/\bPC\b/.test(comeMac(MESSAGGI[l].collega("/P", ""), true)), l);
+  }
+});
+test("il menu del Mac ha le stesse voci in ogni lingua", async () => {
+  globalThis.window ??= { __TAURI__: {} };
+  const { MENU } = await import("../ui/menu.js"), rs = leggi("../src/main.rs"), voci = JSON.parse("[" + /const VOCI: \[&str; \d+\] = \[([^\]]+)\]/.exec(rs)[1] + "]");
+  assert.deepEqual(Object.keys(MENU).sort(), Object.keys(LINGUE).sort()); assert.deepEqual(MENU.en, voci);
+  for (const [l, v] of Object.entries(MENU)) assert.ok(v.length === voci.length && v.every(x => x.trim()), l);
+});
+test("ogni modulo dell'interfaccia si legge", async () => { // un nome dichiarato due volte lascerebbe la finestra vuota
+  const l = readdirSync(new URL("../ui/", import.meta.url)).filter(f => f.endsWith(".js")); assert.ok(l.length > 30);
+  const esito = f => new Promise(ok => { const p = spawn(process.execPath, ["--check", "--input-type=module"], { stdio: ["pipe", "ignore", "pipe"] }); let e = ""; p.stderr.on("data", d => { e += d; }); p.on("close", c => ok(c ? `${f}: ${e.slice(0, 300)}` : "")); p.stdin.end(leggi(f)); });
+  const male = []; while (l.length) male.push(...(await Promise.all(l.splice(0, 8).map(esito))).filter(Boolean));
+  assert.deepEqual(male, []);
 });

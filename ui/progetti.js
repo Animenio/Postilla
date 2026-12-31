@@ -11,7 +11,7 @@ import { categoriaDi, copiaSchema, FINITI, STATI, statoDi } from "./evidenze.js"
 import { aggiungiIdea, collega, elenco, nomeIdea, scriviIdea, separa, unisci } from "./idee.js";
 import { durata, riepilogo } from "./tempo.js";
 const { invoke } = window.__TAURI__.core;
-const WEB = !!window.__TAURI__.web;
+import { APPLE, MAC, WEB, comando } from "./sistema.js";
 const $ = id => document.getElementById(id);
 const crea = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; };
 const conta = (n, uno, tanti) => n === 1 ? uno : tanti;
@@ -265,11 +265,11 @@ export async function codifiche(paths) {
 }
 export function tasto(e) {
   if (document.querySelector("dialog[open]")) return;
-  const k = e.key.toLowerCase(), scrive = e.target.closest?.("input:not([type=checkbox]), textarea, select"), ctrl = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase(), scrive = e.target.closest?.("input:not([type=checkbox]), textarea, select"), ctrl = comando(e);
   if (k === "escape") { if (!tabella.chiudiTendine() && !scrive) chiudi(); else if (scrive) e.target.blur(); return e.preventDefault(); }
   if (ctrl && k === "f") { e.preventDefault(); return $({ doc: "pgq", tab: "dq", idee: "iq", conf: "coq" }[vista])?.focus(); }
   if (ctrl && !scrive && (k === "z" || k === "y")) { e.preventDefault(); return annulla(k === "z" && !e.shiftKey); }
-  if (ctrl && "ohkwstpr,".includes(k) || /^f[357]$/.test(k)) e.preventDefault();
+  if (ctrl && !(APPLE && k === "h" && !e.shiftKey) && "ohkwstpr,".includes(k) || /^f[357]$/.test(k)) e.preventDefault();
 }
 
 export function avvia(contesto) {
@@ -303,7 +303,7 @@ export function avvia(contesto) {
   $("pgq").oninput = $("pgfstato").onchange = () => disegna();
   $("pgfstato").replaceChildren(new Option(T`Tutti gli stati`, ""), ...STATI.filter(k => k !== "congelato").map(k => new Option(NOMI[k], k)));
   $("pgagg").onclick = prova(async () => aggiungi((await invoke("pick_files")).filter(f => !/\.postilla(-ricerca|-codifica)?$/i.test(f))));
-  $("pgcart").hidden = WEB; $("pgcart").onclick = prova(async () => { const c = await invoke("pick_folder"); if (!c) return; const l = await invoke("folder_docs", { cartella: c }); if (!l.length) return q.toast("In questa cartella non ci sono PDF o Word", { err: true }); await aggiungi(l); });
+  $("pgcart").hidden = WEB; $("pgcart").onclick = prova(async () => { const c = await invoke("pick_folder"); if (!c) return; const l = await invoke("folder_docs", { cartella: c }); if (!l.length) return q.toast(MAC ? "In questa cartella non ci sono PDF" : "In questa cartella non ci sono PDF o Word", { err: true }); await aggiungi(l); });
   $("pgaperti").onclick = prova(() => S.schede.length ? aggiungi(S.schede.map(s => s.path)) : q.toast("Non ci sono documenti aperti"));
   $("iq").oninput = $("imostra").onchange = () => { quanteIdee = 100; disegnaIdee(); }; $("iunisci").onclick = () => unisciIdee([...ideeScelte]);
   $("pgesporta").onclick = prova(async () => {

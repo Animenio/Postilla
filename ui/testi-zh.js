@@ -1272,4 +1272,12 @@ export default {
   "Non riesco a eliminare la richiesta: {}": "无法删除请求：{}",
   "commentato": "批注",
   "Home": "主页", "Account": "账户", "Privacy": "隐私", "zoom": "缩放",
+  // sul Mac
+  "Trascina qui un PDF, oppure premi «Apri». Il file resta sul tuo PC.": "把 PDF 拖到这里，或点“打开”。文件留在你的电脑上。",
+  "In questa cartella non ci sono PDF": "此文件夹中没有 PDF",
+  "Apri un PDF o un progetto, oppure trascinalo qui.": "打开 PDF 或项目，也可以拖到这里。",
+  "Le cartelle di cui Postilla elenca i PDF.": "Postilla 会列出这些文件夹中的 PDF。",
+  "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "经你同意，Postilla 每次启动时会在这些文件夹中查找 PDF。它只读取名称和日期，不读取内容，任何信息都不会离开电脑。你可以在这里撤回同意。",
+  "PDF, si apre con qualsiasi programma": "PDF，任何程序都能打开",
+  "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "在 Mac 上，Postilla 目前只能打开 PDF：请在 Word 中将此文档另存为 PDF，然后打开该 PDF。",
 };

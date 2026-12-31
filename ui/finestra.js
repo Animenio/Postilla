@@ -1,10 +1,13 @@
 // La barra della finestra è la fascia delle schede: segue lo stile del programma e ospita riduci, ingrandisci e chiudi.
+// Sul Mac i tre pulsanti sono quelli del sistema, a sinistra, e a tutto schermo spariscono.
 import { T } from "./testi.js";
+import { MAC } from "./sistema.js";
 const win = window.__TAURI__.window.getCurrentWindow();
 const $ = id => document.getElementById(id);
 const FA = { minimo: () => win.minimize(), massimo: () => win.toggleMaximize(), esci: () => win.close() };
 
 async function stato() {
+  if (MAC) return document.documentElement.classList.toggle("tuttoschermo", await win.isFullscreen());
   const si = await win.isMaximized();
   $("massimo").classList.toggle("si", si);
   $("massimo").title = si ? T`Ripristina la finestra` : T`Ingrandisci la finestra`; $("massimo").setAttribute("aria-label", $("massimo").title);
@@ -26,6 +29,7 @@ function sotto(e) {
   if (e.type === "click") { if (b) FA[b.id](); } else if (!b) prendi(e); else e.preventDefault();
 }
 if (!window.__TAURI__.web) {
+  if (MAC) document.documentElement.dataset.mac = "";
   for (const [id, f] of Object.entries(FA)) $(id).onclick = f;
   $("titolo").addEventListener("mousedown", e => { if (["titolo", "tabs", "finestra"].includes(e.target.id)) prendi(e); });
   for (const t of ["mousedown", "click"]) addEventListener(t, sotto, true);

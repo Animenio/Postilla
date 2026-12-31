@@ -1,0 +1,8 @@
+CFBundleDisplayName = "Postilla";
+CFBundleName = "Postilla";
+NSDesktopFolderUsageDescription = "O Postilla abre, guarda e lista os documentos desta pasta quando o pede.";
+NSDocumentsFolderUsageDescription = "O Postilla abre, guarda e lista os documentos desta pasta quando o pede.";
+NSDownloadsFolderUsageDescription = "O Postilla abre, guarda e lista os documentos desta pasta quando o pede.";
+NSRemovableVolumesUsageDescription = "O Postilla abre, guarda e lista os documentos desta pasta quando o pede.";
+NSNetworkVolumesUsageDescription = "O Postilla abre, guarda e lista os documentos desta pasta quando o pede.";
+NSFileProviderDomainUsageDescription = "O Postilla abre, guarda e lista os documentos desta pasta quando o pede.";

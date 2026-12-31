@@ -317,8 +317,9 @@ fn tratta(dati: &Path, riga: &str) -> Option<Value> {
 
 /// La stessa cartella dell'app: vedi `data` in main.rs.
 fn dati() -> PathBuf {
-    std::env::var_os("POSTILLA_DATI").map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("it.postilla.app"))
+    let var = |k| std::env::var_os(k).map(PathBuf::from);
+    var("POSTILLA_DATI").unwrap_or_else(|| if cfg!(target_os = "macos") { var("HOME").unwrap_or_default().join("Library/Application Support/it.postilla") }
+        else { var("APPDATA").unwrap_or_default().join("it.postilla.app") })
 }
 
 pub fn servi() {

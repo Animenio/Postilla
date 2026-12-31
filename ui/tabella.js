@@ -3,6 +3,7 @@
 import { ricorda } from "./stato.js";
 import { T, LOC } from "./testi.js";
 import { norm } from "./testo.js";
+import { APPLE, comando } from "./sistema.js";
 import * as archivio from "./archivio.js";
 import { chiaveSchema, colonnaCampo } from "./evidenze.js";
 import { nomeIdea } from "./idee.js";
@@ -278,14 +279,14 @@ export function avvia(contesto) {
   g.ondblclick = e => { if (e.target.closest(".dc")) modifica(); };
   g.onkeydown = e => {
     if (e.target !== g) return;
-    const k = e.key, pag = Math.max(1, Math.floor(g.clientHeight / ALTA) - 2), ctrl = e.ctrlKey || e.metaKey;
+    const k = e.key, pag = Math.max(1, Math.floor(g.clientHeight / ALTA) - 2), ctrl = comando(e);
     if (e.altKey && /^Arrow(Left|Right)$/.test(k)) { e.preventDefault(); const c = col[cella.c]; if (c) larghezza(c.k, c.w + (k === "ArrowRight" ? 24 : -24)); return; }
     if (e.altKey) return;
     const m = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-pag, 0], PageDown: [pag, 0], Home: [ctrl ? -1e9 : 0, -1e9], End: [ctrl ? 1e9 : 0, 1e9] }[k];
     if (m) { e.preventDefault(); return vai(cella.r + m[0], cella.c + m[1], e.shiftKey && !!m[0]); }
     if (k === "Enter" || k === "F2") { e.preventDefault(); e.stopPropagation(); modifica(); } // qui si può passare al documento: lo stesso tasto non deve valere anche là
     else if (k === " ") { e.preventDefault(); const r = viste[cella.r]; if (r) { scelte[scelte.has(id(r)) ? "delete" : "add"](id(r)); righe(true); azioni(); } }
-    else if (k === "Delete") { e.preventDefault(); if (inMano().length) q.elimina(inMano()); }
+    else if (k === "Delete" || APPLE && k === "Backspace") { e.preventDefault(); if (inMano().length) q.elimina(inMano()); }
     else if (ctrl && k.toLowerCase() === "a") { e.preventDefault(); scegli(0, viste.length - 1, viste.length > 0); righe(true); }
     else if (ctrl && k.toLowerCase() === "c") { e.preventDefault(); copia(); }
   };

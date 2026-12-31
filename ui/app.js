@@ -9,6 +9,8 @@ import * as aspetto from "./aspetto.js";
 import * as libreria from "./libreria.js";
 import * as trad from "./traduci.js";
 import "./finestra.js";
+import * as menu from "./menu.js";
+import { WEB, APPLE, MAC, comando, tastoElimina } from "./sistema.js";
 import * as segnala from "./segnala.js";
 import { perDocumento } from "./margini.js";
 import { perDocumento as righeDi } from "./righe.js";
@@ -22,7 +24,6 @@ import * as stampa from "./stampa.js";
 import * as guida from "./guida.js";
 const { invoke } = window.__TAURI__.core;
 const win = window.__TAURI__.window.getCurrentWindow();
-const WEB = !!window.__TAURI__.web; // versione per il browser, iPhone e iPad: vedi web/piattaforma.js
 const $ = id => document.getElementById(id);
 const asset = p => new URL(`./pdfjs/${p}`, import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = asset("build/pdf.worker.min.mjs");
@@ -979,10 +980,10 @@ $("txt").addEventListener("keydown", e => {
   const s = $("txt");
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commit(true); }
   else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); lascia(); }
-  else if (e.altKey && "123".includes(e.key)) { e.preventDefault(); setTipo(Object.keys(TIPI)[e.key - 1]); }
-  else if (e.ctrlKey && e.key === "Delete" && draft.id) { e.preventDefault(); $("pdel").click(); }
+  else if ((APPLE ? e.metaKey : e.altKey) && "123".includes(e.key)) { e.preventDefault(); setTipo(Object.keys(TIPI)[e.key - 1]); }
+  else if (tastoElimina(e) && draft.id) { e.preventDefault(); $("pdel").click(); }
   // Ctrl+C senza nulla di selezionato nella nota copia il passaggio del documento.
-  else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "c" && s.selectionStart === s.selectionEnd && draft.testo) {
+  else if (comando(e) && !e.shiftKey && e.key.toLowerCase() === "c" && s.selectionStart === s.selectionEnd && draft.testo) {
     e.preventDefault(); navigator.clipboard.writeText(draft.testo); toast("Testo copiato");
   }
 });
@@ -1022,7 +1023,8 @@ function finishSelection(e) {
   const sel = getSelection();
   if (!giu || e.detail > 1 || sel.isCollapsed || Math.hypot(e.clientX - giu.x, e.clientY - giu.y) < 6) return;
   if (!e.target.closest?.(".textLayer span")) return fineRiga(e, sel);
-  const c = document.caretPositionFromPoint?.(e.clientX, e.clientY);
+  const r = !document.caretPositionFromPoint && document.caretRangeFromPoint?.(e.clientX, e.clientY); // Safari meno recenti
+  const c = r ? { offsetNode: r.startContainer, offset: r.startOffset } : document.caretPositionFromPoint?.(e.clientX, e.clientY);
   if (c?.offsetNode.nodeType === 3 && e.target.contains(c.offsetNode)) sel.extend(c.offsetNode, c.offset);
 }
 let area = null, giu = null;
@@ -1032,7 +1034,7 @@ box.addEventListener("mousedown", async e => {
   if (e.button || !pdf || e.target.closest("#pop, .card, #riscrivi, #codifica") || e.offsetX > box.clientWidth + box.scrollLeft) return;
   if (modifica.inCorso()) { giu = null; e.preventDefault(); return modifica.applica(); } // un clic fuori salva
   const page = e.target.closest(".page");
-  if ((e.ctrlKey || modoArea && !dito) && page && S.modo !== "lettura") { e.preventDefault(); iniziaArea(e, page); }
+  if ((comando(e) || modoArea && !dito) && page && S.modo !== "lettura") { e.preventDefault(); iniziaArea(e, page); }
   if (ricerca.inCorso() && !dito) { const ok = ricerca.salva(); if (!(await ok)) area = null; } // un clic fuori salva anche qui
   if (draft && !(await commit())) area = null;
   if (area) $("marks").append(area.m);
@@ -1082,9 +1084,14 @@ box.addEventListener("mousemove", e => {
   });
 });
 box.addEventListener("wheel", e => {
-  if (!e.ctrlKey || !pdf) return;
+  if (!(e.ctrlKey || comando(e)) || !pdf) return;
   e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1);
 }, { passive: false });
+if (MAC) { // due dita sul trackpad
+  let fatto = 1;
+  box.addEventListener("gesturestart", e => { e.preventDefault(); fatto = 1; });
+  box.addEventListener("gesturechange", e => { e.preventDefault(); const f = e.scale / fatto; if (pdf && Math.abs(f - 1) > .04) { fatto = e.scale; zoom(f); } });
+}
 
 // ------------------------------------------------------------ tocco
 let dito = false, modoArea = false, pronta = null, attesaSel;
@@ -1185,7 +1192,8 @@ addEventListener("keydown", e => {
   if (progetti.aperta()) return progetti.tasto(e);
   const k = e.key.toLowerCase(), typing = e.target.closest?.("input, textarea, select");
   if (ricerca.attiva() && pdf && ricerca.tasto(e, !!typing)) return e.preventDefault();
-  if (e.ctrlKey || e.metaKey) {
+  if (APPLE && e.metaKey && k === "h" && !e.shiftKey) return; // nasconde Postilla, come ogni programma del Mac
+  if (comando(e) || e.ctrlKey && ["tab", "pageup", "pagedown"].includes(k)) {
     const f = { o: pick, w: () => closeTab(doc.path), s: () => e.shiftKey ? saveAs() : salva(), h: andiamoHome, tab: () => nextTab(e.shiftKey ? -1 : 1), pageup: () => (e.shiftKey ? spostaTab : nextTab)(-1), pagedown: () => (e.shiftKey ? spostaTab : nextTab)(1), t: () => WEB || trad.attiva(), p: stampaDoc, k: libreria.apriLibreria, ",": () => impostazioni.apri(), f: openFind, "+": () => zoom(1.15), "=": () => zoom(1.15), "-": () => zoom(1 / 1.15),
       0: () => { fit = true; fitWidth(); }, r: () => {} }[k];
     if (e.shiftKey && k === "c") { e.preventDefault(); copyForAI(); }
@@ -1194,6 +1202,7 @@ addEventListener("keydown", e => {
     else if (f && (pdf || "opkr,".includes(k) || ["tab", "pageup", "pagedown"].includes(k))) { e.preventDefault(); f(); }
     return;
   }
+  if (e.ctrlKey) return;
   if (k === "f2" && doc && !occupata) { e.preventDefault(); return scriviNome(doc.path); }
   if (k === "f5" || k === "f3" || k === "f7") return e.preventDefault();
   if (k === "f1") { e.preventDefault(); return $("keys").showModal(); }
@@ -1210,7 +1219,7 @@ addEventListener("keydown", e => {
   if (k === "j") step(1);
   else if (k === "k") step(-1);
   else if (k === "r" && active) toggleDone(active);
-  else if (k === "delete" && active) removeNote(active);
+  else if ((k === "delete" || APPLE && k === "backspace") && active) removeNote(active);
   else if (k === "enter" && active && e.target === box) { e.preventDefault(); edit(active); }
 });
 
@@ -1303,7 +1312,7 @@ async function copyForAI() {
 async function collega() {
   try {
     const [exe, dati] = await invoke("collegamento");
-    $("colltxt").value = MESSAGGI[LINGUA].collega(exe, dati);
+    $("colltxt").value = tasti(MESSAGGI[LINGUA].collega("\0", dati && "\x01")).replace("\0", () => exe).replace("\x01", () => dati); // i percorsi non si adattano
   } catch (e) { return toast(e, { err: true }); }
   $("impo").close(); $("collcopia").textContent = T`Copia il messaggio`;
   $("collegap").showModal(); $("collcopia").focus();
@@ -1538,6 +1547,15 @@ $("retry").onclick = async () => { if (await leave()) { await adesso().catch(() 
 $("quit").onclick = () => win.destroy();
 $("undo").onclick = () => replay(true); $("redo").onclick = () => replay(false);
 $("pc").onclick = libreria.apriLibreria;
+if (MAC) {
+  $("invito").textContent = T`Apri un PDF o un progetto, oppure trascinalo qui.`;
+  $("impocopie").hidden = $("impocopie").nextElementSibling.hidden = true;
+  $("impocartellep").textContent = T`Le cartelle di cui Postilla elenca i PDF.`;
+  $("consensop").textContent = T`Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.`;
+  $("nuvcopiap").textContent = T`PDF, si apre con qualsiasi programma`;
+  document.querySelector("#stili [data-s=windows]").textContent = T`Come il dispositivo`;
+}
+menu.avvia(LINGUA, { impostazioni: () => impostazioni.apri(), apri: pick, salva: () => pdf && salva(), salvacome: () => pdf && saveAs(), stampa: stampaDoc, chiudi: () => doc ? closeTab(doc.path) : win.close() });
 if (WEB) {
   addEventListener("postilla-avviso", e => toast(e.detail, { err: true }));
   // Il telefono può chiudere la pagina senza avvisare: si scrive tutto appena passa in secondo piano.

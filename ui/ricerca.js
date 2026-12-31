@@ -6,6 +6,7 @@ import * as archivio from "./archivio.js";
 import * as finestraSchema from "./schema.js";
 import * as esportazione from "./esportazione.js";
 import { R } from "./archivio.js";
+import { APPLE, tastoElimina } from "./sistema.js";
 import { COSE, Cronometro, durata, riepilogo } from "./tempo.js";
 import { elenco, nomeIdea } from "./idee.js";
 import * as ai from "./chiedi.js";
@@ -637,11 +638,14 @@ const mostraScheda = id => $("rlista").querySelector(`[data-id="${id}"]`)?.scrol
 export function mostraPannello(si = !$("ricercap").classList.contains("aperto")) { $("ricercap").classList.toggle("aperto", si); }
 
 // ------------------------------------------------------------ tastiera
-const lettera = e => (/^[a-z0-9]$/i.test(e.key) ? e.key : /^(?:Key|Digit)(.)$/.exec(e.code)?.[1] ?? "").toUpperCase();
+const incise = {}; // tasto -> lettera: sul Mac ⌥ dà un segno e il codice del tasto non dice che cosa c'è scritto sopra (AZERTY, QWERTZ)
+const lettera = e => (/^[a-z0-9]$/i.test(e.key) ? e.key : incise[e.code] ?? /^(?:Key|Digit)(.)$/.exec(e.code)?.[1] ?? "").toUpperCase();
 /** Scorciatoie della modalità. Restituisce true se il tasto è suo. AltGr non conta: serve a scrivere @, € e simili. */
 export function tasto(e, scrive) {
   if (document.querySelector("dialog[open]")) return false;
-  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.getModifierState?.("AltGraph")) {
+  if (!e.altKey && /^[a-z0-9]$/i.test(e.key)) incise[e.code] = e.key;
+  // Sul Mac ⌥ serve anche a scrivere @, € e gli accenti: mentre si scrive resta suo.
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (APPLE ? !scrive : !e.getModifierState?.("AltGraph"))) {
     const l = lettera(e), c = schema().categorie.find(c => c.tasto && c.tasto === l);
     if (!c && l !== "E") return false;
     if (e.repeat) return true;
@@ -664,7 +668,7 @@ export function tasto(e, scrive) {
     attivo = l[i < 0 ? (k === "j" ? 0 : l.length - 1) : (i + (k === "j" ? 1 : -1) + l.length) % l.length];
     disegna(); q.layout(); mostraScheda(attivo); vai(attivo); return true;
   }
-  if (k === "delete" && attivo && !aperta) { togli(attivo); return true; }
+  if ((k === "delete" || APPLE && k === "backspace") && attivo && !aperta) { togli(attivo); return true; }
   if (k === "enter" && !aperta) {
     const id = document.activeElement?.closest?.(".evi")?.dataset.id;
     if (id && document.activeElement.matches(".evi")) { if (id === attivo) apri(id); else document.activeElement.click(); return true; }
@@ -797,7 +801,7 @@ export function avvia(contesto) {
   $("codcorpo").addEventListener("keydown", e => {
     if (e.isComposing) return;
     if (e.key === "Enter" && !e.shiftKey && e.target.matches("textarea, input")) { e.preventDefault(); e.stopPropagation(); fine(); }
-    else if (e.ctrlKey && e.key === "Delete" && aperta?.id) { e.preventDefault(); $("codel").click(); }
+    else if (tastoElimina(e) && aperta?.id) { e.preventDefault(); $("codel").click(); }
   });
   const fine = async () => { if (await salva(true)) q.box.focus({ preventScroll: true }); };
   $("codsi").onclick = fine; $("codno").onclick = lascia;

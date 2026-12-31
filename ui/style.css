@@ -64,6 +64,7 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 :root:not([data-web]) { --tabs: 42px } :root:not([data-web]) #titolo { display: flex }
 #finestra { display: flex; flex: none; margin-left: auto; padding-left: 48px }
 #finestra button { display: grid; place-items: center; width: 46px; height: 100%; padding: 0; border: 0 } #finestra button:hover { background: color-mix(in srgb, currentColor 14%, transparent) } #finestra #esci:hover { background: var(--correggi); color: #000 }
+[data-mac] #finestra { display: none } [data-mac]:not(.tuttoschermo) #titolo { padding-left: 80px } /* il posto dei tre pulsanti del Mac */
 #finestra svg { width: 14px; height: 14px } #massimo:not(.si) .due, #massimo.si .uno { display: none }
 .tab { display: flex; align-items: center; min-width: 90px; max-width: 260px; height: 33px; padding: 0 4px 0 12px; border: 2px solid transparent; border-bottom: 0; cursor: pointer; flex: 0 1 auto }
 .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

@@ -69,6 +69,9 @@ pub fn to_pdf(doc: &Path, bytes: &[u8], fp: &str, cache: &Path) -> Result<PathBu
 }
 
 fn run_word(input: &Path, output: &Path) -> Result<(), String> {
+    if !cfg!(windows) {
+        return Err("Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.".into());
+    }
     let mut cmd = Command::new("powershell.exe");
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
         .env("POSTILLA_IN", input)

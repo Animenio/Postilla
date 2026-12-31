@@ -1,0 +1,8 @@
+CFBundleDisplayName = "傍注 Postilla";
+CFBundleName = "Postilla";
+NSDesktopFolderUsageDescription = "Postilla は、ご指示があったときに、このフォルダの書類を開き、保存し、一覧表示します。";
+NSDocumentsFolderUsageDescription = "Postilla は、ご指示があったときに、このフォルダの書類を開き、保存し、一覧表示します。";
+NSDownloadsFolderUsageDescription = "Postilla は、ご指示があったときに、このフォルダの書類を開き、保存し、一覧表示します。";
+NSRemovableVolumesUsageDescription = "Postilla は、ご指示があったときに、このフォルダの書類を開き、保存し、一覧表示します。";
+NSNetworkVolumesUsageDescription = "Postilla は、ご指示があったときに、このフォルダの書類を開き、保存し、一覧表示します。";
+NSFileProviderDomainUsageDescription = "Postilla は、ご指示があったときに、このフォルダの書類を開き、保存し、一覧表示します。";

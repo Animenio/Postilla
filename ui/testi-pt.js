@@ -1272,4 +1272,12 @@ export default {
   "Non riesco a eliminare la richiesta: {}": "Não consigo excluir a solicitação: {}",
   "commentato": "comentado",
   "Home": "Início", "Account": "Conta", "Privacy": "Privacidade", "zoom": "zoom",
+  // sul Mac
+  "Trascina qui un PDF, oppure premi «Apri». Il file resta sul tuo PC.": "Arraste para cá um PDF ou clique em “Abrir”. O arquivo fica no seu PC.",
+  "In questa cartella non ci sono PDF": "Nesta pasta não há PDFs",
+  "Apri un PDF o un progetto, oppure trascinalo qui.": "Abra um PDF ou um projeto, ou arraste-o para cá.",
+  "Le cartelle di cui Postilla elenca i PDF.": "As pastas cujos PDFs o Postilla lista.",
+  "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "Com seu consentimento, o Postilla busca os PDFs nestas pastas sempre que é iniciado. Lê só nomes e datas, não o conteúdo, e nada sai do PC. Você pode revogar o consentimento aqui.",
+  "PDF, si apre con qualsiasi programma": "PDF, abre em qualquer programa",
+  "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "No Mac, por enquanto o Postilla só abre PDFs: salve este documento no Word como PDF e abra esse arquivo.",
 };

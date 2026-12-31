@@ -2,7 +2,7 @@
 name: Apple
 on:
   push:
-    branches: [apple]
+    branches: [apple, mac]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,16 +15,37 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node web/mac.mjs
       - run: cargo test --locked
+      - run: node --test "test/*.test.mjs"
       - run: npx --yes @tauri-apps/cli@2 build --debug --bundles app
+      - name: Che cosa c'è nel pacchetto
+        run: |
+          plutil -p target/debug/bundle/macos/Postilla.app/Contents/Info.plist
+          ls target/debug/bundle/macos/Postilla.app/Contents/Resources
+          plutil -lint target/debug/bundle/macos/Postilla.app/Contents/Resources/*.lproj/InfoPlist.strings
+      - name: L'AI si collega
+        run: |
+          echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"prova","version":"1"}}}' \
+            | target/debug/bundle/macos/Postilla.app/Contents/MacOS/postilla ai | tee ai.txt
+          grep -q '"serverInfo"' ai.txt
       - name: Avvia e fotografa
         run: |
           mkdir -p foto
-          open target/debug/bundle/macos/Postilla.app
-          sleep 12
-          pgrep -fl Postilla.app
-          screencapture -x foto/mac.png
-          ls -la ~/Library/Application\ Support/it.postilla || true
+          APP="$PWD/target/debug/bundle/macos/Postilla.app"
+          node --input-type=module -e '
+            import { PDFDocument } from "./ui/pdflib/pdf-lib.esm.min.js"; import { writeFileSync } from "node:fs";
+            const d = await PDFDocument.create(); d.addPage([595, 842]).drawText("Un documento aperto dal Finder", { x: 60, y: 760, size: 20 }); writeFileSync("foto/Prova.pdf", await d.save());'
+          foto() { sleep 12; pgrep -x postilla; screencapture -x "foto/$1.png"; }
+          chiudi() { pkill -x postilla; sleep 2; }
+          open "$APP"; foto mac
+          test -d ~/Library/Application\ Support/it.postilla
+          open -a "$APP" foto/Prova.pdf; foto documento; chiudi   # con Postilla già aperta
+          open -a "$APP" foto/Prova.pdf; foto documento-avvio; chiudi   # con Postilla chiusa
+          for L in it de ja; do open "$APP" --args -AppleLanguages "($L)"; foto "$L"; chiudi; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -33,6 +54,7 @@ jobs:
             foto
             target/debug/bundle/macos
   iphone:
+    if: github.ref != 'refs/heads/mac'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

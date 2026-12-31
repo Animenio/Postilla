@@ -19,9 +19,9 @@ mod word;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::{fs, path::{Path, PathBuf}, time::UNIX_EPOCH};
+use std::{fs, path::{Path, PathBuf}, sync::Mutex, time::UNIX_EPOCH};
 use store::Note;
-use tauri::{ipc::Response, AppHandle, Manager};
+use tauri::{ipc::Response, AppHandle, Emitter, Manager};
 
 const WORD: [&str; 4] = ["docx", "doc", "rtf", "odt"];
 type Res<T> = Result<T, String>;
@@ -33,6 +33,11 @@ fn ext(p: &Path) -> String {
 fn supported(p: &Path) -> bool {
     let e = ext(p);
     e == "pdf" || WORD.contains(&&*e)
+}
+
+/// Fuori da Windows i Word non si convertono: vedi word.rs. Lì gli elenchi mostrano solo ciò che si apre.
+fn apribile(p: &Path) -> bool {
+    cfg!(windows) || ext(p) == "pdf"
 }
 
 fn mtime(p: &Path) -> u64 {
@@ -67,9 +72,19 @@ struct Ricerca { dati: Value, sha256: String, peso: usize, pagine: Option<String
 #[derive(Serialize)]
 struct Notes { note: Vec<Note>, note_mtime: u64 }
 
-/// Documento passato da riga di comando ("Apri con" o trascinato sull'eseguibile).
+/// Documenti che il Mac chiede di aprire: dal Finder non arrivano sulla riga di comando ma come eventi.
+#[derive(Default)]
+struct Chiesti(Mutex<Vec<PathBuf>>);
+
+/// Il documento con cui si è avviata Postilla: gli altri li dà `requests`.
 #[tauri::command]
-fn startup_file() -> Option<PathBuf> {
+fn startup_file(chiesti: tauri::State<Chiesti>) -> Option<PathBuf> {
+    let mut l = chiesti.0.lock().unwrap();
+    if l.is_empty() { da_riga() } else { Some(l.remove(0)) }
+}
+
+/// Documento passato da riga di comando ("Apri con" o trascinato sull'eseguibile).
+fn da_riga() -> Option<PathBuf> {
     std::env::args_os().nth(1).map(PathBuf::from).filter(|p| p.is_file())
         .and_then(|p| std::path::absolute(p).ok())
 }
@@ -102,8 +117,10 @@ fn comando(famiglia: &str, locale: &Path) -> Option<PathBuf> {
 
 #[tauri::command]
 async fn pick_files() -> Vec<PathBuf> {
+    let (nome, tipi): (_, &[&str]) = if cfg!(windows) { ("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla", progetti::EST]) }
+        else { ("PDF, Postilla", &["pdf", "postilla", progetti::EST]) };
     rfd::AsyncFileDialog::new()
-        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla", progetti::EST])
+        .add_filter(nome, tipi)
         .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
 }
 
@@ -256,7 +273,7 @@ async fn pick_research_sets() -> Vec<PathBuf> {
 /// PDF e Word dentro una cartella e le sue sottocartelle.
 #[tauri::command]
 async fn folder_docs(cartella: PathBuf) -> Res<Vec<PathBuf>> {
-    blocking(move || { let mut l: Vec<_> = library::scan(&[cartella]).into_iter().map(|e| e.path).collect(); l.sort(); Ok(l) }).await
+    blocking(move || { let mut l: Vec<_> = library::scan(&[cartella]).into_iter().map(|e| e.path).filter(|p| apribile(p)).collect(); l.sort(); Ok(l) }).await
 }
 #[tauri::command]
 async fn find_docs(mancanti: Vec<progetti::Manca>, cartelle: Vec<PathBuf>, profonda: bool) -> Res<std::collections::HashMap<String, PathBuf>> {
@@ -471,7 +488,7 @@ fn single_instance(app: &AppHandle) -> Res<()> {
     let f = fs::File::create(&p).map_err(|e| e.to_string())?;
     if matches!(f.try_lock(), Err(fs::TryLockError::WouldBlock)) {
         let r = data(app, "richieste")?.join(format!("{}.json", std::process::id()));
-        appstate::write_atomic(&r, serde_json::json!(startup_file()).to_string().as_bytes())?;
+        appstate::write_atomic(&r, serde_json::json!(da_riga()).to_string().as_bytes())?;
         std::process::exit(0);
     }
     std::mem::forget(f); // il blocco dura quanto il programma
@@ -480,9 +497,13 @@ fn single_instance(app: &AppHandle) -> Res<()> {
 
 /// Documenti aperti da altri avvii nel frattempo; porta la finestra in primo piano.
 #[tauri::command]
-fn requests(app: AppHandle, window: tauri::WebviewWindow) -> Vec<PathBuf> {
-    let Ok(d) = data(&app, "richieste").and_then(|d| fs::read_dir(d).map_err(|e| e.to_string())) else { return vec![] };
-    let mut out = vec![];
+fn requests(app: AppHandle, window: tauri::WebviewWindow, chiesti: tauri::State<Chiesti>) -> Vec<PathBuf> {
+    let mut out = std::mem::take(&mut *chiesti.0.lock().unwrap());
+    if !out.is_empty() {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+    let Ok(d) = data(&app, "richieste").and_then(|d| fs::read_dir(d).map_err(|e| e.to_string())) else { return out };
     for p in d.flatten().map(|e| e.path()).filter(|p| ext(p) == "json") {
         let r: Option<PathBuf> = serde_json::from_value(appstate::load(&p)).ok().flatten();
         let _ = fs::remove_file(&p);
@@ -537,7 +558,7 @@ async fn pick_folder() -> Option<PathBuf> {
 
 #[tauri::command]
 async fn scan_library(cartelle: Vec<PathBuf>) -> Res<Vec<library::Entry>> {
-    blocking(move || Ok(library::scan(&cartelle))).await
+    blocking(move || Ok(library::scan(&cartelle).into_iter().filter(|e| apribile(&e.path)).collect())).await
 }
 
 #[tauri::command]
@@ -624,7 +645,7 @@ fn disponi(w: &tauri::WebviewWindow, posto: Option<[i32; 4]>) -> tauri::Result<(
         schermi.iter().find(|m| { let a = area(m); x >= a[0] && x < a[0] + a[2] && y >= a[1] && y < a[1] + a[3] }).map(|m| (p, m.clone()))
     });
     let (fuori, dentro) = (w.outer_size()?, w.inner_size()?);
-    let bordi = [(fuori.width - dentro.width) as i32, (fuori.height - dentro.height) as i32];
+    let bordi = [fuori.width as i32 - dentro.width as i32, fuori.height as i32 - dentro.height as i32];
     let (p, a) = match vecchio {
         Some((p, m)) => (p, area(&m)),
         None => {
@@ -653,19 +674,67 @@ fn ricorda_finestra(w: &tauri::Window) -> Res<()> {
     appstate::save(&p, &v)
 }
 
+/// Voci del menu del Mac, nell'ordine di ui/menu.js. In inglese finché l'interfaccia non dà quelle della sua lingua.
+const VOCI: [&str; 24] = ["About Postilla", "Settings…", "Services", "Hide Postilla", "Hide Others", "Show All", "Quit Postilla",
+    "File", "Open…", "Save", "Save As…", "Print…", "Close Tab", "Edit", "Undo", "Redo", "Cut", "Copy", "Paste", "Select All",
+    "Window", "Minimize", "Zoom", "Enter Full Screen"];
+
+/// Il menu in cima allo schermo del Mac. I tasti arrivano prima alla pagina: qui passano solo quelli che non usa.
+/// «Esci» chiude la finestra come il pulsante rosso, così ciò che si sta scrivendo si salva.
+fn menu_mac(app: &AppHandle, v: &[String]) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, MenuBuilder, MenuItem, SubmenuBuilder, WINDOW_SUBMENU_ID};
+    let voce = |id: &str, n: usize, tasto: &str| MenuItem::with_id(app, id, &v[n], true, Some(tasto));
+    let chi = AboutMetadata { name: Some("Postilla".into()), version: Some(app.package_info().version.to_string()), copyright: Some("© 2026 Animenio".into()), ..Default::default() };
+    let postilla = SubmenuBuilder::new(app, "Postilla").about_with_text(&v[0], Some(chi)).separator()
+        .item(&voce("impostazioni", 1, "Cmd+,")?).separator().services_with_text(&v[2]).separator()
+        .hide_with_text(&v[3]).hide_others_with_text(&v[4]).show_all_with_text(&v[5]).separator()
+        .item(&voce("esci", 6, "Cmd+Q")?).build()?;
+    let file = SubmenuBuilder::new(app, &v[7]).item(&voce("apri", 8, "Cmd+O")?).separator()
+        .item(&voce("salva", 9, "Cmd+S")?).item(&voce("salvacome", 10, "Cmd+Shift+S")?).item(&voce("stampa", 11, "Cmd+P")?).separator()
+        .item(&voce("chiudi", 12, "Cmd+W")?).build()?;
+    let testo = SubmenuBuilder::new(app, &v[13]).undo_with_text(&v[14]).redo_with_text(&v[15]).separator()
+        .cut_with_text(&v[16]).copy_with_text(&v[17]).paste_with_text(&v[18]).select_all_with_text(&v[19]).build()?;
+    let finestra = SubmenuBuilder::with_id(app, WINDOW_SUBMENU_ID, &v[20]).minimize_with_text(&v[21]).maximize_with_text(&v[22])
+        .fullscreen_with_text(&v[23]).build()?;
+    MenuBuilder::new(app).items(&[&postilla, &file, &testo, &finestra]).build()
+}
+
+/// Il menu nella lingua dell'interfaccia. Su Windows non c'è.
+#[tauri::command]
+fn menu(app: AppHandle, voci: Vec<String>) -> Res<()> {
+    if cfg!(target_os = "macos") && voci.len() == VOCI.len() {
+        menu_mac(&app, &voci).and_then(|m| app.set_menu(m)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn main() {
     // L'AI dell'utente avvia Postilla così: risponde a lei, senza aprire finestre
     if std::env::args_os().nth(1).is_some_and(|a| a == "ai") { return ai::servi() }
     tauri::Builder::default()
+        .enable_macos_default_menu(false)
+        .manage(Chiesti::default())
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "esci" => { let _ = app.get_webview_window("main").map(|w| w.close()); }
+            id => { let _ = app.emit("menu", id); }
+        })
         .setup(|app| {
             single_instance(app.handle()).unwrap_or_default();
+            if cfg!(target_os = "macos") {
+                app.set_menu(menu_mac(app.handle(), &VOCI.map(String::from))?)?;
+            }
             let w = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
                 .title("Postilla")
                 .inner_size(1280.0, 900.0)
                 .min_inner_size(720.0, 480.0)
-                .decorations(false) // la barra è la fascia delle schede: vedi ui/finestra.js
-                .visible(false)
-                .build()?;
+                .visible(false);
+            // La barra è la fascia delle schede: vedi ui/finestra.js. Sul Mac i tre pulsanti restano quelli del sistema.
+            #[cfg(not(target_os = "macos"))]
+            let w = w.decorations(false);
+            #[cfg(target_os = "macos")]
+            let w = w.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true)
+                .traffic_light_position(tauri::LogicalPosition::new(16.0, 21.0));
+            let w = w.build()?;
             let come = data(app.handle(), FINESTRA).map(|p| appstate::load(&p)).unwrap_or_default();
             let _ = disponi(&w, serde_json::from_value(come["posto"].clone()).ok());
             if come["massima"] == true {
@@ -685,10 +754,16 @@ fn main() {
             save_research_set, read_research_sets, delete_research_set, pick_research_sets,
             export_research_project, peek_research_project, import_research_project,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie,
-            load_ai, save_ai, posta, segnalazione, invia_segnalazione
+            load_ai, save_ai, posta, segnalazione, invia_segnalazione, menu
         ])
-        .run(tauri::generate_context!())
-        .expect("avvio di Postilla non riuscito");
+        .build(tauri::generate_context!())
+        .expect("avvio di Postilla non riuscito")
+        .run(|_app, _evento| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _evento {
+                _app.state::<Chiesti>().0.lock().unwrap().extend(urls.iter().filter_map(|u| u.to_file_path().ok()));
+            }
+        });
 }
 
 #[cfg(test)]

@@ -1272,4 +1272,12 @@ export default {
   "Non riesco a eliminare la richiesta: {}": "요청을 삭제할 수 없습니다: {}",
   "commentato": "댓글",
   "Home": "홈", "Account": "계정", "Privacy": "개인정보", "zoom": "확대/축소",
+  // sul Mac
+  "Trascina qui un PDF, oppure premi «Apri». Il file resta sul tuo PC.": "PDF를 여기로 끌어 놓거나 ‘열기’를 누르세요. 파일은 PC에 남습니다.",
+  "In questa cartella non ci sono PDF": "이 폴더에는 PDF가 없습니다",
+  "Apri un PDF o un progetto, oppure trascinalo qui.": "PDF 또는 프로젝트를 열거나 여기로 끌어 놓으세요.",
+  "Le cartelle di cui Postilla elenca i PDF.": "Postilla가 PDF를 나열하는 폴더입니다.",
+  "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "동의하면 Postilla가 시작할 때마다 이 폴더에서 PDF를 찾습니다. 내용이 아니라 이름과 날짜만 읽으며, 아무것도 PC 밖으로 나가지 않습니다. 동의는 여기에서 철회할 수 있습니다.",
+  "PDF, si apre con qualsiasi programma": "PDF, 어떤 프로그램으로도 열 수 있습니다",
+  "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "Mac에서 Postilla는 현재 PDF만 엽니다. Word에서 이 문서를 PDF로 저장한 다음 그 PDF를 여세요.",
 };

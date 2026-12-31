@@ -1272,4 +1272,12 @@ export default {
   "Non riesco a eliminare la richiesta: {}": "依頼を削除できません：{}",
   "commentato": "コメント付き",
   "Home": "ホーム", "Account": "アカウント", "Privacy": "プライバシー", "zoom": "ズーム",
+  // sul Mac
+  "Trascina qui un PDF, oppure premi «Apri». Il file resta sul tuo PC.": "PDF をここにドラッグするか、「開く」を押してください。ファイルは PC に残ります。",
+  "In questa cartella non ci sono PDF": "このフォルダーに PDF はありません",
+  "Apri un PDF o un progetto, oppure trascinalo qui.": "PDF かプロジェクトを開くか、ここにドラッグします。",
+  "Le cartelle di cui Postilla elenca i PDF.": "Postilla が PDF を一覧表示するフォルダーです。",
+  "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "同意いただくと、Postilla は起動するたびにこれらのフォルダーで PDF を探します。読むのは名前と日付だけで、内容は読みません。情報が PC の外に出ることもありません。同意はここで取り消せます。",
+  "PDF, si apre con qualsiasi programma": "PDF。どのプログラムでも開けます",
+  "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "Mac 版の Postilla で開けるのは今のところ PDF だけです。Word でこの文書を PDF として保存し、その PDF を開いてください。",
 };

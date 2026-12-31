@@ -1,4 +1,4 @@
-//! Cartelle dei cloud presenti sul PC (Google Drive, OneDrive, Dropbox, iCloud e gli altri registrati in Windows).
+//! Cartelle dei cloud presenti sul PC o sul Mac (Google Drive, OneDrive, Dropbox, iCloud e gli altri registrati nel sistema).
 //! Postilla ci salva un file come in qualsiasi cartella: al caricamento pensa il programma del cloud.
 
 use serde::Serialize;
@@ -14,7 +14,7 @@ struct Pc {
     home: PathBuf,
     /// Etichetta e radice dei dischi: Google Drive si presenta come un disco.
     dischi: Vec<(String, PathBuf)>,
-    /// Nome e cartella dei cloud registrati in Windows.
+    /// Nome e cartella dei cloud registrati in Windows o presenti in `CloudStorage` sul Mac.
     registrati: Vec<(String, PathBuf)>,
     /// `info.json` di Dropbox.
     dropbox: Value,
@@ -23,7 +23,7 @@ struct Pc {
 
 /// «Il mio Drive» dentro `d`, nella lingua del programma di Google.
 fn mio_drive(d: &Path) -> Option<PathBuf> {
-    ["Il mio Drive", "My Drive"].iter().map(|n| d.join(n)).find(|p| p.is_dir())
+    ["Il mio Drive", "My Drive", "Mi unidad", "Meu Drive", "O meu disco", "Mon Drive", "Meine Ablage", "我的云端硬盘", "マイドライブ", "내 드라이브"].iter().map(|n| d.join(n)).find(|p| p.is_dir())
 }
 
 fn scegli(pc: Pc) -> Vec<Cloud> {
@@ -53,15 +53,31 @@ fn scegli(pc: Pc) -> Vec<Cloud> {
     out
 }
 
+/// Sul Mac ogni cloud ha una cartella in `~/Library/CloudStorage`, con il nome del programma e dell'account: «GoogleDrive-io@esempio.it».
+fn del_mac(home: &Path) -> Vec<(String, PathBuf)> {
+    let libreria = home.join("Library");
+    let mut l: Vec<_> = fs::read_dir(libreria.join("CloudStorage")).into_iter().flatten().flatten()
+        .map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
+        .filter(|(n, _)| !n.starts_with('.')).collect();
+    l.sort();
+    let mut l: Vec<_> = l.into_iter().map(|(n, p)| match n.split('-').next().unwrap_or_default() {
+        "GoogleDrive" => ("Google Drive".to_string(), mio_drive(&p).unwrap_or(p)),
+        "ProtonDrive" => ("Proton Drive".to_string(), p),
+        programma => (programma.to_string(), p),
+    }).collect();
+    l.push(("iCloud Drive".into(), libreria.join("Mobile Documents/com~apple~CloudDocs")));
+    l
+}
+
 pub fn folders(home: &Path) -> Vec<Cloud> {
     let var = |k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let dropbox = ["LOCALAPPDATA", "APPDATA"].into_iter().filter_map(var)
-        .find_map(|d| serde_json::from_slice(&fs::read(d.join("Dropbox/info.json")).ok()?).ok())
+    let dropbox = ["LOCALAPPDATA", "APPDATA"].into_iter().filter_map(var).map(|d| d.join("Dropbox/info.json")).chain([home.join(".dropbox/info.json")])
+        .find_map(|p| serde_json::from_slice(&fs::read(p).ok()?).ok())
         .unwrap_or_default();
     scegli(Pc {
         home: home.into(),
         dischi: windows_pc::dischi(),
-        registrati: windows_pc::registrati(),
+        registrati: if cfg!(target_os = "macos") { del_mac(home) } else { windows_pc::registrati() },
         dropbox,
         onedrive: ["OneDriveConsumer", "OneDriveCommercial", "OneDrive"].into_iter().filter_map(var).collect(),
     })
@@ -171,6 +187,22 @@ mod tests {
         let atteso = [("Google Drive", "g/Il mio Drive"), ("Google Drive", "h"), ("Dropbox", "io/Dropbox"),
             ("iCloud Drive", "io/iCloudDrive"), ("OneDrive - Personal", "io/OneDrive"), ("Nextcloud", "io/Nextcloud")];
         assert_eq!(l, atteso.map(|(n, p)| (n, p.to_string())));
+    }
+
+    #[test]
+    fn finds_the_clouds_of_a_mac() {
+        let d = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/test-note/cloud-mac");
+        let _ = fs::remove_dir_all(&d);
+        for p in ["CloudStorage/GoogleDrive-io@esempio.it/Mi unidad", "CloudStorage/GoogleDrive-io@esempio.it/Unidades compartidas",
+            "CloudStorage/OneDrive-Personal", "CloudStorage/Dropbox", "Mobile Documents/com~apple~CloudDocs"] {
+            fs::create_dir_all(d.join("Library").join(p)).unwrap();
+        }
+        let l = scegli(Pc { home: d.clone(), registrati: del_mac(&d), ..Default::default() });
+        let l: Vec<_> = l.iter().map(|c| (c.nome.as_str(), c.cartella.strip_prefix(d.join("Library")).unwrap().to_string_lossy().replace('\\', "/"))).collect();
+        let atteso = [("Dropbox", "CloudStorage/Dropbox"), ("Google Drive", "CloudStorage/GoogleDrive-io@esempio.it/Mi unidad"),
+            ("OneDrive", "CloudStorage/OneDrive-Personal"), ("iCloud Drive", "Mobile Documents/com~apple~CloudDocs")];
+        assert_eq!(l, atteso.map(|(n, p)| (n, p.to_string())));
+        assert!(scegli(Pc { registrati: del_mac(&d.join("nessuno")), ..Default::default() }).is_empty());
     }
 
     #[test]
