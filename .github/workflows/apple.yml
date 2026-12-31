@@ -42,9 +42,11 @@ jobs:
           node-version: 22
       - run: node web/costruisci.mjs
       - run: rustup target add aarch64-apple-ios-sim aarch64-apple-ios
-      - run: npx --yes @tauri-apps/cli@2 ios init --ci
-      - run: npx --yes @tauri-apps/cli@2 icon icons/icon.png >/dev/null
-      - run: npx --yes @tauri-apps/cli@2 ios build --debug --target aarch64-sim --ci
+      # Il progetto Xcode richiama lo strumento con «npm run tauri», quindi serve un package.json: solo qui, non nel codice.
+      - run: npm init -y >/dev/null && npm pkg set scripts.tauri=tauri && npm install --save-dev @tauri-apps/cli@2
+      - run: npm run tauri ios init -- --ci
+      - run: npm run tauri icon icons/icon.png >/dev/null
+      - run: npm run tauri ios build -- --debug --target aarch64-sim --ci
       - name: Avvia e fotografa
         run: |
           mkdir -p foto
