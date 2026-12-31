@@ -91,7 +91,7 @@ export function disegna() {
   chiudiEditor(); col = ordinate().filter(c => c.si); filtra();
   cella.c = Math.min(cella.c, Math.max(0, col.length - 1)); cella.r = Math.min(cella.r, Math.max(0, viste.length - 1));
   const n = quanti(); $("dfiltrit").textContent = n ? T`Filtri · ${n}` : T`Filtri`;
-  $("dn").textContent = viste.length === tutte.length ? T`${tutte.length} passaggi` : T`${viste.length} di ${tutte.length} passaggi`;
+  $("dn").textContent = viste.length === tutte.length ? (tutte.length === 1 ? T`1 passaggio` : T`${tutte.length} passaggi`) : T`${viste.length} di ${tutte.length} passaggi`;
   const larga = SEGNO + col.reduce((a, c) => a + c.w, 0), o = pref().ordine, g = $("dgriglia"), testa = crea("div", "dtesta");
   testa.setAttribute("role", "row"); testa.style.width = larga + "px";
   const tutti = crea("input"), t0 = crea("span", "dsegno"); tutti.type = "checkbox"; tutti.checked = viste.length > 0 && viste.every(r => scelte.has(id(r))); tutti.setAttribute("aria-label", T`Scegli tutte le righe`); tutti.tabIndex = -1;
@@ -232,7 +232,7 @@ async function copia() {
   const testo = v => { const s = String(v); return /^[=+\-@\t]/.test(s) ? "'" + s : s; };
   const t = l ? [col.map(c => c.nome).join("\t"), ...l.map(r => col.map(c => pulisci(testo(c.v(r)))).join("\t"))].join("\r\n") : String(viste[cella.r] ? col[cella.c].v(viste[cella.r]) : "");
   if (!t) return;
-  try { await navigator.clipboard.writeText(t); q.toast(l ? T`${l.length} righe copiate: si incollano in Excel` : T`Cella copiata`, { breve: true }); } catch { q.toast("Il browser non mi ha lasciato copiare.", { err: true }); }
+  try { await navigator.clipboard.writeText(t); q.toast(l ? (l.length === 1 ? T`1 riga copiata: si incolla in Excel` : T`${l.length} righe copiate: si incollano in Excel`) : T`Cella copiata`, { breve: true }); } catch { q.toast("Il browser non mi ha lasciato copiare.", { err: true }); }
 }
 
 // ------------------------------------------------------------ filtri e colonne

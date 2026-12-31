@@ -153,7 +153,7 @@ function disegnaIdee() {
     u.append(...i.passaggi.map(({ path, id, e }) => { const li = crea("li"), b = crea("button"), cat = categoriaDi(e, archivio.schema(), archivio.mondo.get(path)); b.style.setProperty("--c", cat.colore); b.append(crea("b", "", cat.nome), crea("small", "", `${nomi.get(path)}, p. ${e.posizioni.map(p => p.pagina).join(", ")}`), crea("span", "", e.parafrasi || e.citazione || T`Area della pagina`)); b.onclick = () => apriDoc(path, id); li.append(b); return li; }));
     return x;
   });
-  if (l.length > quanteIdee) { const b = crea("button", "bordo", T`Mostra altre ${Math.min(100, l.length - quanteIdee)} idee`); b.onclick = () => { quanteIdee += 100; disegnaIdee(); }; carte.push(b); }
+  if (l.length > quanteIdee) { const b = crea("button", "bordo", conta(l.length - quanteIdee, T`Mostra un'altra idea`, T`Mostra altre ${Math.min(100, l.length - quanteIdee)} idee`)); b.onclick = () => { quanteIdee += 100; disegnaIdee(); }; carte.push(b); }
   $("ilista").replaceChildren(...carte.length ? carte : [crea("p", "hint", idee.length ? T`Nessuna idea corrisponde.` : T`Ogni passaggio che raccogli porta un'idea. Qui le vedi tutte, con i passaggi che le sostengono.`)]);
 }
 /** Le idee di un passaggio. `esegui` applica le modifiche, `mondo()` dà i dati aggiornati. */
@@ -235,7 +235,7 @@ function racconta(r) {
 }
 async function aggiungi(paths) {
   if (!paths?.length) return;
-  $("pgnumeri").textContent = T`Leggo ${paths.length} documenti…`;
+  $("pgnumeri").textContent = conta(paths.length, T`Leggo 1 documento…`, T`Leggo ${paths.length} documenti…`);
   try { racconta(await archivio.aggiungi(paths)); } finally { disegna(); }
 }
 /** Apre la copia di un progetto, da qui, trascinata o aperta come un documento. */
@@ -246,7 +246,7 @@ export const importa = prova(async file => {
   const r = await invoke("import_research_project", { path: file, cartella });
   await archivio.carica(); await archivio.scegli(r.progetto.id);
   pila.u = []; pila.r = []; if (!aperta()) await apri("doc"); else { vista = "doc"; disegna(); }
-  q.toast(T`Progetto «${r.progetto.nome}» aperto: ${r.evidenze} evidenze nuove o aggiornate` + (r.assenti ? "\n" + conta(r.assenti, T`1 documento manca: cercalo dalla lista`, T`${r.assenti} documenti mancano: cercali dalla lista`) : ""), { err: !!r.assenti });
+  q.toast(conta(r.evidenze, T`Progetto «${r.progetto.nome}» aperto: 1 evidenza nuova o aggiornata`, T`Progetto «${r.progetto.nome}» aperto: ${r.evidenze} evidenze nuove o aggiornate`) + (r.assenti ? "\n" + conta(r.assenti, T`1 documento manca: cercalo dalla lista`, T`${r.assenti} documenti mancano: cercali dalla lista`) : ""), { err: !!r.assenti });
   if (r.progetto.indipendente && !archivio.codice(archivio.attivo())) { finestra("imposta"); $("pgchi").focus(); q.toast("La codifica è indipendente: scrivi il tuo codice di ricercatore, diverso da quello degli altri", { resta: true }); }
 });
 
@@ -307,9 +307,9 @@ export function avvia(contesto) {
   $("pgaperti").onclick = prova(() => S.schede.length ? aggiungi(S.schede.map(s => s.path)) : q.toast("Non ci sono documenti aperti"));
   $("iq").oninput = $("imostra").onchange = () => { quanteIdee = 100; disegnaIdee(); }; $("iunisci").onclick = () => unisciIdee([...ideeScelte]);
   $("pgesporta").onclick = prova(async () => {
-    const p = archivio.attivo(), nome = p?.nome ?? T`Evidenze`, tutto = { nome: p ? T`Tutto il progetto (${righe.length} documenti)` : T`Tutti i documenti aperti nelle schede (${S.schede.length})`, file: nome, voci: () => archivio.visibile() }, l = [tutto];
+    const p = archivio.attivo(), nome = p?.nome ?? T`Evidenze`, tutto = { nome: p ? conta(righe.length, T`Tutto il progetto (1 documento)`, T`Tutto il progetto (${righe.length} documenti)`) : T`Tutti i documenti aperti nelle schede (${S.schede.length})`, file: nome, voci: () => archivio.visibile() }, l = [tutto];
     if (scelti.size) l.unshift({ nome: conta(scelti.size, T`Il documento scelto`, T`I ${scelti.size} documenti scelti`), file: nome, voci: () => { const s = new Set(righe.filter(r => scelti.has(r.k)).map(r => r.path)); return archivio.visibile().filter(v => s.has(v.path)); } });
-    if (vista === "tab" && tabella.filtrato()) l.unshift({ nome: T`Solo i risultati dei filtri (${tabella.quante()} passaggi)`, file: nome, voci: tabella.risultati });
+    if (vista === "tab" && tabella.filtrato()) l.unshift({ nome: conta(tabella.quante(), T`Solo i risultati dei filtri (1 passaggio)`, T`Solo i risultati dei filtri (${tabella.quante()} passaggi)`), file: nome, voci: tabella.risultati });
     const f = p?.codifiche ? await confronto.finale(p) : null; if (f) l[vista === "conf" ? "unshift" : "push"](f);
     esportazione.apri(l);
   });

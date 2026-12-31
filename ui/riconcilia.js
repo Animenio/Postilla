@@ -292,7 +292,7 @@ async function verifica(p, s, b) {
     }
     c = nuovo(null, "");
     const o = archivio.progetti.get(p.id); await archivio.salvaProgetto(p.id, { codifiche: { ...o.codifiche, [s.id]: { ...o.codifiche[s.id], citazioni: { si, no } } } }, { data: false });
-    q.toast(T`${si} citazioni ritrovate alla lettera nei documenti, ${no} no` + (mancano.length ? "\n" + T`Documenti non aperti: ${mancano.slice(0, 5).join(", ")}` : ""), { err: !!no || !!mancano.length });
+    q.toast(conta(si, T`1 citazione ritrovata alla lettera nei documenti, ${no} no`, T`${si} citazioni ritrovate alla lettera nei documenti, ${no} no`) + (mancano.length ? "\n" + T`Documenti non aperti: ${mancano.slice(0, 5).join(", ")}` : ""), { err: !!no || !!mancano.length });
   } catch (e) { q.toast(e, { err: true }); } finally { verificando = false; b.textContent = scritto; }
 }
 
@@ -331,7 +331,7 @@ function disegnaCorrispondenze(p, avvisi) {
   const guida = crea("p", "hint coguida", T`${da} da confermare, ${aperte} da decidere, ${finali} nel dataset finale. Una proposta dice solo che il punto del testo è lo stesso: se l'idea è la stessa lo decidi tu.` + (matchMedia("(pointer: fine)").matches ? " " + T`Tasti: ↑ ↓ per spostarti, S stessa idea, D idee diverse, 1–9 tieni quella, M modifica, E escludi.` : ""));
   const lista = crea("div", "colista"); lista.append(...l.slice(0, quante).map(o => carta(p, o)));
   if (!l.length) lista.append(crea("p", "hint", tutte.length ? T`Nessuna corrispondenza con questi filtri.` : T`Queste codifiche non hanno passaggi negli stessi documenti.`));
-  if (l.length > quante) lista.append(bottone(T`Mostra altre ${Math.min(BLOCCO, l.length - quante)} unità`, () => { quante += BLOCCO; mostra(p); }));
+  if (l.length > quante) lista.append(bottone(conta(l.length - quante, T`Mostra un'altra unità`, T`Mostra altre ${Math.min(BLOCCO, l.length - quante)} unità`), () => { quante += BLOCCO; mostra(p); }));
   const alto = $("cocorpo").scrollTop; $("cocorpo").replaceChildren(...avvisi, barra, guida, lista); $("cocorpo").scrollTop = alto;
   if (fuoco) { const x = [...lista.querySelectorAll(".unita")].find(e => e.dataset.nodi.split(" ").includes(fuoco)) ?? lista.children[Math.min(posto, lista.children.length - 1)]; fuoco = null; if (x?.matches(".unita")) { x.focus({ preventScroll: true }); x.scrollIntoView({ block: "nearest" }); } }
 }
@@ -405,7 +405,7 @@ const tieni = (p, d, g, n) => n.c.estranea ? apriDecisione(p, d, g, n) : decidi(
 const accettaPieni = prova(async (p, l) => {
   const per = new Map(); for (const o of l) per.set(o.d.k, [...per.get(o.d.k) ?? [], o.g]);
   await cambia(T`accordi pieni accettati`, [...per].map(([k, gs]) => [k, v => { for (const g of gs) scrivi(v, g, daNodo(g.nodi.find(n => umana(n.f)) ?? g.nodi[0], g)); }]));
-  q.toast(T`${l.length} evidenze nel dataset finale`, { button: "Annulla", run: () => q.annulla() });
+  q.toast(conta(l.length, T`1 evidenza nel dataset finale`, T`${l.length} evidenze nel dataset finale`), { button: "Annulla", run: () => q.annulla() });
 });
 function apriDecisione(p, d, g, n = g.nodi[0]) {
   const riempi = n => { $("cdeccat").replaceChildren(new Option(T`Scegli…`, ""), ...p.schema.categorie.map(k => new Option(k.nome, k.id))); $("cdeccat").value = n.c.estranea ? "" : n.c.id; $("cdecsub").value = n.e.sottocategoria ?? ""; $("cdecpar").value = n.e.parafrasi ?? ""; $("cdecint").value = n.e.interpretazione ?? ""; $("cdeccit").textContent = n.e.citazione_corretta || n.e.citazione || T`Area della pagina`; };
@@ -439,7 +439,7 @@ function righeMisure(m) {
     const b = T`${docN(x.documenti)}; ${x.entrambi} trovate da entrambi, ${x.soloA} solo da ${nomeF(x.tra[0])}, ${x.soloB} solo da ${nomeF(x.tra[1])}`, n = [x.sospesi ? conta(x.sospesi, T`1 documento escluso: ha corrispondenze da confermare`, T`${x.sospesi} documenti esclusi: hanno corrispondenze da confermare`) : "", x.nonComuni ? conta(x.nonComuni, T`1 documento escluso: non completato da entrambi`, T`${x.nonComuni} documenti esclusi: non completati da entrambi`) : "", pochi(x.jaccard.den)];
     metti("estrazione", T`Accordo percentuale (indice di Jaccard)`, tra(x.tra), x.jaccard, b, n); metti("estrazione", T`F1 tra i due`, tra(x.tra), x.f1, b, []);
   }
-  for (const x of m.classificazione) { const u = x.accordo.den, b = T`${u} unità trovate da entrambi` + (x.esclusi ? "; " + T`${x.esclusi} escluse perché con più categorie` : ""); metti("classificazione", T`Accordo percentuale`, tra(x.tra), x.accordo, b, [pochi(u)]); metti("classificazione", T`Kappa di Cohen`, tra(x.tra), x.kappa, b); }
+  for (const x of m.classificazione) { const u = x.accordo.den, b = conta(u, T`1 unità trovata da entrambi`, T`${u} unità trovate da entrambi`) + (x.esclusi ? "; " + conta(x.esclusi, T`1 esclusa perché con più categorie`, T`${x.esclusi} escluse perché con più categorie`) : ""); metti("classificazione", T`Accordo percentuale`, tra(x.tra), x.accordo, b, [pochi(u)]); metti("classificazione", T`Kappa di Cohen`, tra(x.tra), x.kappa, b); }
   const tutti = c.fonti.map(f => f.nome).join(", ");
   if (m.tutte.classificazione) metti("classificazione", T`Alfa di Krippendorff`, tutti, m.tutte.classificazione, T`${m.tutte.classificazione.unita} unità con almeno due categorie, ${m.tutte.classificazione.valori} valori`, [pochi(m.tutte.classificazione.unita)]);
   for (const x of m.presenza) { const b = T`${docN(x.documenti)} × ${x.categorie} categorie; presente per entrambi ${x.si}, assente per entrambi ${x.no}`; metti("presenza", T`Accordo percentuale`, tra(x.tra), x.accordo, b, [pochi(x.accordo.den)]); metti("presenza", T`Kappa di Cohen`, tra(x.tra), x.kappa, b); }

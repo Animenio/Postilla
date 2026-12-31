@@ -28,7 +28,7 @@ function cerca() {
   $("liblist").replaceChildren(...trovati.map((d, i) => {
     const b = riga(d, f.format(d.mtime)); b.tabIndex = -1; b.onclick = () => vai(i); return b;
   }));
-  $("libn").textContent = trovati.length ? T`${docs.length} documenti` : docs.length ? T`Nessun documento con questo nome` : window.__TAURI__.web ? T`Ancora nessun documento` : T`Nessun documento nelle cartelle scelte`;
+  $("libn").textContent = trovati.length ? (docs.length === 1 ? T`1 documento` : T`${docs.length} documenti`) : docs.length ? T`Nessun documento con questo nome` : window.__TAURI__.web ? T`Ancora nessun documento` : T`Nessun documento nelle cartelle scelte`;
   segna();
 }
 function segna() {

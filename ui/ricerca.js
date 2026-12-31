@@ -709,7 +709,7 @@ async function apriEsporta() {
   if (!(await salva())) return;
   await scriviTempo();
   const d = q.doc(), uno = { nome: T`Questo documento`, path: d.path, file: d.nome.replace(/\.[^.]*$/, ""), voci: () => [{ nome: d.nome, path: d.path, sha256: info?.sha256, aperto: true, dati: soltanto(dati, archivio.mia(d.path)) }] };
-  const p = archivio.ambito(d.path), tutti = p ? { nome: T`Tutto il progetto (${Object.keys(p.documenti).length} documenti)`, file: p.nome } : { nome: T`Tutti i documenti aperti nelle schede (${S.schede.length})`, file: T`Evidenze` };
+  const p = archivio.ambito(d.path), tutti = p ? { nome: conta(Object.keys(p.documenti).length, T`Tutto il progetto (1 documento)`, T`Tutto il progetto (${Object.keys(p.documenti).length} documenti)`), file: p.nome } : { nome: T`Tutti i documenti aperti nelle schede (${S.schede.length})`, file: T`Evidenze` };
   if (!p && archivio.attivo() || !p && S.schede.length < 2) return esportazione.apri([uno]);
   try { await archivio.leggi(); } catch (e) { return q.toast(e, { err: true }); }
   if (archivio.illeggibili.size) q.toast([...archivio.illeggibili.values()][0], { err: true });
