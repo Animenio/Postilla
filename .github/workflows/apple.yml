@@ -46,6 +46,19 @@ jobs:
           open -a "$APP" foto/Prova.pdf; foto documento; chiudi   # con Postilla già aperta
           open -a "$APP" foto/Prova.pdf; foto documento-avvio; chiudi   # con Postilla chiusa
           for L in it de ja; do open "$APP" --args -AppleLanguages "($L)"; foto "$L"; chiudi; done
+      - name: La licenza si legge
+        timeout-minutes: 4
+        run: |
+          APP="$PWD/target/debug/bundle/macos/Postilla.app"
+          tasti() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
+          open "$APP" --args -AppleLanguages "(it)"; sleep 12
+          tasti 'keystroke "," using command down'   # Impostazioni
+          tasti 'key code 126'                       # freccia in su: l'ultima voce, Informazioni
+          for i in 1 2 3 4 5; do tasti 'key code 48 using option down'; done   # fino a «Leggi la licenza»
+          screencapture -x foto/licenza.png
+          tasti 'key code 49'; sleep 15              # spazio: la apre nel browser
+          screencapture -x foto/licenza-aperta.png
+          pkill -x postilla
       - uses: actions/upload-artifact@v7
         if: always()
         with:
