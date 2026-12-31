@@ -109,7 +109,7 @@ async function openDoc(path, keepScroll = false) {
     pdf = next; margini = perDocumento(next); active = null; outline = []; orphans.clear();
     restore = forzata ?? S.pos[doc.path] ?? null; forzata = null;
     fit = restore?.fit ?? true;
-    linguaDoc = null;
+    leggi(null); linguaDoc = null;
     S.aperto = doc.path;
     ricerca.cambiato();
     if (!modifica.attiva()) ricerca.usa(S.modo === "ricerca"); // Modifica si è spenta cambiando documento
@@ -328,7 +328,7 @@ async function closeTab(path) {
 function home() {
   opening++;
   const old = pdf;
-  S.aperto = doc = pdf = null; notes = []; outline = []; active = null; restore = null; orphans.clear();
+  leggi(null); S.aperto = doc = pdf = null; notes = []; outline = []; active = null; restore = null; orphans.clear();
   document.body.classList.add("empty");
   viewer.setDocument(null); links.setDocument(null); finder.setDocument(null);
   ricerca.cambiato();
@@ -842,7 +842,17 @@ function openPop(n, ripresa) {
   trad.mostra($("trads"), dove, docLang, placeTrads);
 }
 let dove = null, linguaDoc = null;
-trad.suCambio(() => { layout(); if (draft) trad.mostra($("trads"), dove, docLang, placeTrads); });
+/** Il passaggio da tradurre dove non si apre una nota: la selezione in Lettura, l'evidenza in Ricerca. */
+let letta = null;
+function leggi(n) {
+  if (!n && !letta) return;
+  letta = n; dove = n?.contesto ?? n;
+  trad.mostra($("trads"), dove, docLang, placeTrads);
+}
+trad.suCambio(() => {
+  layout();
+  if (draft || letta) trad.mostra($("trads"), dove, docLang, placeTrads);
+});
 /** Lingua del documento, dalle prime pagine: serve quando la selezione è troppo breve per capirlo. */
 const docLang = () => linguaDoc ??= (async () => {
   let t = "";
@@ -886,13 +896,14 @@ function colonna() {
 }
 /** La traduzione sta in cima alla colonna; scende in fondo solo se coprirebbe il testo selezionato. */
 function placeTrads() {
-  const t = $("trads");
-  if (!t.firstChild || !draft) return;
+  const t = $("trads"), n = draft ?? letta;
+  if (!t.firstChild || !n) return;
+  if (ricerca.attiva()) { t.style.left = ""; t.classList.remove("basso"); return; } // sopra l'elenco delle evidenze: vedi style.css
   const x = colonna();
   t.style.left = x + "px";
   t.classList.remove("basso");
   const a = t.offsetTop + box.scrollTop, b = a + t.offsetHeight;
-  t.classList.toggle("basso", screenRects(draft).some(r => r.x + r.w - box.scrollLeft > x && r.y < b && r.y + r.h > a));
+  t.classList.toggle("basso", screenRects(n).some(r => r.x + r.w - box.scrollLeft > x && r.y < b && r.y + r.h > a));
 }
 box.addEventListener("scroll", placeTrads, { passive: true });
 function closePop() {
@@ -1034,7 +1045,7 @@ addEventListener("mouseup", async e => {
   if (committing) await committing;
   if (draft) return;
   if (ricerca.inCorso() && !dito) return;
-  if (!dito && getSelection().toString().trim() && S.modo === "lettura") return; // si seleziona come in un lettore qualsiasi
+  if (!dito && getSelection().toString().trim() && S.modo === "lettura") return leggi(fromSelection()); // si seleziona come in un lettore qualsiasi, e se serve si traduce
   finishSelection(e);
   const n = dito ? null : fromSelection(); // col dito la selezione si regola ancora: vedi "tocco"
   if (n) { getSelection().removeAllRanges(); startNew(n); return; }
@@ -1087,10 +1098,11 @@ $("elencox").onclick = () => mostraElenco(false);
 
 /** La selezione col dito si regola con le maniglie; diventa una nota quando si tocca Annota. */
 document.addEventListener("selectionchange", () => {
+  if (letta && S.modo === "lettura" && getSelection().isCollapsed) leggi(null); // tolta la selezione, se ne va la traduzione
   if (!dito || !pdf || modifica.attiva()) return;
   clearTimeout(attesaSel);
   // Toccando il pulsante il telefono può togliere la selezione prima del clic: si aspetta un momento.
-  attesaSel = setTimeout(() => { if (S.modo === "lettura") return; if (ricerca.attiva()) return ricerca.tocco(fromSelection()); pronta = pdf && !draft ? fromSelection() : null; $("annota").hidden = !pronta; }, getSelection().isCollapsed ? 600 : 200);
+  attesaSel = setTimeout(() => { if (S.modo === "lettura") return leggi(pdf && fromSelection()); if (ricerca.attiva()) return ricerca.tocco(fromSelection()); pronta = pdf && !draft ? fromSelection() : null; $("annota").hidden = !pronta; }, getSelection().isCollapsed ? 600 : 200);
 });
 $("annota").onclick = () => {
   const n = pronta;
@@ -1209,7 +1221,7 @@ function usaModo(m) {
       S.modo = m; ricorda();
     }
     if (modoArea) usaArea(false);
-    mostraElenco(false); $("annota").hidden = true;
+    leggi(null); mostraElenco(false); $("annota").hidden = true;
     if (doc) { drawHist(); render(); }
   })().finally(() => { cambioModo = null; disegnaModi(); });
 }
@@ -1456,7 +1468,7 @@ setInterval(async () => {
   } finally { polling = false; }
 }, 1500);
 
-ricerca.avvia({ box, viewer, pageBox, screenRects, toast, layout, stretto, drawHist, doc: () => doc, pdf: () => pdf, margini: () => margini, outline: () => outline,
+ricerca.avvia({ box, viewer, pageBox, screenRects, toast, layout, stretto, drawHist, traduci: leggi, doc: () => doc, pdf: () => pdf, margini: () => margini, outline: () => outline,
   tocco: () => dito, selezione: () => pdf && fromSelection(), offri: (out, testo, err) => offri(out, testo, err),
   progetti: () => apriProgetti(), occupato: progetti.aperta,
   idee: id => progetti.finestraIdee({ path: doc.path, id, esegui: ops => ricerca.registraIdee(ops).catch(e => { toast(e, { err: true }); return false; }), mondo: ricerca.mondoIntero, mio: ricerca.mondo, dopo: () => box.focus({ preventScroll: true }) }) });

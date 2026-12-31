@@ -355,6 +355,8 @@ article.idea ul { list-style: none; margin: 6px 0 0 23px; padding: 0 } article.i
 #trads:empty { display: none }
 #trads.basso { top: auto; bottom: 20px }
 #find:not([hidden]) ~ #main #trads:not(.basso) { top: 74px }
+/* in Ricerca la colonna è dell'elenco delle evidenze: la traduzione ne occupa il fondo, senza coprire la pagina */
+.ricerca #main #trads { top: auto; bottom: 56px; right: 14px; width: 316px }
 #trads > * { margin: 9px 12px }
 #trads .testa { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 4px 4px 4px 12px; background: var(--giallo); color: #000; border-bottom: 3px solid var(--line) }
 #trads .testa b { font-weight: 800 }
@@ -377,7 +379,7 @@ article.idea ul { list-style: none; margin: 6px 0 0 23px; padding: 0 } article.i
 @media (max-width: 1260px) { #modi { display: none } #modo { display: block } } /* poco posto: le quattro modalità in un menu */
 @media (max-width: 1010px) { .group button, #filter { display: none !important } }
 @media (max-width: 960px) { .invito { margin: -14px 0 0 40px } }
-@media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } .ricerca #container { right: 270px } #ricercap { width: 270px } #ricercap > header { flex-wrap: wrap } }
+@media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } .ricerca #main #trads { width: 242px; bottom: 84px } .ricerca #container { right: 270px } #ricercap { width: 270px } #ricercap > header { flex-wrap: wrap } }
 @media (max-width: 760px) { #bar { gap: 0; padding: 0 4px } #bar button { padding-inline: 7px } #pages { margin-right: 4px } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 6s } }
 

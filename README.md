@@ -124,7 +124,7 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 - **Aspetto** (Impostazioni): stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
 - **Regola con la luce della stanza** (Impostazioni > Aspetto, o `A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
-- **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase.
+- **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase. Funziona in Lettura, Revisione e Ricerca; in Ricerca il riquadro sta in fondo all'elenco delle evidenze.
   Usa il motore di Firefox (Bergamot) sul PC: da Mozilla si scaricano l'elenco delle lingue e, quando lo chiedi, i modelli (circa 25 MB per direzione).
 - **Stampa** (`Ctrl+P`, o menu ▾ di Salva): apre la finestra di stampa, dove scegli stampante, pagine e copie. Stampa il documento su fondo bianco, senza le note.
 - **Documenti del PC** (`Ctrl+K`): dopo il consenso, elenca PDF e Word delle cartelle scelte. Legge nomi e date, non il contenuto. Si revoca da "Cartelle…".

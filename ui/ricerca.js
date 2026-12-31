@@ -206,7 +206,7 @@ export function prendi(presa, { tieni = false } = {}) {
   if (bloccata()) return; // il testo resta selezionato: si può copiare
   if (!tieni) getSelection().removeAllRanges();
   aperta = { presa, tieni, categoria: null };
-  mostraRiquadro();
+  mostraRiquadro(); q.traduci(presa);
 }
 /** Col dito: la barra segue la selezione finché la si regola, e sparisce con lei. */
 export function tocco(presa) {
@@ -299,7 +299,7 @@ function riprendi() {
 }
 function chiudi() {
   if (!aperta) return; // una bozza rimasta da una chiusura improvvisa aspetta riprendi()
-  aperta = null;
+  aperta = null; q.traduci(null);
   $("codifica").hidden = true; document.body.classList.remove("scrive");
   if (S.bozzaRicerca) { S.bozzaRicerca = null; ricorda(); }
   if (accesa && q.doc()) q.layout();
@@ -485,6 +485,7 @@ export async function apri(id) {
   if (!luogo({ id, ...e }).length) { aperta = null; q.toast("Questo passaggio non si ritrova nella versione aperta del documento", { err: true }); return disegna(); }
   $("ricercap").classList.remove("aperto");
   vai(id); disegna(); mostraRiquadro(); tieniBozza();
+  q.traduci({ prima: e.prima ?? "", testo: e.citazione ?? "", dopo: e.dopo ?? "", aree: [] });
 }
 
 // ------------------------------------------------------------ pannello
