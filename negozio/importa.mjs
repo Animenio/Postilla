@@ -6,7 +6,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const qui = dirname(fileURLToPath(import.meta.url)), NOME = "scheda-store", fuori = join(qui, "..", "target", NOME);
 const LINGUE = { en: "en-us", it: "it-it", es: "es-es", fr: "fr-fr", de: "de-de", pt: "pt-br", "pt-PT": "pt-pt", zh: "zh-cn", ja: "ja-jp", ko: "ko-kr" };
-const FOTO = ["1-note", "2-modifica", "3-ricerca", "4-dataset", "5-scuro", "6-chiedi"];
+// nell'ordine in cui si vedono nello Store: le didascalie («Captions») seguono lo stesso ordine
+const FOTO = ["3-ricerca", "4-dataset", "7-indipendente", "8-codifiche", "9-confronto", "10-accordo", "6-chiedi", "1-note", "2-modifica", "5-scuro"];
 const TESTO = "Text", FILE = "Relative path (or URL to file in Partner Center)";
 rmSync(fuori, { recursive: true, force: true });
 const metti = (da, a) => { const p = join(fuori, a); mkdirSync(dirname(p), { recursive: true }); cpSync(join(qui, da), p); return `${NOME}/${a}`; };
@@ -22,15 +23,18 @@ for (const [l, c] of Object.entries(LINGUE)) {
   scrivi("Title", 4, TESTO, c, s.Name);
   scrivi("ShortDescription", 8, TESTO, c, s["Short description"]);
   FOTO.forEach((f, i) => scrivi(`DesktopScreenshot${i + 1}`, 100 + i, FILE, c, metti(`schermate/${l}/${f}.png`, `${l}/${f}.png`)));
+  elenco("Captions").forEach((t, i) => scrivi(`DesktopScreenshotCaption${i + 1}`, 150 + i, TESTO, c, t));
   elenco("Features").forEach((t, i) => scrivi(`Feature${i + 1}`, 700 + i, TESTO, c, t));
   elenco("Search terms").forEach((t, i) => scrivi(`SearchTerm${i + 1}`, 900 + i, TESTO, c, t));
-  if (existsSync(join(qui, "video", l + ".mp4"))) {
-    const v = metti(`video/${l}.mp4`, `${l}/video.mp4`);
-    scrivi("TrailerToPlayAtTopOfListing", 999, FILE, c, v);
-    scrivi("Trailer1", 1000, FILE, c, v);
-    scrivi("TrailerTitle1", 1020, TESTO, c, s.Name);
-    scrivi("TrailerThumbnail1", 1040, FILE, c, metti(`video/${l}.png`, `${l}/copertina.png`));
-  } else console.log("Manca il video:", l);
+  const video = [[`${l}-ricerca`, s.Trailer], [l, s.Name]].filter(([f]) => existsSync(join(qui, "video", f + ".mp4")));
+  if (!video.length) console.log("Manca il video:", l);
+  video.forEach(([f, titolo], i) => {
+    const v = metti(`video/${f}.mp4`, `${l}/video-${i + 1}.mp4`);
+    if (!i) scrivi("TrailerToPlayAtTopOfListing", 999, FILE, c, v);
+    scrivi(`Trailer${i + 1}`, 1000 + i, FILE, c, v);
+    scrivi(`TrailerTitle${i + 1}`, 1020 + i, TESTO, c, titolo);
+    scrivi(`TrailerThumbnail${i + 1}`, 1040 + i, FILE, c, metti(`video/${f}.png`, `${l}/copertina-${i + 1}.png`));
+  });
 }
 for (const [campo, id, f] of [["StoreLogo720x1080", 600, "locandina-720x1080"], ["StoreLogo1080x1080", 601, "logo-1080x1080"], ["StoreLogo300x300", 602, "logo-300x300"], ["PromoImage1920x1080", 606, "SuperHero-1920x1080"]])
   scrivi(campo, id, FILE, "default", metti(`scheda-immagini/${f}.png`, `${f}.png`));

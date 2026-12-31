@@ -5,8 +5,10 @@ Tutto è pronto in dieci lingue. L'inglese è la lingua di partenza: chi ha il d
 | Che cosa | Dove |
 |---|---|
 | Nome, descrizione, novità, funzionalità, termini di ricerca | `schede/<lingua>.md` |
-| Schermate 1920x1080, da 1 a 6 | `schermate/<lingua>/` |
+| Didascalie delle schermate, nell'ordine in cui si vedono, e titolo del trailer | `schede/<lingua>.md`, sezioni «Captions» e «Trailer» |
+| Schermate 1920x1080, da 1 a 10: dal programma vero, con i colori sRGB | `schermate/<lingua>/` |
 | Video di 30 secondi, 1920x1080, con la copertina | `video/<lingua>.mp4` e `.png` (solo sul PC, non su GitHub) |
+| Trailer sul confronto tra ricercatori, inglese e italiano, primo nella scheda | `video/<lingua>-ricerca.mp4` e `.png` (solo sul PC) |
 | Logo, locandina e immagine grande (Super Hero, serve per mostrare il video), uguali per tutte | `scheda-immagini/` |
 | Nome e descrizione che Windows mostra dopo l'installazione | `testi/<lingua>/resources.resw` |
 
@@ -64,10 +66,10 @@ Le schede per Apple vanno riviste prima dell'invio: su Mac i file Word e la trad
 | Copia dei dati su OneDrive | No |
 | Requisiti | Windows 11 a 64 bit; Microsoft Word solo per i file Word |
 
-### Perché serve `runFullTrust` (Opzioni di invio, in inglese)
+### Perché serve `runFullTrust` (Opzioni di invio, in inglese, al massimo 500 caratteri)
 
-Postilla is a packaged Win32 desktop app (Rust and WebView2). It needs runFullTrust because it saves note files next to the documents the user opens, writes the text edits the user makes back to those documents, and because it asks the locally installed Microsoft Word, through COM automation, to convert Word files to PDF for reading. The postilla.exe app execution alias lets an AI client chosen by the user, on the same PC, read the open documents and notes through standard input and output. It does not run elevated, install services or drivers, or download executable code. The only downloads are language data files for on-device translation, started by the user.
+Postilla is a packaged Win32 app (Rust, WebView2). It needs runFullTrust to save note files next to the documents the user opens, to write the user's text edits back to them, and to ask the installed Microsoft Word, via COM, to convert Word files to PDF for reading. The postilla.exe alias lets an AI client the user connects on the same PC read open documents and notes via stdin/stdout. It never runs elevated, installs no services or drivers, and downloads no executable code.
 
 ### Note per la certificazione (in inglese)
 
-No account is needed. To test: open any PDF, select some text, type a note and press Enter. To edit text, press "Edit", click a paragraph, change it and press Enter. For Research mode, press "Research", select a passage and choose a category. Word files require Microsoft Word on the test machine; PDFs do not. Postilla does not contain an AI: "Ask your AI" copies a message to the clipboard, or lets an AI client that the user has connected on the same PC read the request. The interface follows the Windows display language (English, Italian, Spanish, Portuguese, French, German, Simplified Chinese, Japanese, Korean) and can be changed in Settings > General.
+No account is needed. To test: open any PDF, select some text, type a note and press Enter. To edit text, press "Edit", click a paragraph, change it and press Enter. For Research mode, press "Research", select a passage and choose a category. To test independent coding, open the project page, press "Settings", enter a researcher code and turn on "Independent coding"; code some passages, mark the document as completed, then use Comparison > "Freeze my coding…". A second researcher's .postilla-codifica file is added with "Import codings…". Word files require Microsoft Word on the test machine; PDFs do not. Postilla does not contain an AI: "Ask your AI" copies a message to the clipboard, or lets an AI client that the user has connected on the same PC read the request. The interface follows the Windows display language (English, Italian, Spanish, Portuguese, French, German, Simplified Chinese, Japanese, Korean) and can be changed in Settings > General.

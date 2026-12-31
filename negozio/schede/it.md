@@ -3,8 +3,18 @@ Postilla
 # Subtitle
 Note veloci su PDF e Word
 # Short description
-Postilla è un lettore di PDF e Word gratuito per revisioni veloci. Selezioni un passaggio, scrivi la nota, premi Invio. Poi passi le note alla tua AI o le salvi come commenti veri nel file.
+Leggi, annota e correggi PDF e Word. Classifica i passaggi con pagina e riga, confronta due letture indipendenti ed esporta le evidenze in Excel, CSV o JSON.
 # Description
+Un limite o una scelta di metodo? Due ricercatori possono selezionare la stessa frase e assegnarle categorie diverse. In modalità Ricerca, codificate separatamente, congelate le versioni e scambiate i file. Confermate quali passaggi esprimono la stessa idea prima di misurare l’accordo sulle categorie.
+
+DAL PDF AL DATASET
+
+Crea un progetto per la tua revisione della letteratura. Salva ogni citazione con documento, pagina, riga e categoria. Tieni la tua interpretazione separata dalla fonte.
+
+VALIDAZIONE INDIPENDENTE
+
+In Postilla ogni ricercatore vede solo le proprie evidenze e i suggerimenti dell'AI sono nascosti. Verifica quali passaggi coincidono e dove le categorie sono diverse, poi esporta il confronto in Excel. La separazione delle viste non impedisce di aprire i file con un altro programma.
+
 Postilla è un'app gratuita per leggere, annotare, correggere e revisionare documenti PDF e Word. È pensata per chi lavora su testi lunghi: tesi, articoli scientifici, relazioni, contratti, capitoli di libro.
 
 Selezioni un passaggio, scrivi che cosa non va, premi Invio e continui a leggere. Ogni nota conserva il testo citato, la pagina e il contesto, così chi la riceve, una persona o un'AI, sa dove intervenire.
@@ -39,26 +49,39 @@ Postilla è un progetto indipendente, non affiliato a Microsoft né ai servizi d
 # What's new
 Prima versione nello Store. Postilla parla dieci lingue, modifica il testo di PDF e Word e ha una modalità Ricerca con progetti, evidenze, dataset e confronto tra ricercatori.
 # Features
+- Modalità Ricerca con categorie, pagina e riga di ogni citazione
+- Progetti di ricerca, dataset e idee
+- Esportazione in Excel, CSV e JSON
+- Codifica indipendente e accordo tra ricercatori
 - Note su PDF e Word: selezioni, scrivi, Invio
 - Modifica del testo di PDF e file .docx, sul posto
 - Tre tipi di nota: Correggi, Non chiaro, Domanda
 - Tutte le note pronte per la tua AI, con passaggio e pagina
 - Commenti veri in Word e PDF, senza toccare l'originale
 - Note su figure, tabelle e scansioni
-- Modalità Ricerca con categorie, pagina e riga di ogni citazione
-- Progetti di ricerca, dataset e idee
-- Esportazione in Excel, CSV e JSON
-- Codifica indipendente e accordo tra ricercatori
 - Traduzione sul dispositivo mentre leggi
 - Versioni salvate di documento e note
 - Nessun account, nessuna pubblicità
 # Search terms
-annotare pdf
-commenti word
-revisione testi
-modificare pdf
-lettore pdf
-revisione tesi
+ricerca accademica
 codifica qualitativa
+validazione indipendente
+annotare pdf
+revisione tesi
+commenti word
+analisi documenti
+# Captions
+- Ricerca
+- Dataset
+- Attiva la codifica indipendente
+- Importa le codifiche congelate
+- Un passaggio, due categorie
+- Accordo sui passaggi e sulle categorie
+- Chiedi alla tua AI
+- Note di revisione
+- Modifica del testo
+- Modalità scura
+# Trailer
+Postilla | Un limite o una scelta di metodo?
 # Keywords
 annotare,commenti,revisione,correggere,tesi,articolo,evidenziare,ricerca,codifica,ai,lettore,docx

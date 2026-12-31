@@ -3,8 +3,18 @@ Postilla
 # Subtitle
 Notas rápidas en PDF y Word
 # Short description
-Postilla es un lector gratuito de PDF y Word para revisiones rápidas. Seleccionas un pasaje, escribes la nota y pulsas Intro. Después pasas las notas a tu IA o las guardas como comentarios reales en el archivo.
+Lee, anota y corrige PDF y Word. Guarda citas con página y línea, compara dos codificaciones independientes y exporta los datos a Excel, CSV o JSON.
 # Description
+¿Una limitación o una decisión de método? Dos investigadores pueden clasificar la misma frase de formas distintas. En el modo Investigación, cada persona codifica por separado y congela su versión. Después se intercambian los archivos y se revisan las correspondencias antes de medir el acuerdo entre categorías.
+
+DEL PDF AL DATASET
+
+Crea un proyecto para tu revisión de la literatura. Guarda cada cita con su documento, página, línea y categoría. Mantén tu interpretación separada de la fuente.
+
+VALIDACIÓN INDEPENDIENTE
+
+En Postilla cada investigador ve solo sus propias evidencias y las sugerencias de la IA quedan ocultas. Comprueba qué pasajes coinciden y dónde difieren las categorías, y exporta la comparación a Excel. Separar las vistas no impide que alguien abra los archivos con otro programa.
+
 Postilla es una aplicación gratuita para leer, anotar, corregir y revisar documentos PDF y Word. Está pensada para quien trabaja con textos largos: tesis, artículos científicos, informes, contratos, capítulos de libro.
 
 Selecciona un pasaje, escribe qué falla, pulsa Intro y sigue leyendo. Cada nota conserva el texto citado, la página y el contexto, así que quien la recibe, una persona o una IA, sabe dónde intervenir.
@@ -39,16 +49,16 @@ Postilla es un proyecto independiente, sin relación con Microsoft ni con los se
 # What's new
 Primera versión en la tienda. Postilla habla diez idiomas, edita el texto de PDF y Word y tiene un modo Investigación con proyectos, evidencias, dataset y comparación entre investigadores.
 # Features
+- Modo Investigación con categorías, página y línea de cada cita
+- Proyectos de investigación, dataset e ideas
+- Exportación a Excel, CSV y JSON
+- Codificación independiente y acuerdo entre investigadores
 - Notas en PDF y Word: seleccionas, escribes, Intro
 - Edición del texto de PDF y archivos .docx en el sitio
 - Tres tipos de nota: Corregir, No está claro, Pregunta
 - Todas las notas listas para tu IA, con pasaje y página
 - Comentarios reales en Word y PDF, sin tocar el original
 - Notas en figuras, tablas y escaneos
-- Modo Investigación con categorías, página y línea de cada cita
-- Proyectos de investigación, dataset e ideas
-- Exportación a Excel, CSV y JSON
-- Codificación independiente y acuerdo entre investigadores
 - Traducción en tu dispositivo mientras lees
 - Versiones guardadas del documento y de las notas
 - Sin cuenta y sin publicidad
@@ -60,5 +70,16 @@ editar pdf
 lector pdf
 revisar tesis
 codificación cualitativa
+# Captions
+- Investigación
+- Dataset
+- Activa la codificación independiente
+- Importa las codificaciones congeladas
+- Un pasaje, dos categorías
+- Acuerdo en los pasajes y en las categorías
+- Pregunta a tu IA
+- Notas de revisión
+- Editar texto
+- Modo oscuro
 # Keywords
 anotar,comentarios,revisar,corregir,tesis,artículo,subrayar,investigación,codificación,ia,lector
