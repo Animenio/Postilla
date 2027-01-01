@@ -150,7 +150,7 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 ## Dare le note all'AI
 
-- **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`).
+- **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`). Se nessuna AI si è mai collegata, prima ti propone di collegarla.
 - **Collega la tua AI** (Impostazioni > AI): dà un messaggio breve da incollare nella tua AI, che aggiunge da sola Postilla ai suoi strumenti. Poi basta chiederle di rispondere alle note: le risposte compaiono accanto al testo. Funziona con le AI che lavorano sul PC e usano server MCP, come Claude Code, Codex e Gemini CLI.
   Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. In Ricerca, se glielo chiedi, propone le evidenze. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
 - **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.

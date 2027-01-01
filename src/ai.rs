@@ -17,6 +17,8 @@ const PER_VOLTA: usize = 40;
 const RISPOSTA_MAX: usize = 4000;
 /// La segnalazione di un problema in corso, nella cartella dei dati.
 pub const SEGNALAZIONE: &str = "segnalazione.json";
+/// C'è da quando un'AI si è collegata almeno una volta. Dice solo questo: non quale AI, né che cosa ha letto.
+pub const COLLEGATA: &str = "ai-collegata.json";
 const SEGNALAZIONE_MAX: usize = 20_000;
 /// Caratteri di testo prima e dopo il passaggio di una nota.
 const INTORNO: usize = 1500;
@@ -321,13 +323,19 @@ fn dati() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("it.postilla.app"))
 }
 
-pub fn servi() {
-    let (dati, mut out) = (dati(), std::io::stdout());
+pub fn servi() { ascolta(&dati(), std::io::stdin().lock(), std::io::stdout()) }
+
+fn ascolta(dati: &Path, ingresso: impl BufRead, mut out: impl Write) {
+    let mut segnata = dati.join(COLLEGATA).exists();
     // Finisce quando l'AI chiude il canale.
-    for riga in std::io::stdin().lock().lines() {
+    for riga in ingresso.lines() {
         let Ok(riga) = riga else { break };
         if riga.trim().is_empty() { continue }
-        if let Some(r) = tratta(&dati, &riga) {
+        if let Some(r) = tratta(dati, &riga) {
+            if !segnata && r.get("result").is_some() {
+                segnata = true;
+                let _ = appstate::save(&dati.join(COLLEGATA), &json!({ "collegata": true })); // se non ci riesce, l'AI lavora lo stesso
+            }
             if writeln!(out, "{r}").and_then(|_| out.flush()).is_err() { break }
         }
     }
@@ -460,6 +468,21 @@ mod tests {
         assert_eq!(t(json!({ "id": 1, "method": "tools/list", "params": meta("1900-01-01") })).unwrap()["error"]["code"], -32022);
         assert_eq!(t(json!({ "id": 1, "method": "boh" })).unwrap()["error"]["code"], -32601);
         assert_eq!(tratta(&d, "{ rotto").unwrap()["error"]["code"], -32700);
+    }
+
+    #[test]
+    fn remembers_that_an_ai_connected() {
+        let d = scena("collegata");
+        let segno = d.join(COLLEGATA);
+        let parla = |righe: &str| { let mut out = vec![]; ascolta(&d, righe.as_bytes(), &mut out); String::from_utf8(out).unwrap() };
+        parla("");
+        assert!(parla("{ rotto\n\n{\"id\":1,\"method\":\"boh\"}\n").lines().count() == 2 && !segno.exists(), "chi non parla la lingua di un'AI non conta");
+        let apre = json!({ "id": 1, "method": "initialize", "params": { "clientInfo": { "name": "Claude" } } }).to_string();
+        assert!(parla(&apre).contains("serverInfo"));
+        assert_eq!(fs::read_to_string(&segno).unwrap(), r#"{"collegata":true}"#, "non dice quale AI né quando");
+        fs::write(&segno, "{}").unwrap();
+        parla(&apre);
+        assert_eq!(fs::read_to_string(&segno).unwrap(), "{}", "si scrive una volta sola");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Postilla privacy policy
 
-Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
+Last updated: 1 January 2027 · [Versione italiana](PRIVACY.md)
 
 **Postilla does not collect personal data.** It has no accounts, advertising, usage statistics or tracking. The developer does not receive your documents, your notes or information about how you use the app, except for what you choose to send.
 
@@ -17,6 +17,7 @@ Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
 - **Cloud folders (Windows only)**: when you open "Save to the cloud", Postilla looks for the folders of Google Drive, OneDrive and similar services. It reads their location, not their contents.
 - **Preferences**: language, style, window position, last position, open and recent documents, the name you choose for comments, the note or evidence you are writing, categories and researcher code, and the Undo history, which may contain the text of notes and evidence. On Windows they are kept in `%APPDATA%\it.postilla.app`.
 - **Evidence you ask your AI to find**: the text you offered it, the categories and the suggested passages are kept in `%APPDATA%\it.postilla.app\richieste-ai` (on the web, in the browser's storage) until you have accepted or discarded them all, or until you withdraw the request.
+- **Connection with your AI (Windows only)**: the first time an AI connects, Postilla records it in `%APPDATA%\it.postilla.app\ai-collegata.json`, so that it does not suggest connecting it again. The file says only this, not which AI it was or what it read. If you delete it, Postilla suggests it again until an AI connects once more.
 - **Report in progress (Windows only)**: if you ask your AI to help you report a problem, the text is kept in `%APPDATA%\it.postilla.app\segnalazione.json` until you send it.
 - **Light sensor**: if you turn on "Auto", the reading is used only to adjust the theme and is not stored.
 
@@ -33,7 +34,7 @@ Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
 
 ## Your notes and AI
 
-Postilla does not contain an AI and sends nothing to AI services. The "Apply" button at the top, when there are no suggestions yet, and `Ctrl+Shift+C` copy the notes to the clipboard: you decide whether and where to paste them. From then on, the privacy policy of the service you use applies.
+Postilla does not contain an AI and sends nothing to AI services. The "Apply" button at the top, when there are no suggestions yet, and `Ctrl+Shift+C` copy the notes to the clipboard (if no AI has ever connected, "Apply" first asks what you prefer): you decide whether and where to paste them. From then on, the privacy policy of the service you use applies.
 
 "Connect your AI" lets the AI you choose read the notes and the text of the documents open in Postilla's tabs, even when Postilla is closed, and write the replies. If you press "Ask your AI" in Research mode, it also reads the text and the categories you chose and can suggest passages: nothing enters your evidence until you accept it. The message for an AI that is not connected contains that text: you paste it, wherever you want. If you report a problem with Postilla, the AI can also read what you wrote there and prepare the text. What the AI reads reaches the service that provides it. Postilla does not connect to the internet for this and receives nothing. The connection gives access only to this, but an AI that works on your PC may have other permissions, which you decide in its program. To disconnect it, ask it to remove "postilla" from its MCP servers.
 

@@ -443,6 +443,14 @@
   <div id="nuvole" class="scelte"></div>
   <form method="dialog" class="piede"><button>Annulla</button></form>
 </dialog>
+<dialog id="consiglio" aria-labelledby="const">
+  <h2 id="const">Vuoi collegare la tua AI?</h2>
+  <p>Finora nessuna AI si è collegata a Postilla. Se la colleghi, legge le tue note e scrive le risposte accanto al testo; poi «Applica» mette le correzioni nel documento.</p>
+  <p>L'hai già collegata? Chiedile di rispondere alle note: Postilla la riconoscerà.</p>
+  <p id="consnote">Puoi anche solo copiare le note e incollarle nella sua chat. Da quel momento «Applica» le copierà subito, senza chiedertelo.</p>
+  <p id="consvuoto">In questo documento non ci sono note aperte: seleziona un passaggio e scrivine una, così l'AI ha qualcosa a cui rispondere.</p>
+  <form method="dialog" class="piede"><button>Chiudi</button><button id="conscopia" type="button">Copia le note</button><button id="conscoll" type="button" class="primary">Collega la tua AI</button></form>
+</dialog>
 <dialog id="collegap">
   <h2>Collega la tua AI</h2>
   <p>Copia questo messaggio e incollalo nella tua AI: si collega da sola, poi le chiedi di rispondere alle tue note. Funziona con le AI che lavorano sul PC, come Claude Code, Codex o Gemini CLI. Con le altre usa Ctrl+Maiusc+C e incolla le note nella chat.</p>

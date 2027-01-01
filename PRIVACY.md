@@ -1,6 +1,6 @@
 # Informativa sulla privacy di Postilla
 
-Ultimo aggiornamento: 31 dicembre 2026 · [English version](PRIVACY.en.md)
+Ultimo aggiornamento: 1 gennaio 2027 · [English version](PRIVACY.en.md)
 
 **Postilla non raccoglie dati personali.** Non ha account, pubblicità, statistiche d'uso o tracciamento. Chi la sviluppa non riceve i tuoi documenti, le tue note né informazioni su come la usi, salvo ciò che scegli di inviare.
 
@@ -17,6 +17,7 @@ Ultimo aggiornamento: 31 dicembre 2026 · [English version](PRIVACY.en.md)
 - **Cartelle del cloud (solo Windows)**: quando apri «Salva nel cloud», Postilla cerca dove sono le cartelle di Google Drive, OneDrive e simili. Ne legge la posizione, non il contenuto.
 - **Preferenze**: lingua, stile, posizione della finestra, ultima posizione, documenti aperti e recenti, il nome che scegli per i commenti, la nota o l'evidenza che stai scrivendo, categorie e codice del ricercatore, e la storia di Annulla, che può contenere il testo di note ed evidenze. Su Windows stanno in `%APPDATA%\it.postilla.app`.
 - **Evidenze chieste alla tua AI**: il testo che le hai offerto, le categorie e i passaggi proposti stanno in `%APPDATA%\it.postilla.app\richieste-ai` (sul web, nell'archivio del browser) finché non li hai accettati o scartati tutti, o finché non ritiri la richiesta.
+- **Collegamento con la tua AI (solo Windows)**: la prima volta che un'AI si collega, Postilla lo segna in `%APPDATA%\it.postilla.app\ai-collegata.json`, per non proporti di nuovo di collegarla. Il file dice solo questo, non quale AI né che cosa ha letto. Se lo elimini, Postilla torna a proporlo finché un'AI non si collega di nuovo.
 - **Segnalazione in corso (solo Windows)**: se chiedi aiuto alla tua AI per segnalare un problema, il testo sta in `%APPDATA%\it.postilla.app\segnalazione.json` finché non la invii.
 - **Sensore di luce**: se attivi «Auto», la lettura serve solo a regolare il tema e non viene conservata.
 
@@ -33,7 +34,7 @@ Ultimo aggiornamento: 31 dicembre 2026 · [English version](PRIVACY.en.md)
 
 ## Le tue note e l'AI
 
-Postilla non contiene un'AI e non invia nulla a servizi di AI. Il pulsante «Applica» in alto, quando non ci sono ancora proposte, e `Ctrl+Maiusc+C` copiano le note negli appunti: decidi tu se e dove incollarle. Da quel momento vale l'informativa del servizio che usi.
+Postilla non contiene un'AI e non invia nulla a servizi di AI. Il pulsante «Applica» in alto, quando non ci sono ancora proposte, e `Ctrl+Maiusc+C` copiano le note negli appunti (se nessuna AI si è mai collegata, «Applica» prima ti chiede che cosa preferisci): decidi tu se e dove incollarle. Da quel momento vale l'informativa del servizio che usi.
 
 «Collega la tua AI» permette all'AI che scegli tu di leggere le note e il testo dei documenti aperti nelle schede di Postilla, anche quando Postilla è chiusa, e di scrivere le risposte. Se nella modalità Ricerca premi «Chiedi alla tua AI», legge anche il testo e le categorie che hai scelto e può proporre passaggi: nulla entra nelle tue evidenze finché non lo accetti. Il messaggio per un'AI non collegata contiene quel testo: lo incolli tu, dove vuoi. Se segnali un problema di Postilla, può leggere anche ciò che hai scritto lì e prepararne il testo. Ciò che l'AI legge arriva al servizio che la fornisce. Postilla non si collega a internet per questo e non riceve nulla. Il collegamento dà accesso solo a questo, ma un'AI che lavora sul PC può avere altri permessi, che decidi nel suo programma. Per scollegarla, chiedile di togliere «postilla» dai suoi server MCP.
 

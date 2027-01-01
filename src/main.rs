@@ -81,6 +81,12 @@ fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
     Ok((exe, std::env::var_os("POSTILLA_DATI").map(PathBuf::from)))
 }
 
+/// Se un'AI si è mai collegata a questi dati: lo segna `ai.rs`.
+#[tauri::command]
+fn ai_collegata(app: AppHandle) -> Res<bool> {
+    Ok(data(&app, ai::COLLEGATA)?.exists())
+}
+
 /// Installata dallo Store, Postilla sta in una cartella che cambia a ogni versione e non si avvia da fuori, e Windows
 /// tiene i suoi dati in un posto privato. Il comando dichiarato in negozio/AppxManifest.xml è fisso e vede gli stessi dati.
 #[cfg(windows)]
@@ -675,7 +681,7 @@ fn main() {
         })
         .on_window_event(|w, e| if let tauri::WindowEvent::CloseRequested { .. } = e { let _ = ricorda_finestra(w); })
         .invoke_handler(tauri::generate_handler![
-            startup_file, collegamento, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
+            startup_file, collegamento, ai_collegata, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,

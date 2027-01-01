@@ -3,6 +3,7 @@ import "./pdfjs/build/pdf.min.mjs";
 const pdfjs = globalThis.pdfjsLib;
 const { EventBus, PDFFindController, PDFLinkService, PDFViewer } = await import("./pdfjs/web/pdf_viewer.mjs");
 import { MESSAGGI } from "./messaggi.js";
+import { cheFare } from "./consiglio.js";
 import { LINGUE } from "./lingue.js";
 import { S, ricorda, adesso, primoAvvio } from "./stato.js";
 import * as aspetto from "./aspetto.js";
@@ -693,11 +694,11 @@ async function applicaNota(id) {
   if (p === "certa") { if (await modifica.correggi(n)) toast(T`Correzione applicata`, { button: T`Annulla`, run: () => replay(true) }); }
   else if (p) { active = id; reveal(id); paintActive(); await modifica.proponi(n); }
 }
-/** «Applica» in alto: mette nel testo le correzioni pronte; se non ce ne sono, prepara le note da dare all'AI. */
+/** «Applica» in alto: mette nel testo le correzioni pronte; se non ce ne sono, aiuta a darle le note: vedi consiglio.js. */
 async function applicaAI() {
   if (!pdf || applicando || !(await commit())) return;
   const { path } = doc, pronte = sorted(notes.filter(proposta)), certe = pronte.filter(n => proposta(n) === "certa");
-  if (WEB || !pronte.length) return copyForAI();
+  if (WEB || !pronte.length) return chiediAI();
   if (!certe.length) return applicaNota(pronte[0].id);
   let fatte = 0;
   applicando = true;
@@ -713,6 +714,17 @@ async function applicaAI() {
   const testo = fatte === 1 ? T`Correzione applicata` : T`${fatte} correzioni applicate. Ctrl+Z le annulla una alla volta`;
   toast(restano ? testo + "\n" + (restano === 1 ? T`1 è da controllare: premi Applica sulla sua nota` : T`${restano} sono da controllare: premi Applica sulla loro nota`) : testo, fatte === 1 ? { button: T`Annulla`, run: () => replay(true) } : {});
 }
+async function chiediAI() {
+  const aperte = notes.filter(n => n.stato !== "risolta"), collegata = !WEB && await invoke("ai_collegata").catch(() => false);
+  const che = cheFare({ web: WEB, collegata, copia: S.copiaNote, aperte });
+  if (che === "scrivi") return toast(T`Non ci sono note aperte. Seleziona un passaggio e scrivi una nota: poi la tua AI può risponderti.`, { lungo: true });
+  if (che !== "consiglio") return copyForAI({ chiedi: T`Chiedi alla tua AI di rispondere alle note di Postilla. Le ho anche copiate, se preferisci incollarle nella sua chat.`,
+    leggi: T`Le note aperte hanno già una risposta: la trovi accanto al testo. Le ho copiate, se vuoi chiedere altro alla tua AI.` }[che]);
+  $("consnote").hidden = $("conscopia").hidden = !aperte.length; $("consvuoto").hidden = !!aperte.length;
+  $("consiglio").showModal(); $("conscoll").focus();
+}
+$("conscoll").onclick = () => { $("consiglio").close(); collega(); };
+$("conscopia").onclick = () => { $("consiglio").close(); S.copiaNote = true; ricorda(); copyForAI(); }; // d'ora in poi le copia subito
 
 // ------------------------------------------------------------ disegno di evidenziazioni e margine
 const el = (cls, text) => { const e = document.createElement("div"); e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1292,12 +1304,14 @@ function aiText(list) {
   return righe.filter(r => r !== false).join("\n") + "\n";
 }
 const sorted = l => l.map(n => ({ n, y: screenRects(n)[0]?.y ?? 0 })).sort((a, b) => a.n.pagina - b.n.pagina || a.y - b.y).map(x => x.n);
-async function copyForAI() {
+/** `detto`: che cosa dire invece del solito avviso. */
+async function copyForAI(detto) {
   if (!pdf || (draft && !(await commit()))) return;
   const list = sorted(notes.filter(n => n.stato !== "risolta"));
   if (!list.length) return toast("Non ci sono note aperte da copiare.");
   try { await navigator.clipboard.writeText(aiText(list)); }
-  catch { return toast("Il browser non mi ha lasciato copiare.", { err: true, button: "Copia", run: copyForAI }); }
+  catch { return toast("Il browser non mi ha lasciato copiare.", { err: true, button: "Copia", run: () => copyForAI(detto) }); }
+  if (detto) return toast(detto, { lungo: true });
   toast(list.length === 1 ? T`1 nota copiata: incolla nella chat dell'AI.` : T`${list.length} note copiate: incolla nella chat dell'AI.`, WEB ? {} : { button: T`Collega la tua AI`, run: collega });
 }
 // Collega: un messaggio che dice all'AI dell'utente come aggiungere Postilla ai suoi strumenti. Il resto è in src/ai.rs.
@@ -1498,7 +1512,7 @@ modifica.avvia({ disegnaModi, box, viewer, pageBox, toView, where, locale, toast
 
 // ------------------------------------------------------------ varie
 let toastTimer;
-function toast(msg, { err = false, button, run, resta = false, breve = false } = {}) {
+function toast(msg, { err = false, button, run, resta = false, breve = false, lungo = false } = {}) {
   if (err) segnala.errore(msg);
   $("toasttxt").textContent = tr(msg);
   $("toast").classList.toggle("err", err);
@@ -1506,7 +1520,7 @@ function toast(msg, { err = false, button, run, resta = false, breve = false } =
   $("toastbtn").onclick = () => { $("toast").hidden = true; run?.(); };
   $("toast").hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $("toast").hidden = true; }, resta ? 60000 : err ? 12000 : breve ? 2000 : 4500);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, resta ? 60000 : err || lungo ? 12000 : breve ? 2000 : 4500);
 }
 $("toast").onclick = () => { $("toast").hidden = true; };
 $("open").onclick = $("open2").onclick = pick;
