@@ -155,9 +155,13 @@ jobs:
           spctl --status || true
           xattr -r -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$APP"
           spctl --assess --type execute -vv "$APP" || true
-          open "$APP" || true; foto avviso 10
-          open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security" || true; foto impostazioni 10
-          pkill -x postilla || true; pkill -x "System Settings" || true; killall CoreServicesUIAgent || true
+          open "$APP" &                                         # in sottofondo: aspetta finché l'avviso non si chiude
+          foto avviso 15
+          if pgrep -x postilla; then echo "Il Mac non l'ha fermata: le istruzioni per il sito non servirebbero"; exit 1; fi
+          osascript -e 'tell application "System Events" to key code 53' & sleep 3    # Esc chiude l'avviso
+          foto avviso-chiuso 1
+          open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security" & foto impostazioni 15
+          pkill -x "System Settings" || true; killall CoreServicesUIAgent || true; pkill -x open || true; sleep 3
           # Dopo «Apri comunque» il segno non conta più: qui si toglie
           xattr -dr com.apple.quarantine "$APP"
           node --input-type=module -e '
