@@ -14,7 +14,7 @@ Gratis per uso personale. macOS 14 o successivo, processore Apple o Intel. Apre 
 La prima volta:
 
 1. Apri `Postilla.dmg` e trascina Postilla nella cartella Applicazioni.
-2. Apri Postilla. Il Mac avvisa che Apple non può verificarla: premi **Fine**.
+2. Apri Postilla. Il Mac avvisa che Apple non può verificarla: premi **Fine**, non il pulsante blu «Sposta nel Cestino».
 3. Vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e premi **Apri comunque**. Il pulsante resta per circa un'ora.
 4. Conferma con **Apri comunque** o **Apri** e, se la chiede, con la password del Mac. Poi si apre normalmente.
 
@@ -28,7 +28,7 @@ Free for personal use. macOS 14 or later, Apple silicon or Intel. Opens PDFs: sa
 The first time:
 
 1. Open `Postilla.dmg` and drag Postilla to the Applications folder.
-2. Open Postilla. Your Mac warns that Apple cannot check it: click **Done**.
+2. Open Postilla. Your Mac warns that Apple could not verify it: click **Done**, not the blue “Move to Trash” button.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. The button stays there for about an hour.
 4. Confirm with **Open Anyway** or **Open** and, if asked, your Mac password. After that it opens normally.
 
@@ -42,7 +42,7 @@ Gratis para uso personal. macOS 14 o posterior, chip de Apple o Intel. Abre arch
 La primera vez:
 
 1. Abre `Postilla.dmg` y arrastra Postilla a la carpeta Aplicaciones.
-2. Abre Postilla. El Mac avisa de que Apple no puede comprobarla: pulsa **Aceptar**.
+2. Abre Postilla. El Mac avisa de que Apple no puede comprobarla: pulsa **Aceptar**, no el botón azul «Mover a la Papelera».
 3. Ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el final y pulsa **Abrir igualmente**. El botón está disponible durante una hora, aproximadamente.
 4. Confirma con **Abrir igualmente** o **Abrir** y, si la pide, con la contraseña del Mac. Después se abre con normalidad.
 
@@ -56,7 +56,7 @@ Gratuit pour un usage personnel. macOS 14 ou version ultérieure, puce Apple ou 
 La première fois :
 
 1. Ouvrez `Postilla.dmg` et faites glisser Postilla dans le dossier Applications.
-2. Ouvrez Postilla. Le Mac signale qu'Apple ne peut pas la vérifier : cliquez sur **OK**.
+2. Ouvrez Postilla. Le Mac signale qu'Apple ne peut pas la vérifier : cliquez sur **OK**, pas sur le bouton bleu « Placer dans la corbeille ».
 3. Allez dans **Réglages Système → Confidentialité et sécurité**, faites défiler vers le bas et cliquez sur **Ouvrir quand même**. Le bouton reste disponible pendant environ une heure.
 4. Confirmez avec **Ouvrir quand même** ou **Ouvrir** et, si le Mac le demande, avec son mot de passe. Ensuite, l'application s'ouvre normalement.
 
@@ -70,7 +70,7 @@ Kostenlos für die private Nutzung. macOS 14 oder neuer, Apple-Chip oder Intel. 
 Beim ersten Mal:
 
 1. Öffnen Sie `Postilla.dmg` und ziehen Sie Postilla in den Ordner „Programme“.
-2. Öffnen Sie Postilla. Der Mac meldet, dass Apple die App nicht überprüfen kann: Klicken Sie auf **Fertig**.
+2. Öffnen Sie Postilla. Der Mac meldet, dass Apple die App nicht überprüfen kann: Klicken Sie auf **Fertig**, nicht auf die blaue Taste „In den Papierkorb bewegen“.
 3. Öffnen Sie **Systemeinstellungen → Datenschutz und Sicherheit**, scrollen Sie nach unten und klicken Sie auf **Dennoch öffnen**. Die Taste ist etwa eine Stunde lang verfügbar.
 4. Bestätigen Sie mit **Dennoch öffnen** oder **Öffnen** und, falls verlangt, mit dem Passwort des Mac. Danach öffnet sich die App normal.
 
@@ -84,7 +84,7 @@ Grátis para uso pessoal. macOS 14 ou posterior, chip da Apple ou Intel. Abre PD
 Na primeira vez:
 
 1. Abra `Postilla.dmg` e arraste o Postilla para a pasta Aplicativos.
-2. Abra o Postilla. O Mac avisa que a Apple não pode verificá-lo: clique em **OK**.
+2. Abra o Postilla. O Mac avisa que a Apple não pode verificá-lo: clique em **OK**, não no botão azul “Mover para o Lixo”.
 3. Vá em **Ajustes do Sistema → Privacidade e Segurança**, role para baixo e clique em **Abrir Mesmo Assim**. O botão fica disponível por cerca de uma hora.
 4. Confirme com **Abrir Mesmo Assim** ou **Abrir** e, se for pedida, com a senha do Mac. Depois ele abre normalmente.
 

@@ -42,7 +42,7 @@ Il programma per Windows è quello completo. La versione web ha la stessa interf
 1. Dalla pagina **Releases** di questa repo scarica `Postilla.exe`.
 2. Aprilo: non serve installazione. Al primo avvio Windows può avvisare che l'autore è sconosciuto, perché il file non è firmato: **Ulteriori informazioni → Esegui comunque**.
 
-Per il Mac scarica `Postilla.dmg` dalla versione più recente che lo contiene, aprilo e trascina Postilla nella cartella Applicazioni. Apple non l'ha verificata, quindi al primo avvio il Mac la blocca: premi **Fine**, poi in **Impostazioni di Sistema → Privacy e sicurezza**, in basso, scegli **Apri comunque**.
+Per il Mac scarica `Postilla.dmg` dalla versione più recente che lo contiene, aprilo e trascina Postilla nella cartella Applicazioni. Apple non l'ha verificata, quindi al primo avvio il Mac la blocca: premi **Fine** (non «Sposta nel Cestino»), poi in **Impostazioni di Sistema → Privacy e sicurezza**, in basso, scegli **Apri comunque**.
 
 Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 

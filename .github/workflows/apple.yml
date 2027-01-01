@@ -157,17 +157,18 @@ jobs:
           spctl --assess --type execute -vv "$APP" || true
           open "$APP" &                                         # in sottofondo: aspetta finché l'avviso non si chiude
           foto avviso 15
-          if pgrep -x postilla; then echo "Il Mac non l'ha fermata: le istruzioni per il sito non servirebbero"; exit 1; fi
+          # Il processo c'è, ma il Mac lo tiene fermo dietro l'avviso: se fosse partito avrebbe creato la cartella dei dati
+          test ! -e ~/"Library/Application Support/it.postilla"
           osascript -e 'tell application "System Events" to key code 53' & sleep 3    # Esc chiude l'avviso
           foto avviso-chiuso 1
           open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security" & foto impostazioni 15
-          pkill -x "System Settings" || true; killall CoreServicesUIAgent || true; pkill -x open || true; sleep 3
+          pkill -x "System Settings" || true; killall CoreServicesUIAgent || true; pkill -x open || true; pkill -9 -x postilla || true; sleep 3
           # Dopo «Apri comunque» il segno non conta più: qui si toglie
           xattr -dr com.apple.quarantine "$APP"
           node --input-type=module -e '
             import { PDFDocument } from "./ui/pdflib/pdf-lib.esm.min.js"; import { writeFileSync } from "node:fs";
             const d = await PDFDocument.create(); d.addPage([595, 842]).drawText("Scaricata dal sito", { x: 60, y: 760, size: 20 }); writeFileSync("foto/Prova.pdf", await d.save());'
-          open -a "$APP" foto/Prova.pdf --args -AppleLanguages "(it)"; foto documento 15; pgrep -x postilla; pkill -x postilla
+          open -a "$APP" foto/Prova.pdf --args -AppleLanguages "(it)"; foto documento 15; pgrep -x postilla; test -e ~/"Library/Application Support/it.postilla"; pkill -x postilla
           CHIEDI='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"prova","version":"1"}}}'
           for A in arm64 x86_64; do
             if arch "-$A" /usr/bin/true; then echo "$CHIEDI" | arch "-$A" "$BIN" ai | tee "$A.txt"; grep -q '"serverInfo"' "$A.txt"
