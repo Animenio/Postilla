@@ -60,7 +60,7 @@ Il cinese tradizionale (Taiwan, Hong Kong) non c'è ancora: lì Postilla e la sc
 | Search terms | Termini di ricerca | non serve |
 | Keywords | non serve | Keywords |
 
-Le schede per Apple vanno riviste prima dell'invio: su Mac i file Word e la traduzione potrebbero funzionare in modo diverso, e le schermate vanno rifatte con la finestra del Mac.
+Per il Mac App Store valgono le schede in `appstore/`, senza i file Word: vedi [APPLE.md](APPLE.md).
 
 ## Uguale per tutte le lingue
 
