@@ -32,7 +32,8 @@ Postilla non contiene un'AI e non è legata a un servizio: usi quella che prefer
 | Windows 11 (64 bit) | Sì. Per i file Word serve Microsoft Word installato |
 | Windows 10 | Dovrebbe funzionare, ma non è stata provata |
 | iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF, con note, Modifica e Ricerca. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
-| Mac, Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
+| Mac (macOS 14 o successivo) | Sì, con processore Apple o Intel: solo PDF, i Word vanno prima salvati come PDF. Provata sui Mac di GitHub |
+| Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
 
 Il programma per Windows è quello completo. La versione web ha la stessa interfaccia, adattata al dito, ma non apre i Word e non traduce: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 
@@ -40,6 +41,8 @@ Il programma per Windows è quello completo. La versione web ha la stessa interf
 
 1. Dalla pagina **Releases** di questa repo scarica `Postilla.exe`.
 2. Aprilo: non serve installazione. Al primo avvio Windows può avvisare che l'autore è sconosciuto, perché il file non è firmato: **Ulteriori informazioni → Esegui comunque**.
+
+Per il Mac scarica `Postilla.dmg` dalla versione più recente che lo contiene, aprilo e trascina Postilla nella cartella Applicazioni. Apple non l'ha verificata, quindi al primo avvio il Mac la blocca: premi **Fine**, poi in **Impostazioni di Sistema → Privacy e sicurezza**, in basso, scegli **Apri comunque**.
 
 Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 

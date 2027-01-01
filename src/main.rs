@@ -625,6 +625,8 @@ fn apri_pagina(quale: String) -> Res<()> {
         // La licenza di questa versione, anche se quella delle versioni dopo sarà diversa.
         "licenza" => concat!("https://github.com/Animenio/Postilla/blob/v", env!("CARGO_PKG_VERSION"), "/LICENZA.md"),
         "licenza-en" => concat!("https://github.com/Animenio/Postilla/blob/v", env!("CARGO_PKG_VERSION"), "/LICENSE.md"),
+        // «latest» è l'ultima per Windows: quella per Mac può essere un'altra.
+        "versioni" if cfg!(target_os = "macos") => "https://github.com/Animenio/Postilla/releases",
         "versioni" => "https://github.com/Animenio/Postilla/releases/latest",
         "codice" => "https://github.com/Animenio/Postilla",
         _ => return Err("Pagina non prevista".into()),

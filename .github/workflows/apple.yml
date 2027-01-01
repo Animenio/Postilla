@@ -125,6 +125,56 @@ jobs:
           path: |
             foto
             target/debug/bundle/macos
+  # Il file da scaricare dal sito: vedi mac/scarica.sh. Resta tra i risultati della prova, non si pubblica da solo.
+  scarica:
+    if: github.ref == 'refs/heads/mac'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node web/mac.mjs
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npx --yes @tauri-apps/cli@2 build --bundles app --target universal-apple-darwin
+      - run: mac/scarica.sh target/universal-apple-darwin/release/bundle/macos/Postilla.app target/scarica
+      - name: Come chi la scarica
+        timeout-minutes: 8
+        run: |
+          mkdir -p foto; APP=/Applications/Postilla.app; BIN="$APP/Contents/MacOS/postilla"
+          foto() { sleep "$2"; screencapture -x "foto/$1.png"; }
+          hdiutil attach -nobrowse target/scarica/Postilla.dmg; ls -la /Volumes/Postilla
+          test "$(readlink /Volumes/Postilla/Applications)" = /Applications
+          ditto /Volumes/Postilla/Postilla.app "$APP"; hdiutil detach /Volumes/Postilla
+          codesign --verify --strict --verbose=2 "$APP"        # integra anche dopo la copia, quindi non «danneggiata»
+          test "$(lipo -archs "$BIN" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$(node -p 'require("./tauri.conf.json").version')"
+          # Il segno che il browser mette su ciò che si scarica: il Mac deve fermarla, e si fotografa che cosa dice
+          spctl --status || true
+          xattr -r -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$APP"
+          spctl --assess --type execute -vv "$APP" || true
+          open "$APP" || true; foto avviso 10
+          open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security" || true; foto impostazioni 10
+          pkill -x postilla || true; pkill -x "System Settings" || true; killall CoreServicesUIAgent || true
+          # Dopo «Apri comunque» il segno non conta più: qui si toglie
+          xattr -dr com.apple.quarantine "$APP"
+          node --input-type=module -e '
+            import { PDFDocument } from "./ui/pdflib/pdf-lib.esm.min.js"; import { writeFileSync } from "node:fs";
+            const d = await PDFDocument.create(); d.addPage([595, 842]).drawText("Scaricata dal sito", { x: 60, y: 760, size: 20 }); writeFileSync("foto/Prova.pdf", await d.save());'
+          open -a "$APP" foto/Prova.pdf --args -AppleLanguages "(it)"; foto documento 15; pgrep -x postilla; pkill -x postilla
+          CHIEDI='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"prova","version":"1"}}}'
+          for A in arm64 x86_64; do
+            if arch "-$A" /usr/bin/true; then echo "$CHIEDI" | arch "-$A" "$BIN" ai | tee "$A.txt"; grep -q '"serverInfo"' "$A.txt"
+            else echo "::warning::Questo Mac non fa girare $A: parte non provata"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scarica
+          path: |
+            foto
+            target/scarica/Postilla.dmg
   iphone:
     if: github.ref != 'refs/heads/mac'
     runs-on: macos-latest
