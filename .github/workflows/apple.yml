@@ -135,6 +135,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Il file per provare Word si legge e si compila
+        run: |
+          F="mac/prova-word/Prova Word.applescript"; osacompile -o /tmp/prova.scpt "$F"; osacompile -l JavaScript -o /tmp/word.scpt mac/prova-word/prova.js
+          for C in "testoShell prova.sh" "testoWord prova.js"; do set -- $C
+            osascript -e "$1 of (load script POSIX file \"/tmp/prova.scpt\")" | tr '\r' '\n' > "/tmp/$2"; diff <(cat "mac/prova-word/$2"; echo) "/tmp/$2"; done
+          osascript -e 'documento of (load script POSIX file "/tmp/prova.scpt")' | base64 -D > /tmp/prova.docx; unzip -t /tmp/prova.docx
+          test "$(bash /tmp/prova.sh info)" = manca; cat /tmp/risultato.txt      # qui Word non c'è
       - run: node web/mac.mjs
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: npx --yes @tauri-apps/cli@2 build --bundles app --target aarch64-apple-darwin
