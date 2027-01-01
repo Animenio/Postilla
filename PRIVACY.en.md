@@ -1,10 +1,12 @@
 # Postilla privacy policy
 
-Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
+Last updated: 1 January 2027 · [Versione italiana](PRIVACY.md)
 
 **Postilla does not collect personal data.** It has no accounts, advertising, usage statistics or tracking. The developer does not receive your documents, your notes or information about how you use the app, except for what you choose to send.
 
 ## What stays on your device
+
+On a Mac, the data that is in `%APPDATA%\it.postilla.app` below is in `~/Library/Application Support/it.postilla`.
 
 - **Documents**: Postilla reads only the ones you open, and changes their text only when you use "Edit" or "Apply". If you agree to the search on your PC, it reads the names and dates of the PDF and Word files in the folders you choose, not their contents. You can withdraw consent from the same window. For the documents of a research project, and for files that might be the ones you moved, it also computes a fingerprint, to recognise them.
 - **Notes, evidence and versions**: they are kept in files next to the document (`.note.json`, `.ricerca.json` and `.postilla`). In the web version they are kept in the browser's storage.
@@ -14,17 +16,17 @@ Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
 - **Coding by several researchers**: frozen or imported codings and the decisions made in the comparison are kept in the same folder, in `<project>.codifiche` (on the web, in the browser's storage). A `.postilla-codifica` file contains quotes, notes, the researcher code, times and the history of changes: look at it before giving it to anyone. With independent coding, Postilla writes every change to your evidence in the `.ricerca.json` file, with date and code. Hiding other people's evidence is meant to avoid being influenced; it is not a protection: anyone who has the files can read them.
 - **Working time**: if you turn it on, Postilla counts how long you work on a document and writes it in its `.ricerca.json` file. It does not record what you press or what you look at.
 - **Copies and exports**: the copy of a project (`.postilla-ricerca`) and the exports contain quotes, notes, the researcher code and times; the copy also contains the documents, if you ask for it. Look at them before giving them to anyone.
-- **Cloud folders (Windows only)**: when you open "Save to the cloud", Postilla looks for the folders of Google Drive, OneDrive and similar services. It reads their location, not their contents.
+- **Cloud folders (Windows and Mac)**: when you open "Save to the cloud", Postilla looks for the folders of Google Drive, OneDrive and similar services. It reads their location, not their contents.
 - **Preferences**: language, style, window position, last position, open and recent documents, the name you choose for comments, the note or evidence you are writing, categories and researcher code, and the Undo history, which may contain the text of notes and evidence. On Windows they are kept in `%APPDATA%\it.postilla.app`.
 - **Evidence you ask your AI to find**: the text you offered it, the categories and the suggested passages are kept in `%APPDATA%\it.postilla.app\richieste-ai` (on the web, in the browser's storage) until you have accepted or discarded them all, or until you withdraw the request.
-- **Report in progress (Windows only)**: if you ask your AI to help you report a problem, the text is kept in `%APPDATA%\it.postilla.app\segnalazione.json` until you send it.
+- **Report in progress (Windows and Mac)**: if you ask your AI to help you report a problem, the text is kept in `%APPDATA%\it.postilla.app\segnalazione.json` until you send it.
 - **Light sensor**: if you turn on "Auto", the reading is used only to adjust the theme and is not stored.
 
 ## When Postilla uses the network
 
-- **Translation (Windows only)**: it downloads from Mozilla the list of languages and, when you ask, the models. Translation happens on your PC: the text is not sent. Mozilla receives the technical data of every connection, such as the IP address: see [its privacy notice](https://www.mozilla.org/privacy/).
+- **Translation (Windows and Mac)**: it downloads from Mozilla the list of languages and, when you ask, the models. Translation happens on your PC: the text is not sent. Mozilla receives the technical data of every connection, such as the IP address: see [its privacy notice](https://www.mozilla.org/privacy/).
 - **Web version**: the page is hosted by GitHub, which receives the technical data of the connection: see [its privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- **Problem reports**: "Report a problem" opens your email program or GitHub with the text already written: Postilla sends nothing, you do. If you leave the box ticked, it adds the version of Postilla and of Windows or the browser, the language, mode, style, window size, type of open document and the latest errors, without paths, file names or quotes: you see them first. The email reaches the developer of Postilla, with your address, and is used only to understand the problem and reply to you. On GitHub the report is public.
+- **Problem reports**: "Report a problem" opens your email program or GitHub with the text already written: Postilla sends nothing, you do. If you leave the box ticked, it adds the version of Postilla and of Windows, the Mac or the browser, the language, mode, style, window size, type of open document and the latest errors, without paths, file names or quotes: you see them first. The email reaches the developer of Postilla, with your address, and is used only to understand the problem and reply to you. On GitHub the report is public.
 - **Suggestions, versions and code**: the buttons in Settings open GitHub in the browser. What you write in suggestions is public. Postilla does not check for updates by itself.
 
 ## Saving to the cloud
@@ -39,7 +41,7 @@ Postilla does not contain an AI and sends nothing to AI services. The "Apply" bu
 
 ## Deleting your data
 
-Delete the note files, the evidence files and the projects next to your documents. On Windows, also delete `Postilla.exe` and the folders `%APPDATA%\it.postilla.app` and `%LOCALAPPDATA%\it.postilla.app`, which contain preferences, temporary copies and downloaded languages. In the web version, delete the site's data from the browser.
+Delete the note files, the evidence files and the projects next to your documents. On Windows, also delete `Postilla.exe` and the folders `%APPDATA%\it.postilla.app` and `%LOCALAPPDATA%\it.postilla.app`, which contain preferences, temporary copies and downloaded languages. On a Mac, delete Postilla and, in your user's `Library` folder, `Application Support/it.postilla`, `Caches/it.postilla` and `WebKit/it.postilla`. In the web version, delete the site's data from the browser.
 
 ## Contact
 
