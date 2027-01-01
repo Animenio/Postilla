@@ -277,6 +277,8 @@ export default {
   "Suggerisci un miglioramento": "Sugerir uma melhoria",
   "Codice su GitHub": "Código no GitHub",
   "Gli altri pulsanti aprono GitHub nel browser. Postilla non controlla gli aggiornamenti da sola.": "Os outros botões abrem o GitHub no navegador. O Postilla não procura atualizações sozinho.",
+  "Licenza": "Licença", "Leggi la licenza": "Ler a licença",
+  "Gratuita per uso personale, studio e ricerca. Anche l'uso professionale è gratuito, finché la licenza professionale non sarà in vendita.": "Gratuito para uso pessoal, estudo e pesquisa. O uso profissional também é gratuito até que a licença profissional esteja à venda.",
   "Componenti di altri": "Componentes de terceiros",
   "PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT o Apache 2.0)": "PDF.js (Apache 2.0), pdf-lib (MIT), Archivo (SIL OFL 1.1), Tauri (MIT ou Apache 2.0)",
   ". Le licenze complete sono nel codice su GitHub.": ". As licenças completas estão no código no GitHub.",

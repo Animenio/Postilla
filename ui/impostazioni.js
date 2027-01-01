@@ -40,7 +40,7 @@ export function avvia(q) {
   // Finché non si scrive nulla resta null: al primo «Salva con nome» Postilla chiede il nome.
   $("imponome").oninput = e => { S.autore = e.target.value.trim(); ricorda(); };
   const pagina = quale => () => invoke("apri_pagina", { quale }).catch(e => q.toast(e, { err: true }));
-  $("impoprivacy").onclick = pagina(LINGUA === "it" ? "privacy" : "privacy-en"); $("impoversioni").onclick = pagina("versioni"); $("impocodice").onclick = pagina("codice"); $("sugg").onclick = pagina("suggerisci");
+  $("impoprivacy").onclick = pagina(LINGUA === "it" ? "privacy" : "privacy-en"); $("impolicenza").onclick = pagina(LINGUA === "it" ? "licenza" : "licenza-en"); $("impoversioni").onclick = pagina("versioni"); $("impocodice").onclick = pagina("codice"); $("sugg").onclick = pagina("suggerisci");
   const esito = t => { $("impoesito").textContent = t; };
   $("impo").onclose = () => esito("");
   $("impocartelle").onclick = () => { $("impo").close(); q.cartelle(); };

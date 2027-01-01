@@ -216,4 +216,8 @@ Il pacchetto per il Microsoft Store si prepara con `negozio/impacchetta.ps1`, op
 - [pdf-lib](https://github.com/cantoo-scribe/pdf-lib) 2.11.1, versione mantenuta da Cantoo, per scrivere nei PDF, licenza MIT, in `ui/pdflib/`
 - [Archivo](https://github.com/Omnibus-Type/Archivo), il carattere dell'interfaccia, SIL Open Font License 1.1, in `ui/font/`
 
-Le licenze complete sono nelle rispettive cartelle.
+Le licenze complete sono nelle rispettive cartelle. I componenti Rust del programma per Windows, con i testi delle loro licenze, sono in [licenze/COMPONENTI.txt](licenze/COMPONENTI.txt): si rifà con `python licenze/crea.py`.
+
+## Licenza
+
+Postilla è gratuita per uso personale, studio e ricerca. Anche l'uso professionale è gratuito, finché la licenza professionale non sarà in vendita. Il codice si può leggere, ma non è open source: non si può rivendere né ripubblicare modificato. Condizioni complete: [LICENZA.md](LICENZA.md) · [English](LICENSE.md)

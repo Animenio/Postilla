@@ -397,9 +397,11 @@ article.idea ul { list-style: none; margin: 6px 0 0 23px; padding: 0 } article.i
 .versione button { border-color: var(--line); padding: 1px 9px; font-size: 13px }
 #versioni .nota { color: var(--dim); padding: 4px 12px 8px }
 
-/* poco posto: le quattro modalità in un menu, poi via lo zoom. Le parole sono più o meno lunghe secondo la lingua: decide barra() in app.js, che misura */
+/* poco posto: le quattro modalità in un menu, poi via lo zoom, poi margini piccoli. Le parole sono più o meno lunghe secondo la lingua: decide barra() in app.js, che misura */
 #bar.poca #modi { display: none } #bar.poca #modo { display: block }
+body:not(.stretto) #bar.poca:not(.corta) #modo { flex: none } /* se il menu si stringe, barra() crede che ci sia posto */
 #bar.minima :is(.group button, #filter) { display: none !important }
+#bar.corta { gap: 0; padding: 0 4px } #bar.corta button { padding-inline: 4px } #bar.corta :is(#modo, #ai) { margin: 0 3px } #bar.corta #pages { margin-right: 0 }
 @media (max-width: 960px) { .invito { margin: -14px 0 0 40px } }
 @media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } .ricerca #main #trads { width: 242px; bottom: 84px } .ricerca #container { right: 270px } #ricercap { width: 270px } #ricercap > header { flex-wrap: wrap } }
 @media (max-width: 760px) { #bar { gap: 0; padding: 0 4px } #bar button { padding-inline: 7px } #pages { margin-right: 4px } }
