@@ -1,6 +1,6 @@
 # Postilla privacy policy
 
-Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
+Last updated: 1 January 2027 · [Versione italiana](PRIVACY.md)
 
 **Postilla does not collect personal data.** It has no accounts, advertising, usage statistics or tracking. The developer does not receive your documents, your notes or information about how you use the app, except for what you choose to send.
 
@@ -28,7 +28,7 @@ The Mac App Store version only sees the files and folders you choose. The permis
 
 - **Translation (Windows and Mac)**: it downloads from Mozilla the list of languages and, when you ask, the models. Translation happens on your PC: the text is not sent. Mozilla receives the technical data of every connection, such as the IP address: see [its privacy notice](https://www.mozilla.org/privacy/).
 - **Web version**: the page is hosted by GitHub, which receives the technical data of the connection: see [its privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- **Problem reports**: "Report a problem" opens your email program or GitHub with the text already written: Postilla sends nothing, you do. If you leave the box ticked, it adds the version of Postilla and of Windows or the browser, the language, mode, style, window size, type of open document and the latest errors, without paths, file names or quotes: you see them first. The email reaches the developer of Postilla, with your address, and is used only to understand the problem and reply to you. On GitHub the report is public.
+- **Problem reports**: "Report a problem" opens your email program or GitHub with the text already written: Postilla sends nothing, you do. If you leave the box ticked, it adds the version of Postilla and of Windows, the Mac or the browser, the language, mode, style, window size, type of open document and the latest errors, without paths, file names or quotes: you see them first. The email reaches the developer of Postilla, with your address, and is used only to understand the problem and reply to you. On GitHub the report is public.
 - **Suggestions, versions and code**: the buttons in Settings open GitHub in the browser. What you write in suggestions is public. Postilla does not check for updates by itself.
 
 ## Saving to the cloud

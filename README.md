@@ -32,17 +32,23 @@ Postilla non contiene un'AI e non è legata a un servizio: usi quella che prefer
 | Windows 11 (64 bit) | Sì. Per i file Word serve Microsoft Word installato |
 | Windows 10 | Dovrebbe funzionare, ma non è stata provata |
 | iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF, con note, Modifica e Ricerca. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
-| Mac (macOS 14 o successivo) | Sì, con processore Apple o Intel: solo PDF, i Word vanno prima salvati come PDF. Provata sui Mac di GitHub |
+| Mac (macOS 14 o successivo) | [Sì](https://github.com/Animenio/Postilla/releases/tag/v1.2.3), con processore Apple o Intel: solo PDF, i Word vanno prima salvati come PDF. Provata finora solo sui Mac di GitHub |
 | Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
 
-Il programma per Windows è quello completo. La versione web ha la stessa interfaccia, adattata al dito, ma non apre i Word e non traduce: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
+Il programma per Windows è quello completo. Quello per Mac non apre i Word. La versione web ha la stessa interfaccia, adattata al dito, ma non apre i Word e non traduce: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 
 ## Installare
 
-1. Dalla pagina **Releases** di questa repo scarica `Postilla.exe`.
+**Windows**
+
+1. Scarica `Postilla.exe` dall'[ultima versione per Windows](https://github.com/Animenio/Postilla/releases/latest).
 2. Aprilo: non serve installazione. Al primo avvio Windows può avvisare che l'autore è sconosciuto, perché il file non è firmato: **Ulteriori informazioni → Esegui comunque**.
 
-Per il Mac scarica `Postilla.dmg` dalla versione più recente che lo contiene, aprilo e trascina Postilla nella cartella Applicazioni. Apple non l'ha verificata, quindi al primo avvio il Mac la blocca: premi **Fine** (non «Sposta nel Cestino»), poi in **Impostazioni di Sistema → Privacy e sicurezza**, in basso, scegli **Apri comunque**.
+**Mac**
+
+1. Scarica [`Postilla.dmg`](https://github.com/Animenio/Postilla/releases/download/v1.2.3/Postilla.dmg), aprilo e trascina Postilla nella cartella Applicazioni.
+2. Apri Postilla. Il Mac avvisa che Apple non può verificarla, perché non è iscritta al suo programma a pagamento: premi **Fine**, non «Sposta nel Cestino».
+3. Vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e premi **Apri comunque**. Il pulsante resta per circa un'ora. Poi si apre normalmente.
 
 Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-iphone-e-ipad).
 
@@ -175,7 +181,7 @@ Hai un'idea? Usa **Suggerisci un miglioramento** in Impostazioni > Informazioni,
 
 ## Limiti
 
-Valgono per la versione Windows; quelli della versione web sono sopra.
+Valgono per la versione Windows; quella per Mac, in più, non apre i Word. Quelli della versione web sono sopra.
 
 - I file Word si vedono come PDF prodotto dal Word installato: senza Word si aprono solo i PDF.
 - Le revisioni (modifiche proposte) presenti nel file Word non sono mostrate. I commenti si leggono solo dai `.docx`, non da `.doc`, `.rtf`, `.odt` o PDF.

@@ -1,6 +1,6 @@
 # Informativa sulla privacy di Postilla
 
-Ultimo aggiornamento: 31 dicembre 2026 · [English version](PRIVACY.en.md)
+Ultimo aggiornamento: 1 gennaio 2027 · [English version](PRIVACY.en.md)
 
 **Postilla non raccoglie dati personali.** Non ha account, pubblicità, statistiche d'uso o tracciamento. Chi la sviluppa non riceve i tuoi documenti, le tue note né informazioni su come la usi, salvo ciò che scegli di inviare.
 
@@ -28,7 +28,7 @@ La versione del Mac App Store vede solo i file e le cartelle che scegli. Il perm
 
 - **Traduzione (Windows e Mac)**: scarica da Mozilla l'elenco delle lingue e, quando lo chiedi, i modelli. La traduzione avviene sul PC: il testo non viene inviato. Mozilla riceve i dati tecnici di ogni collegamento, come l'indirizzo IP: vedi la [sua informativa](https://www.mozilla.org/privacy/).
 - **Versione web**: la pagina è ospitata da GitHub, che riceve i dati tecnici del collegamento: vedi la [sua informativa](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- **Segnalazioni di problemi**: «Segnala un problema» apre il tuo programma di posta o GitHub con il testo già scritto: Postilla non invia nulla, lo fai tu. Se lo lasci spuntato, aggiunge versione di Postilla e di Windows o del browser, lingua, modalità, stile, misura della finestra, tipo di documento aperto e gli ultimi errori, senza percorsi, nomi di file o citazioni: li vedi prima. L'email arriva a chi sviluppa Postilla, con il tuo indirizzo, e serve solo a capire il problema e a risponderti. Su GitHub la segnalazione è pubblica.
+- **Segnalazioni di problemi**: «Segnala un problema» apre il tuo programma di posta o GitHub con il testo già scritto: Postilla non invia nulla, lo fai tu. Se lo lasci spuntato, aggiunge versione di Postilla e di Windows, del Mac o del browser, lingua, modalità, stile, misura della finestra, tipo di documento aperto e gli ultimi errori, senza percorsi, nomi di file o citazioni: li vedi prima. L'email arriva a chi sviluppa Postilla, con il tuo indirizzo, e serve solo a capire il problema e a risponderti. Su GitHub la segnalazione è pubblica.
 - **Suggerimenti, versioni e codice**: i pulsanti in Impostazioni aprono GitHub nel browser. Ciò che scrivi nei suggerimenti è pubblico. Postilla non controlla gli aggiornamenti da sola.
 
 ## Salvare nel cloud
