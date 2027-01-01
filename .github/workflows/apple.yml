@@ -137,8 +137,9 @@ jobs:
           node-version: 24
       - run: node web/mac.mjs
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - run: npx --yes @tauri-apps/cli@2 build --bundles app --target universal-apple-darwin
-      - run: mac/scarica.sh target/universal-apple-darwin/release/bundle/macos/Postilla.app target/scarica
+      - run: npx --yes @tauri-apps/cli@2 build --bundles app --target aarch64-apple-darwin
+      - run: npx --yes @tauri-apps/cli@2 build --no-bundle --target x86_64-apple-darwin
+      - run: mac/scarica.sh target/aarch64-apple-darwin/release/bundle/macos/Postilla.app target/scarica target/x86_64-apple-darwin/release/postilla
       - name: Come chi la scarica
         timeout-minutes: 8
         run: |
