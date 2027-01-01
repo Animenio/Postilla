@@ -961,4 +961,12 @@ export default {
   "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "With your consent, Postilla looks for PDF files in these folders each time it starts. It reads only names and dates, not the content, and nothing leaves the PC. You can withdraw consent here.",
   "PDF, si apre con qualsiasi programma": "PDF, opens in any program",
   "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "On a Mac, Postilla only opens PDFs for now: save this document from Word as a PDF and open that.",
+  // permesso alle cartelle nel Mac App Store
+  "Serve il permesso per una cartella": "Postilla needs permission for a folder",
+  "Continua": "Continue",
+  "Postilla salva note e versioni accanto ai documenti, e il Mac vuole il tuo permesso per la cartella «{}». Nella prossima finestra è già aperta: confermala. Te lo chiede una volta sola.": "Postilla saves notes and versions next to your documents, and your Mac needs your permission for the folder “{}”. It is already open in the next window: just confirm it. You will only be asked once.",
+  "Conferma la cartella «{}»": "Confirm the folder “{}”",
+  "Senza il permesso per la cartella «{}» Postilla non può salvare le note, quindi non apre i suoi documenti.": "Without permission for the folder “{}”, Postilla can't save notes, so it does not open the documents in it.",
+  "Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.": "You chose a different folder: Postilla needs the document's folder, or one that contains it.",
+  "Scegli «Un'altra cartella…», poi quella del tuo cloud: nella finestra del Mac è nella colonna a sinistra.": "Choose “Another folder…”, then your cloud's folder: in the Mac window it is in the left-hand column.",
 };

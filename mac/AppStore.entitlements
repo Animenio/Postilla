@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- L'area protetta, obbligatoria nel Mac App Store, e solo ciò che a Postilla serve -->
+  <key>com.apple.security.app-sandbox</key><true/>
+  <!-- i file e le cartelle che l'utente sceglie, e il loro permesso da un avvio all'altro: vedi src/accesso.rs -->
+  <key>com.apple.security.files.user-selected.read-write</key><true/>
+  <key>com.apple.security.files.bookmarks.app-scope</key><true/>
+  <!-- scaricare le lingue per tradurre -->
+  <key>com.apple.security.network.client</key><true/>
+  <key>com.apple.security.print</key><true/>
+</dict>
+</plist>

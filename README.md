@@ -185,7 +185,7 @@ Valgono per la versione Windows; quelli della versione web sono sopra.
 
 ## Dati
 
-Preferenze, posizioni e modelli stanno in `%APPDATA%\it.postilla.app`; la variabile `POSTILLA_DATI` indica un'altra cartella. Sul Mac stanno in `~/Library/Application Support/it.postilla`.
+Preferenze, posizioni e modelli stanno in `%APPDATA%\it.postilla.app`; la variabile `POSTILLA_DATI` indica un'altra cartella. Sul Mac stanno in `~/Library/Application Support/it.postilla`; nella versione del Mac App Store, che chiede il permesso per ogni cartella, in `~/Library/Containers/it.postilla`.
 
 L'[informativa sulla privacy](PRIVACY.md) spiega che cosa resta sul dispositivo e quando si usa la rete.
 

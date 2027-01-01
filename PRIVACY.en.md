@@ -6,7 +6,9 @@ Last updated: 31 December 2026 · [Versione italiana](PRIVACY.md)
 
 ## What stays on your device
 
-On a Mac, the data that is in `%APPDATA%\it.postilla.app` below is in `~/Library/Application Support/it.postilla`.
+On a Mac, the data that is in `%APPDATA%\it.postilla.app` below is in `~/Library/Application Support/it.postilla`; in the Mac App Store version it is in `~/Library/Containers/it.postilla`.
+
+The Mac App Store version only sees the files and folders you choose. The permission for a folder stays on this Mac, in the file `accessi.json` among that data, and lets Postilla save notes next to your documents without asking every time. If you delete the file, it asks again.
 
 - **Documents**: Postilla reads only the ones you open, and changes their text only when you use "Edit" or "Apply". If you agree to the search on your PC, it reads the names and dates of the PDF and Word files in the folders you choose, not their contents. You can withdraw consent from the same window. For the documents of a research project, and for files that might be the ones you moved, it also computes a fingerprint, to recognise them.
 - **Notes, evidence and versions**: they are kept in files next to the document (`.note.json`, `.ricerca.json` and `.postilla`). In the web version they are kept in the browser's storage.
@@ -41,7 +43,7 @@ Postilla does not contain an AI and sends nothing to AI services. The "Apply" bu
 
 ## Deleting your data
 
-Delete the note files, the evidence files and the projects next to your documents. On Windows, also delete `Postilla.exe` and the folders `%APPDATA%\it.postilla.app` and `%LOCALAPPDATA%\it.postilla.app`, which contain preferences, temporary copies and downloaded languages. On a Mac, delete Postilla and, in your user's `Library` folder, `Application Support/it.postilla`, `Caches/it.postilla` and `WebKit/it.postilla`. In the web version, delete the site's data from the browser.
+Delete the note files, the evidence files and the projects next to your documents. On Windows, also delete `Postilla.exe` and the folders `%APPDATA%\it.postilla.app` and `%LOCALAPPDATA%\it.postilla.app`, which contain preferences, temporary copies and downloaded languages. On a Mac, delete Postilla and, in your user's `Library` folder, `Application Support/it.postilla`, `Caches/it.postilla` and `WebKit/it.postilla`; if you got it from the Mac App Store, `Containers/it.postilla`. In the web version, delete the site's data from the browser.
 
 ## Contact
 

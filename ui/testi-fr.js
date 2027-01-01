@@ -1282,4 +1282,12 @@ export default {
   "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "Avec votre accord, Postilla cherche les PDF dans ces dossiers à chaque démarrage. Il lit seulement les noms et les dates, pas le contenu, et rien ne sort du PC. Vous pouvez retirer votre accord ici.",
   "PDF, si apre con qualsiasi programma": "PDF, s'ouvre avec n'importe quel programme",
   "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "Sur Mac, Postilla n'ouvre que les PDF pour l'instant : enregistrez ce document en PDF depuis Word, puis ouvrez ce PDF.",
+  // permesso alle cartelle nel Mac App Store
+  "Serve il permesso per una cartella": "Une autorisation est nécessaire pour un dossier",
+  "Continua": "Continuer",
+  "Postilla salva note e versioni accanto ai documenti, e il Mac vuole il tuo permesso per la cartella «{}». Nella prossima finestra è già aperta: confermala. Te lo chiede una volta sola.": "Postilla enregistre les notes et les versions à côté des documents, et le Mac a besoin de votre autorisation pour le dossier « {} ». Il est déjà ouvert dans la fenêtre suivante : confirmez-le. Cela ne vous sera demandé qu'une fois.",
+  "Conferma la cartella «{}»": "Confirmez le dossier « {} »",
+  "Senza il permesso per la cartella «{}» Postilla non può salvare le note, quindi non apre i suoi documenti.": "Sans autorisation pour le dossier « {} », Postilla ne peut pas enregistrer les notes et n'ouvre donc pas ses documents.",
+  "Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.": "Vous avez choisi un autre dossier : il faut celui du document, ou un dossier qui le contient.",
+  "Scegli «Un'altra cartella…», poi quella del tuo cloud: nella finestra del Mac è nella colonna a sinistra.": "Choisissez « Un autre dossier… », puis celui de votre cloud : dans la fenêtre du Mac, il est dans la colonne de gauche.",
 };

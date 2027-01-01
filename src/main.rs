@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accesso;
 mod ai;
 mod appstate;
 mod cloud;
@@ -110,6 +111,7 @@ fn dallo_store() -> Option<PathBuf> {
 fn dallo_store() -> Option<PathBuf> { None }
 
 /// Un programma avviato da un'altra app dello Store ne eredita il nome: vale solo quello di Postilla.
+#[cfg(any(windows, test))]
 fn comando(famiglia: &str, locale: &Path) -> Option<PathBuf> {
     famiglia.rsplit_once('_').filter(|(n, _)| n.split('.').any(|p| p == "Postilla"))
         .map(|_| locale.join(r"Microsoft\WindowsApps").join(famiglia).join("postilla.exe"))
@@ -160,6 +162,28 @@ fn import_comments(path: &Path, bytes: &[u8]) -> Res<usize> {
     let mut new = 0;
     store::update(path, |v| { new = comments::merge(v, found).0; Ok(()) })?;
     Ok(new)
+}
+
+/// Questa copia viene dal Mac App Store: vede solo le cartelle che l'utente sceglie, e si aggiorna da lì.
+#[tauri::command]
+fn protetta() -> bool { accesso::protetta() }
+
+/// Le cartelle da chiedere per lavorare su questi file, senza ripetizioni.
+#[tauri::command]
+async fn manca_accesso(paths: Vec<PathBuf>) -> Res<Vec<PathBuf>> {
+    blocking(move || { let mut l: Vec<_> = paths.iter().filter_map(|p| accesso::manca(p)).collect(); l.sort(); l.dedup(); Ok(l) }).await
+}
+
+/// Fa confermare una cartella nella finestra del Mac, l'unico modo di averne il permesso. `false` se si annulla.
+#[tauri::command]
+async fn chiedi_accesso(app: AppHandle, cartella: PathBuf, titolo: String) -> Res<bool> {
+    let Some(f) = rfd::AsyncFileDialog::new().set_title(titolo).set_directory(&cartella).pick_folder().await else { return Ok(false) };
+    let dati = data(&app, "")?;
+    blocking(move || {
+        accesso::ricorda(&dati, f.path());
+        if accesso::manca(&cartella.join("x")).is_some() { return Err("Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.".into()) }
+        Ok(true)
+    }).await
 }
 
 /// Byte del PDF da mostrare: il file stesso o, per Word, la versione convertita.
@@ -446,7 +470,7 @@ async fn open_project(path: PathBuf) -> Res<(PathBuf, Option<project::Version>)>
 async fn summary(paths: Vec<PathBuf>) -> Res<Vec<(bool, usize, usize)>> {
     blocking(move || Ok(paths.iter().map(|p| {
         let n = store::load(p).unwrap_or_default().note;
-        (p.is_file(), n.iter().filter(|n| n.stato != "risolta").count(), n.len())
+        (p.is_file() || accesso::manca(p).is_some(), n.iter().filter(|n| n.stato != "risolta").count(), n.len())
     }).collect())).await
 }
 
@@ -478,7 +502,11 @@ fn reveal(path: PathBuf) {
         let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
     }
     #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+    if let Some(p) = path.to_str() {
+        use objc2_foundation::{NSArray, NSString, NSURL};
+        let url = NSURL::fileURLWithPath(&NSString::from_str(p));
+        objc2_app_kit::NSWorkspace::sharedWorkspace().activateFileViewerSelectingURLs(&NSArray::from_retained_slice(&[url]));
+    }
 }
 
 /// Una sola finestra per tutti i documenti: un secondo avvio consegna il file alla prima ed esce.
@@ -547,13 +575,16 @@ async fn svuota_copie(app: AppHandle, tieni: Option<String>) -> Res<u64> {
 /// Cartelle proposte per l'elenco dei documenti: si leggono solo dopo il consenso.
 #[tauri::command]
 fn default_folders(app: AppHandle) -> Vec<PathBuf> {
+    if accesso::protetta() { return vec![] } // si leggono solo le cartelle scelte nella finestra del Mac
     let p = app.path();
     [p.desktop_dir(), p.document_dir(), p.download_dir()].into_iter().flatten().filter(|d| d.is_dir()).collect()
 }
 
 #[tauri::command]
-async fn pick_folder() -> Option<PathBuf> {
-    rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())
+async fn pick_folder(app: AppHandle) -> Option<PathBuf> {
+    let p = rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())?;
+    if let Ok(d) = data(&app, "") { accesso::ricorda(&d, &p) }
+    Some(p)
 }
 
 #[tauri::command]
@@ -603,10 +634,14 @@ fn apri_pagina(quale: String) -> Res<()> {
 
 fn apri_indirizzo(url: &str) -> Res<()> {
     #[cfg(target_os = "macos")]
-    let mut c = std::process::Command::new("open");
+    {
+        use objc2_foundation::{NSString, NSURL};
+        let fatto = NSURL::URLWithString(&NSString::from_str(url)).is_some_and(|u| objc2_app_kit::NSWorkspace::sharedWorkspace().openURL(&u));
+        if fatto { Ok(()) } else { Err("Non riesco ad aprire il browser: l'indirizzo non si apre".into()) }
+    }
     #[cfg(not(target_os = "macos"))]
-    let mut c = { let mut c = std::process::Command::new("rundll32.exe"); c.arg("url.dll,FileProtocolHandler"); c };
-    c.arg(url).spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
+    std::process::Command::new("rundll32.exe").arg("url.dll,FileProtocolHandler").arg(url).spawn()
+        .map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
 }
 
 /// Dove inviare una segnalazione per email; vuoto se non è previsto.
@@ -723,6 +758,7 @@ fn main() {
         })
         .setup(|app| {
             single_instance(app.handle()).unwrap_or_default();
+            if let Ok(d) = data(app.handle(), "") { accesso::riprendi(&d) }
             if cfg!(target_os = "macos") {
                 app.set_menu(menu_mac(app.handle(), &VOCI.map(String::from))?)?;
             }
@@ -757,7 +793,7 @@ fn main() {
             save_research_set, read_research_sets, delete_research_set, pick_research_sets,
             export_research_project, peek_research_project, import_research_project,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie,
-            load_ai, save_ai, posta, segnalazione, invia_segnalazione, menu
+            load_ai, save_ai, posta, segnalazione, invia_segnalazione, menu, protetta, manca_accesso, chiedi_accesso
         ])
         .build(tauri::generate_context!())
         .expect("avvio di Postilla non riuscito")

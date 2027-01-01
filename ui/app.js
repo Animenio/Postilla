@@ -11,6 +11,7 @@ import * as trad from "./traduci.js";
 import "./finestra.js";
 import * as menu from "./menu.js";
 import { WEB, APPLE, MAC, comando, tastoElimina } from "./sistema.js";
+import * as accesso from "./accesso.js";
 import * as segnala from "./segnala.js";
 import { perDocumento } from "./margini.js";
 import { perDocumento as righeDi } from "./righe.js";
@@ -107,7 +108,7 @@ function barra() {
 
 // ------------------------------------------------------------ apertura
 async function openDoc(path, keepScroll = false) {
-  if (!path || (path === doc?.path && !keepScroll) || !(keepScroll ? await commit() : await leave())) return;
+  if (!path || (path === doc?.path && !keepScroll) || !(keepScroll ? await commit() : await leave()) || !(await accesso.consenti([path]))) return;
   const turn = ++opening;
   savePos();
   $("busytxt").textContent = /\.pdf$/i.test(path) ? T`Apro il documento…` : T`Word prepara le pagine… (solo la prima volta)`;
@@ -195,6 +196,7 @@ async function openMany(scelti) {
     if (/\.postilla-codifica$/i.test(p)) { await progetti.codifiche([p]); continue; }
     if (!/\.postilla$/i.test(p)) { paths.push(p); continue; }
     try { // un progetto apre il suo documento, ricreandolo se manca
+      if (!(await accesso.consenti([p]))) continue;
       const [path, v] = await invoke("open_project", { path: p });
       if (v?.posizione) S.pos[path] = v.posizione;
       if (path) paths.push(path);
@@ -1407,7 +1409,7 @@ async function salvaNelCloud() {
   let l;
   try { l = await invoke("cloud_folders"); } catch (e) { return toast(e, { err: true }); }
   const gia = l.find(c => dentro(doc.path, c.cartella));
-  $("nuvinfo").textContent = !l.length ? T`Su questo PC non trovo cartelle di un cloud. Installa il programma del tuo, per esempio «Google Drive per computer», accedi lì e riapri questa finestra.`
+  $("nuvinfo").textContent = accesso.PROTETTA ? T`Scegli «Un'altra cartella…», poi quella del tuo cloud: nella finestra del Mac è nella colonna a sinistra.` : !l.length ? T`Su questo PC non trovo cartelle di un cloud. Installa il programma del tuo, per esempio «Google Drive per computer», accedi lì e riapri questa finestra.`
     : gia ? T`Questo documento è già nella cartella di ${gia.nome}, con le sue note e le versioni.` : "";
   $("nuvinfo").hidden = !$("nuvinfo").textContent;
   $("nuvole").replaceChildren(...[...l, null].map(c => {
@@ -1548,6 +1550,8 @@ $("retry").onclick = async () => { if (await leave()) { await adesso().catch(() 
 $("quit").onclick = () => win.destroy();
 $("undo").onclick = () => replay(true); $("redo").onclick = () => replay(false);
 $("pc").onclick = libreria.apriLibreria;
+accesso.avvia(toast);
+$("impoversioni").hidden = accesso.PROTETTA; // ci pensa l'App Store
 if (MAC) {
   $("invito").textContent = T`Apri un PDF o un progetto, oppure trascinalo qui.`;
   $("impocopie").hidden = $("impocopie").nextElementSibling.hidden = true;
@@ -1586,7 +1590,7 @@ drawHome(); drawTabs();
 libreria.aggiorna().then(drawHome).catch(() => {});
 const daAprire = await invoke("startup_file");
 if (daAprire) openMany([daAprire]);
-else if (S.aperto) {
+else if (S.aperto && await accesso.libero(S.aperto)) { // all'avvio non si chiede nulla
   const w = S.pos[S.aperto];
   await openDoc(S.aperto);
   if (doc && w?.p > 1) toast(`Ripreso da pagina ${w.p}`, { button: "Vai all'inizio", run: () => { box.scrollTop = 0; } });

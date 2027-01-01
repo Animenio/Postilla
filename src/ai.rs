@@ -4,7 +4,7 @@
 //! e gli propone i passaggi (`proposte.rs`): diventano evidenze se li accetta. Se l'utente segnala un problema di Postilla, legge ciò che ha scritto
 //! e ne prepara la segnalazione, che invia lui. Non usa la rete.
 
-use crate::{appstate, proposte, store, text};
+use crate::{accesso, appstate, proposte, store, text};
 use serde_json::{json, Map, Value};
 use std::{fs, io::{BufRead, Read, Write}, path::{Path, PathBuf}};
 use store::Note;
@@ -328,6 +328,7 @@ pub fn servi() {
     for riga in std::io::stdin().lock().lines() {
         let Ok(riga) = riga else { break };
         if riga.trim().is_empty() { continue }
+        accesso::riprendi(&dati);
         if let Some(r) = tratta(&dati, &riga) {
             if writeln!(out, "{r}").and_then(|_| out.flush()).is_err() { break }
         }

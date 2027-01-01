@@ -1282,4 +1282,12 @@ export default {
   "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "동의하면 Postilla가 시작할 때마다 이 폴더에서 PDF를 찾습니다. 내용이 아니라 이름과 날짜만 읽으며, 아무것도 PC 밖으로 나가지 않습니다. 동의는 여기에서 철회할 수 있습니다.",
   "PDF, si apre con qualsiasi programma": "PDF, 어떤 프로그램으로도 열 수 있습니다",
   "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "Mac에서 Postilla는 현재 PDF만 엽니다. Word에서 이 문서를 PDF로 저장한 다음 그 PDF를 여세요.",
+  // permesso alle cartelle nel Mac App Store
+  "Serve il permesso per una cartella": "폴더 접근 권한이 필요합니다",
+  "Continua": "계속",
+  "Postilla salva note e versioni accanto ai documenti, e il Mac vuole il tuo permesso per la cartella «{}». Nella prossima finestra è già aperta: confermala. Te lo chiede una volta sola.": "Postilla는 메모와 버전을 문서 옆에 저장하므로 Mac에서 ‘{}’ 폴더에 대한 권한이 필요합니다. 다음 창에 이미 열려 있으니 그대로 확인하세요. 한 번만 묻습니다.",
+  "Conferma la cartella «{}»": "‘{}’ 폴더 확인",
+  "Senza il permesso per la cartella «{}» Postilla non può salvare le note, quindi non apre i suoi documenti.": "‘{}’ 폴더에 대한 권한이 없으면 메모를 저장할 수 없으므로 Postilla는 그 안의 문서를 열지 않습니다.",
+  "Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.": "다른 폴더를 선택했습니다. 문서가 있는 폴더나 그 폴더를 포함하는 폴더를 선택해야 합니다.",
+  "Scegli «Un'altra cartella…», poi quella del tuo cloud: nella finestra del Mac è nella colonna a sinistra.": "‘다른 폴더…’를 선택한 다음 사용하는 클라우드의 폴더를 선택하세요. Mac 창의 왼쪽 열에 있습니다.",
 };

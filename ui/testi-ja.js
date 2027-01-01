@@ -1282,4 +1282,12 @@ export default {
   "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "同意いただくと、Postilla は起動するたびにこれらのフォルダーで PDF を探します。読むのは名前と日付だけで、内容は読みません。情報が PC の外に出ることもありません。同意はここで取り消せます。",
   "PDF, si apre con qualsiasi programma": "PDF。どのプログラムでも開けます",
   "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "Mac 版の Postilla で開けるのは今のところ PDF だけです。Word でこの文書を PDF として保存し、その PDF を開いてください。",
+  // permesso alle cartelle nel Mac App Store
+  "Serve il permesso per una cartella": "フォルダーへのアクセス許可が必要です",
+  "Continua": "続ける",
+  "Postilla salva note e versioni accanto ai documenti, e il Mac vuole il tuo permesso per la cartella «{}». Nella prossima finestra è già aperta: confermala. Te lo chiede una volta sola.": "Postilla はメモと版を文書と同じ場所に保存するため、Mac でフォルダー「{}」へのアクセス許可が必要です。次のウィンドウではすでに開いているので、そのまま確定してください。確認は一度だけです。",
+  "Conferma la cartella «{}»": "フォルダー「{}」を確定",
+  "Senza il permesso per la cartella «{}» Postilla non può salvare le note, quindi non apre i suoi documenti.": "フォルダー「{}」へのアクセス許可がないとメモを保存できないため、Postilla はその中の文書を開きません。",
+  "Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.": "別のフォルダーが選ばれました。文書のあるフォルダーか、それを含むフォルダーを選んでください。",
+  "Scegli «Un'altra cartella…», poi quella del tuo cloud: nella finestra del Mac è nella colonna a sinistra.": "「別のフォルダー…」を選び、お使いのクラウドのフォルダーを選んでください。Mac のウィンドウの左側の列にあります。",
 };

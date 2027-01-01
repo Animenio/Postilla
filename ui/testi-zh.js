@@ -1282,4 +1282,12 @@ export default {
   "Con il tuo consenso Postilla cerca i PDF in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.": "经你同意，Postilla 每次启动时会在这些文件夹中查找 PDF。它只读取名称和日期，不读取内容，任何信息都不会离开电脑。你可以在这里撤回同意。",
   "PDF, si apre con qualsiasi programma": "PDF，任何程序都能打开",
   "Sul Mac Postilla apre solo PDF, per ora: da Word salva questo documento come PDF e apri quello.": "在 Mac 上，Postilla 目前只能打开 PDF：请在 Word 中将此文档另存为 PDF，然后打开该 PDF。",
+  // permesso alle cartelle nel Mac App Store
+  "Serve il permesso per una cartella": "需要文件夹的访问权限",
+  "Continua": "继续",
+  "Postilla salva note e versioni accanto ai documenti, e il Mac vuole il tuo permesso per la cartella «{}». Nella prossima finestra è già aperta: confermala. Te lo chiede una volta sola.": "Postilla 将笔记和版本保存在文档旁边，因此 Mac 需要你允许访问文件夹“{}”。下一个窗口中已打开该文件夹，确认即可。只会询问一次。",
+  "Conferma la cartella «{}»": "确认文件夹“{}”",
+  "Senza il permesso per la cartella «{}» Postilla non può salvare le note, quindi non apre i suoi documenti.": "没有文件夹“{}”的访问权限，Postilla 无法保存笔记，因此不会打开其中的文档。",
+  "Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.": "你选择了其他文件夹：需要选择文档所在的文件夹，或包含它的文件夹。",
+  "Scegli «Un'altra cartella…», poi quella del tuo cloud: nella finestra del Mac è nella colonna a sinistra.": "请选择“其他文件夹…”，然后选择你的云盘文件夹：在 Mac 窗口的左侧栏中可以找到。",
 };

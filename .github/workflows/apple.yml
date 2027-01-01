@@ -60,6 +60,28 @@ jobs:
           sleep 20; screencapture -x foto/licenza-aperta.png
           pgrep -x Safari                            # se il browser non si è aperto, la prova fallisce
           pkill -x postilla
+      - name: Nell'area protetta del Mac App Store
+        timeout-minutes: 6
+        run: |
+          mac/appstore.sh target/debug/bundle/macos/Postilla.app target/appstore
+          APP="$PWD/target/appstore/Postilla.app"; DATI=~/"Library/Containers/it.postilla/Data/Library/Application Support/it.postilla"
+          codesign -d --entitlements - "$APP"
+          foto() { sleep "$2"; screencapture -x "foto/protetta-$1.png"; }
+          tasto() { osascript -e "tell application \"System Events\" to key code $1"; }
+          chiudi() { osascript -e 'tell application "System Events" to keystroke "q" using command down'; sleep 3; pkill -x postilla || true; sleep 1; }
+          mkdir -p ~/Documenti-prova; cp foto/Prova.pdf ~/Documenti-prova/
+          open -a "$APP" ~/Documenti-prova/Prova.pdf --args -AppleLanguages "(it)"; foto chiede 15
+          test -d "$DATI"                            # i dati stanno nell'area protetta
+          tasto 36; foto finestra 4                  # Continua
+          tasto 36; foto documento 6                 # conferma la cartella, che è già aperta
+          cat "$DATI/accessi.json" | head -c 200     # il permesso è conservato
+          grep -q Documenti-prova "$DATI/accessi.json"
+          chiudi
+          open "$APP" --args -AppleLanguages "(it)"; foto riapre 15   # il documento torna senza chiedere nulla
+          # L'AI, avviata da fuori, vede il documento aperto con lo stesso permesso
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"documenti_aperti","arguments":{}}}' | "$APP/Contents/MacOS/postilla" ai | tee ai-protetta.txt
+          grep -q Prova.pdf ai-protetta.txt
+          chiudi
       - uses: actions/upload-artifact@v7
         if: always()
         with:

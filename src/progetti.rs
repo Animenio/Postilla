@@ -207,9 +207,13 @@ pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool, 
     if crate::ext(out) != EST { return Err(format!("Il progetto di ricerca si salva solo come file .{EST}.")) }
     let mut p = carica(&file(dir, id)?)?;
     let bad = |e: &dyn std::fmt::Display| format!("Esportazione NON riuscita: {e}");
-    let mut tmp = out.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
+    // Nel Mac App Store il permesso vale per `out` soltanto: il provvisorio non può stargli accanto.
+    let protetta = crate::accesso::protetta();
+    let tmp = if protetta { std::env::temp_dir().join(format!("postilla-{}.tmp", std::process::id())) } else {
+        let mut tmp = out.as_os_str().to_owned();
+        tmp.push(".tmp");
+        PathBuf::from(tmp)
+    };
     let fatto = (|| -> Res<usize> {
         let mut z = ZipWriter::new(fs::File::create(&tmp).map_err(|e| bad(&e))?);
         let mut put = |nome: &str, dati: &[u8], m| -> Res<()> {
@@ -241,7 +245,7 @@ pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool, 
         }
         put("progetto.json", &serde_json::to_vec_pretty(&p).map_err(|e| e.to_string())?, CompressionMethod::Deflated)?;
         z.finish().map_err(|e| bad(&e))?.sync_all().map_err(|e| bad(&e))?;
-        fs::rename(&tmp, out).map_err(|e| bad(&e))?;
+        if protetta { fs::copy(&tmp, out).and_then(|_| fs::remove_file(&tmp)) } else { fs::rename(&tmp, out) }.map_err(|e| bad(&e))?;
         Ok(senza)
     })();
     if fatto.is_err() { let _ = fs::remove_file(&tmp); }

@@ -6,7 +6,9 @@ Ultimo aggiornamento: 31 dicembre 2026 · [English version](PRIVACY.en.md)
 
 ## Che cosa resta sul tuo dispositivo
 
-Sul Mac i dati che qui stanno in `%APPDATA%\it.postilla.app` sono in `~/Library/Application Support/it.postilla`.
+Sul Mac i dati che qui stanno in `%APPDATA%\it.postilla.app` sono in `~/Library/Application Support/it.postilla`; nella versione del Mac App Store in `~/Library/Containers/it.postilla`.
+
+La versione del Mac App Store vede solo i file e le cartelle che scegli. Il permesso per una cartella resta su questo Mac, nel file `accessi.json` tra quei dati, e serve a salvare le note accanto ai documenti senza chiedertelo ogni volta. Se elimini il file, te lo chiede di nuovo.
 
 - **Documenti**: Postilla legge solo quelli che apri, e ne cambia il testo solo quando usi «Modifica» o «Applica». Se dai il consenso alla ricerca nel PC, legge nomi e date dei PDF e dei Word nelle cartelle che scegli, non il contenuto. Il consenso si revoca dalla stessa finestra. Dei documenti di un progetto di ricerca, e dei file che potrebbero essere quelli spostati, calcola anche l'impronta, per riconoscerli.
 - **Note, evidenze e versioni**: stanno in file accanto al documento (`.note.json`, `.ricerca.json` e `.postilla`). Nella versione web stanno nell'archivio del browser.
@@ -41,7 +43,7 @@ Postilla non contiene un'AI e non invia nulla a servizi di AI. Il pulsante «App
 
 ## Cancellare i dati
 
-Elimina i file delle note, quelli delle evidenze e i progetti accanto ai documenti. Su Windows elimina anche `Postilla.exe` e le cartelle `%APPDATA%\it.postilla.app` e `%LOCALAPPDATA%\it.postilla.app`, che contengono preferenze, copie temporanee e lingue scaricate. Sul Mac elimina Postilla e, nella cartella `Library` del tuo utente, `Application Support/it.postilla`, `Caches/it.postilla` e `WebKit/it.postilla`. Nella versione web elimina i dati del sito dal browser.
+Elimina i file delle note, quelli delle evidenze e i progetti accanto ai documenti. Su Windows elimina anche `Postilla.exe` e le cartelle `%APPDATA%\it.postilla.app` e `%LOCALAPPDATA%\it.postilla.app`, che contengono preferenze, copie temporanee e lingue scaricate. Sul Mac elimina Postilla e, nella cartella `Library` del tuo utente, `Application Support/it.postilla`, `Caches/it.postilla` e `WebKit/it.postilla`; se l'hai presa dal Mac App Store, `Containers/it.postilla`. Nella versione web elimina i dati del sito dal browser.
 
 ## Contatti
 

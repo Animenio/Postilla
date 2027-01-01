@@ -12,6 +12,7 @@ import { aggiungiIdea, collega, elenco, nomeIdea, scriviIdea, separa, unisci } f
 import { durata, riepilogo } from "./tempo.js";
 const { invoke } = window.__TAURI__.core;
 import { APPLE, MAC, WEB, comando } from "./sistema.js";
+import { consenti } from "./accesso.js";
 const $ = id => document.getElementById(id);
 const crea = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; };
 const conta = (n, uno, tanti) => n === 1 ? uno : tanti;
@@ -234,7 +235,7 @@ function racconta(r) {
   q.toast(righe.join("\n"), { err: !!r.errori.length, resta: !!senza, ...senza && { button: T`Firma come ${archivio.codice(archivio.attivo())}`, run: () => esegui(T`firma`, archivio.firma()) } });
 }
 async function aggiungi(paths) {
-  if (!paths?.length) return;
+  if (!paths?.length || !(await consenti(paths))) return;
   $("pgnumeri").textContent = conta(paths.length, T`Leggo 1 documento…`, T`Leggo ${paths.length} documenti…`);
   try { racconta(await archivio.aggiungi(paths)); } finally { disegna(); }
 }
