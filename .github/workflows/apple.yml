@@ -82,6 +82,42 @@ jobs:
           echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"documenti_aperti","arguments":{}}}' | "$APP/Contents/MacOS/postilla" ai | tee ai-protetta.txt
           grep -q Prova.pdf ai-protetta.txt
           chiudi
+      - name: I salvataggi nell'area protetta
+        timeout-minutes: 6
+        run: |
+          APP="$PWD/target/appstore/Postilla.app"; QUI=~/Documenti-prova; FUORI=~/Altrove; mkdir -p "$FUORI"
+          foto() { sleep "$2"; screencapture -x "foto/salva-$1.png"; }
+          tasti() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
+          ai() { echo "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}" | "$APP/Contents/MacOS/postilla" ai; }
+          chiudi() { tasti 'keystroke "q" using command down'; sleep 3; pkill -x postilla || true; sleep 1; }
+          open "$APP" --args -AppleLanguages "(it)"; foto pronto 12
+          # Una nota: si seleziona il titolo col mouse, si scrive, Invio
+          osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); const m = (t, x) => { $.CGEventPost(0, $.CGEventCreateMouseEvent($(), t, { x, y: 209 }, 0)); delay(0.1); }; m(5, 86); m(1, 86); for (let x = 106; x <= 400; x += 20) m(6, x); m(6, 404); m(2, 404);'
+          foto scrivi 2
+          tasti 'keystroke "Nota di prova"'; tasti 'key code 36'; foto nota 3
+          ls -la "$QUI"; grep -q "Nota di prova" "$QUI/Prova.pdf.note.json"
+          # L'AI, da fuori, scrive la risposta nello stesso file
+          ai rispondi '{"nota":"n1","risposta":"Risposta di prova"}' | tee rispondi.txt; grep -q '"isError":false' rispondi.txt
+          grep -q "Risposta di prova" "$QUI/Prova.pdf.note.json"; foto risposta 5
+          # Una versione, accanto al documento
+          tasti 'keystroke "s" using command down'; foto versione 3
+          unzip -l "$QUI/Prova.pdf.postilla"; unzip -l "$QUI/Prova.pdf.postilla" | grep -q "note/1.json"
+          # Una copia con i commenti, in una cartella di cui Postilla non ha il permesso: lo dà la finestra, solo per quel file
+          tasti 'keystroke "s" using {command down, shift down}'; foto nome 2
+          tasti 'keystroke "Chi prova"'; tasti 'key code 36'; foto copia 4
+          tasti 'keystroke "g" using {command down, shift down}'; sleep 1
+          tasti "keystroke \"$FUORI\""; sleep 1; tasti 'key code 36'; foto dove 2
+          tasti 'key code 36'; foto copiata 5
+          ls -la "$FUORI"; test -z "$(ls "$FUORI" | grep '\.tmp$')"
+          node --input-type=module -e '
+            import { PDFDocument, PDFName } from "./ui/pdflib/pdf-lib.esm.min.js"; import { readFileSync } from "node:fs";
+            const d = await PDFDocument.load(readFileSync(process.argv[1])), a = d.getPage(0).node.Annots(), t = (a?.asArray() ?? []).map(r => d.context.lookup(r).lookup(PDFName.of("Contents"))?.decodeText?.()).join("\n");
+            console.log(t); if (!t.includes("Nota di prova")) process.exit(1);' "$FUORI/Prova.commentato.pdf"
+          test "$(ls "$QUI" | grep -c commentato)" = 0
+          # Dopo un riavvio la nota c'è ancora
+          chiudi; open "$APP" --args -AppleLanguages "(it)"; foto riapre 12
+          ai leggi_note '{}' | tee leggi.txt; grep -q "Nota di prova" leggi.txt; grep -q "Risposta di prova" leggi.txt
+          chiudi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
