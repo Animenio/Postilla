@@ -68,7 +68,7 @@ qualitative coding
 independent validation
 annotate pdf
 thesis review
-word comments
+review comments
 literature review
 # Captions
 - Research

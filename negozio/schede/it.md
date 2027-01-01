@@ -68,7 +68,7 @@ codifica qualitativa
 validazione indipendente
 annotare pdf
 revisione tesi
-commenti word
+note di revisione
 analisi documenti
 # Captions
 - Ricerca

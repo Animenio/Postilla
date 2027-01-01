@@ -64,10 +64,10 @@ Première version dans le Store. Postilla parle dix langues, modifie le texte de
 - Sans compte et sans publicité
 # Search terms
 annoter pdf
-commentaires word
+notes de révision
 relecture
 modifier pdf
-lecteur pdf
+lire pdf
 relire thèse
 codage qualitatif
 # Captions

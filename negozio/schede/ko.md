@@ -64,10 +64,10 @@ Postilla는 독립 프로젝트이며 Microsoft나 여기에 언급된 AI 및 �
 - 계정 불필요, 광고 없음
 # Search terms
 PDF 메모
-Word 댓글
+검토 의견
 교정
 PDF 편집
-PDF 리더
+PDF 읽기
 논문 검토
 질적 코딩
 # Captions

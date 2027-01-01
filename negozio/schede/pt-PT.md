@@ -64,10 +64,10 @@ Primeira versão na loja. O Postilla fala dez idiomas, edita o texto de PDF e Wo
 - Sem conta e sem publicidade
 # Search terms
 anotar pdf
-comentários word
+notas de revisão
 revisão de textos
 editar pdf
-leitor de pdf
+ler pdf
 rever tese
 codificação qualitativa
 # Captions

@@ -64,10 +64,10 @@ Postilla 是独立项目，与 Microsoft 以及文中提到的 AI 和云服务�
 - 无需账户，没有广告
 # Search terms
 PDF 批注
-Word 批注
+审阅意见
 论文审阅
 编辑 PDF
-PDF 阅读器
+阅读 PDF
 校对
 质性编码
 # Captions

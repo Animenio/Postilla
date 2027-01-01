@@ -28,6 +28,8 @@ I video devono avere una traccia audio stereo, anche silenziosa: senza, Microsof
 
 Bastano dieci schede: chi ha un'altra variante della stessa lingua, per esempio lo spagnolo del Messico, vede quella.
 
+**Termini di ricerca**: mai nomi di prodotti altrui, anche se sembrano parole comuni (regola 10.1.3). La 1.2.0 è stata respinta per «word comments»: nelle schede non ci sono più «word» né l'equivalente di «pdf reader».
+
 ## Quale scheda per quale Paese
 
 | Scheda | Lingue da aggiungere in Partner Center | Lingue di App Store Connect | Nome |
@@ -71,6 +73,7 @@ Le schede per Apple vanno riviste prima dell'invio: su Mac i file Word e la trad
 | Mercati | Tutti |
 | Informativa sulla privacy | https://github.com/Animenio/Postilla/blob/main/PRIVACY.en.md (per l'italiano `PRIVACY.md`) |
 | Sito web | https://postillaapp.com/en (in italiano `/it`, e così `/fr`, `/es`, `/de`, `/pt`) |
+| Licenza (Additional license terms) | https://github.com/Animenio/Postilla/blob/main/LICENSE.md (per l'italiano `LICENZA.md`), solo l'indirizzo. Se resta vuoto valgono le condizioni standard di Microsoft, non la licenza di Postilla |
 | Contatto per l'assistenza | https://github.com/Animenio/Postilla/issues |
 | L'app usa dati personali? | Sì, con l'informativa: l'app apre i file dell'utente e tiene il nome da revisore, sul PC |
 | Copia dei dati su OneDrive | No |

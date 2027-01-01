@@ -64,10 +64,10 @@ Postilla は独立したプロジェクトであり、Microsoft や、ここに�
 - アカウント不要、広告なし
 # Search terms
 PDF メモ
-Word コメント
+レビュー コメント
 校正
 PDF 編集
-PDF リーダー
+PDF 閲覧
 論文 添削
 質的コーディング
 # Captions

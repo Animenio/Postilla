@@ -64,10 +64,10 @@ Erste Version im Store. Postilla spricht zehn Sprachen, bearbeitet den Text von 
 - Kein Konto, keine Werbung
 # Search terms
 pdf kommentieren
-word kommentare
+anmerkungen
 korrekturlesen
 pdf bearbeiten
-pdf reader
+pdf lesen
 abschlussarbeit prüfen
 qualitative kodierung
 # Captions

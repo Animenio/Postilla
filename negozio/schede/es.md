@@ -64,10 +64,10 @@ Primera versión en la tienda. Postilla habla diez idiomas, edita el texto de PD
 - Sin cuenta y sin publicidad
 # Search terms
 anotar pdf
-comentarios word
+notas de revisión
 revisión de textos
 editar pdf
-lector pdf
+leer pdf
 revisar tesis
 codificación cualitativa
 # Captions
