@@ -1,0 +1,8 @@
+CFBundleDisplayName = "포스틸라 Postilla";
+CFBundleName = "Postilla";
+NSDesktopFolderUsageDescription = "Postilla는 사용자가 요청할 때 이 폴더의 문서를 열고, 저장하고, 나열합니다.";
+NSDocumentsFolderUsageDescription = "Postilla는 사용자가 요청할 때 이 폴더의 문서를 열고, 저장하고, 나열합니다.";
+NSDownloadsFolderUsageDescription = "Postilla는 사용자가 요청할 때 이 폴더의 문서를 열고, 저장하고, 나열합니다.";
+NSRemovableVolumesUsageDescription = "Postilla는 사용자가 요청할 때 이 폴더의 문서를 열고, 저장하고, 나열합니다.";
+NSNetworkVolumesUsageDescription = "Postilla는 사용자가 요청할 때 이 폴더의 문서를 열고, 저장하고, 나열합니다.";
+NSFileProviderDomainUsageDescription = "Postilla는 사용자가 요청할 때 이 폴더의 문서를 열고, 저장하고, 나열합니다.";

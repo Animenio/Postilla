@@ -256,7 +256,7 @@
   /** Le evidenze di un'altra copia: vince la voce modificata per ultima, nulla si toglie. */
   async function fondi(t, path, nuovi) {
     const qui = await t.leggi("ricerca", path) ?? {}, cambi = {};
-    for (const k of ["schemi", "idee", "evidenze", "codifica", "tempi", "storia"]) cambi[k] = Object.fromEntries(Object.entries(nuovi[k] ?? {}).filter(([id, v]) => { const o = qui[k]?.[id]; return !o || (v.modificata ?? "") > (o.modificata ?? ""); }));
+    for (const k of ["schemi", "idee", "evidenze", "codifica", "tempi", "storia", "appunti"]) cambi[k] = Object.fromEntries(Object.entries(nuovi[k] ?? {}).filter(([id, v]) => { const o = qui[k]?.[id]; return !o || (v.modificata ?? "") > (o.modificata ?? ""); }));
     cambi.documento = Object.fromEntries(Object.entries(nuovi.documento ?? {}).filter(([c]) => qui.documento?.[c] === undefined));
     if (qui.documento?.versioni) { const v = { ...qui.documento.versioni }; for (const [h, x] of Object.entries(nuovi.documento?.versioni ?? {})) if (!v[h]) v[h] = { ...x, n: Object.keys(v).length + 1 }; cambi.documento.versioni = v; }
     await cambiaRicerca(t, path, cambi);
@@ -271,7 +271,7 @@
   /** Di un documento, solo ciò che riguarda un progetto. */
   function solo(d, id) {
     const f = (k, si) => Object.fromEntries(Object.entries(d[k] ?? {}).filter(([i, v]) => si(i, v))), evidenze = f("evidenze", (_, e) => e.progetto === id), l = Object.values(evidenze), idee = new Set(l.flatMap(e => e.idee)), schemi = new Set(l.map(e => e.schema));
-    return { formato: 1, documento: d.documento ?? {}, schemi: f("schemi", i => schemi.has(i)), idee: f("idee", i => idee.has(i)), codifica: f("codifica", i => i === id || i.startsWith(id + "@")), tempi: f("tempi", (_, t) => t.progetto === id), storia: f("storia", (_, s) => s.progetto === id), evidenze };
+    return { formato: 1, documento: d.documento ?? {}, schemi: f("schemi", i => schemi.has(i)), idee: f("idee", i => idee.has(i)), codifica: f("codifica", i => i === id || i.startsWith(id + "@")), tempi: f("tempi", (_, t) => t.progetto === id), storia: f("storia", (_, s) => s.progetto === id), appunti: f("appunti", () => id !== "-"), evidenze };
   }
   const PERSONALI = ["ricercatore", "codifiche", "congelate", "visti", "osservatori", "registro", "tabella", "esporta", "confronto"]; // come in progetti.rs
   const daLeggere = new Map(); // nome -> File scelto da importare

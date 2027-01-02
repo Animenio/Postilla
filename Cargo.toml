@@ -1,9 +1,15 @@
 [package]
 name = "postilla"
-version = "1.2.2"
+version = "1.3.0"
 description = "Lettore di PDF e Word per revisioni veloci: evidenzi, scrivi, l'AI corregge."
 edition = "2021"
 default-run = "postilla"
+
+# L'app per iPhone e iPad: su Windows e Mac è vuota.
+[lib]
+name = "postilla_telefono"
+path = "src/telefono.rs"
+crate-type = ["staticlib", "rlib"]
 
 # postilla-ai è il solo collegamento con l'AI, per l'estensione di Claude Desktop: vedi src/ai.rs e ai/
 [[bin]]
@@ -20,8 +26,7 @@ tauri-build = "2.8"
 [dependencies]
 tauri = { version = "2.13", features = ["custom-protocol"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-rfd = "0.18"
+serde_json = { version = "1", features = ["raw_value"] }
 lopdf = "0.48"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 quick-xml = "0.43"
@@ -31,8 +36,18 @@ ruzstd = "0.9.1"
 sha2 = "0.11.3"
 whatlang = "0.18.0"
 
+[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+rfd = "0.18"
+toml_edit = "0.25" # le impostazioni di ChatGPT e Codex: vedi src/collega.rs
+
+# Già dentro Tauri: qui servono per i permessi alle cartelle e per aprire browser e Finder.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSError", "NSString", "NSURL"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace"] }
+
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = ["Devices_Sensors", "Foundation", "Win32_Storage_FileSystem", "Win32_System_Registry"] }
+windows = { version = "0.62.2", features = ["Devices_Sensors", "Foundation", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_System_Registry"] }
 
 [profile.dev]
 debug = "line-tables-only"

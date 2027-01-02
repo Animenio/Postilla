@@ -1,4 +1,4 @@
-// Dati della ricerca: schema di codifica, metadati ed esportazione. Niente interfaccia: vedi ricerca.js.
+// Dati delle note e della ricerca: schema di codifica, metadati ed esportazione. Niente interfaccia: vedi ricerca.js.
 import { norm, legature } from "./testo.js";
 
 /** Identificativo che resta unico anche riunendo i dati di più computer e ricercatori. */
@@ -58,8 +58,11 @@ export function erroreCampi(campi) {
   return null;
 }
 export const colonnaCampo = c => codiceDi(c.nome).toLowerCase();
+/** Il colore di una nota senza etichetta. */
+export const NEUTRA = "#a5b4cc";
 /** La categoria di un'evidenza: dallo schema in uso o, se lì non c'è più, da quello con cui è stata codificata. */
 export function categoriaDi(e, schema, dati) {
+  if (!e.categoria) return { id: "", nome: "", codice: "", colore: NEUTRA }; // una nota può non avere etichetta
   const in_ = s => s?.categorie.find(c => c.id === e.categoria);
   return in_(schema) ?? in_(dati?.schemi?.[e.schema]) ?? { id: e.categoria, nome: "?", codice: "", colore: "#a5b4cc" };
 }

@@ -43,12 +43,12 @@ export function separa(mondo, { path, id }, idea) {
 }
 /** Lo stesso passaggio contiene anche un'altra idea. */
 export const aggiungiIdea = (mondo, { path, id }) => riassegna(mondo, [{ path, id, idee: [...mondo.get(path).evidenze[id].idee, nuovoId("it")] }]);
-/** Riunisce idee duplicate nella prima. I passaggi restano tutti; `unite` ricorda da quali idee arrivano. */
+/** Riunisce idee duplicate nella prima. Passaggi e testi restano tutti: i testi diversi si mettono uno sotto l'altro. `unite` ricorda da quali idee arrivano. */
 export function unisci(mondo, idee) {
   const [prima, ...altre] = [...new Set(idee)], via = new Set(altre);
   if (!altre.length) return [];
   const nuove = evidenze(mondo).filter(x => x.e.idee.some(i => via.has(i))).map(({ path, id, e }) => ({ path, id, idee: [...new Set(e.idee.map(i => via.has(i) ? prima : i))] }));
-  const v = voce(mondo, prima), testo = v?.testo || altre.map(i => voce(mondo, i)?.testo).find(Boolean);
+  const v = voce(mondo, prima), testo = [...new Set([prima, ...altre].map(i => voce(mondo, i)?.testo).filter(Boolean))].join("\n");
   const unite = [...new Set([...v?.unite ?? [], ...altre, ...altre.flatMap(i => voce(mondo, i)?.unite ?? [])])];
   return riassegna(mondo, nuove, { [prima]: { ...testo && { testo }, unite } });
 }

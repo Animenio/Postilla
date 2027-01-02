@@ -1,0 +1,8 @@
+CFBundleDisplayName = "旁注 Postilla";
+CFBundleName = "Postilla";
+NSDesktopFolderUsageDescription = "仅在你要求时，Postilla 才会打开、保存并列出此文件夹中的文档。";
+NSDocumentsFolderUsageDescription = "仅在你要求时，Postilla 才会打开、保存并列出此文件夹中的文档。";
+NSDownloadsFolderUsageDescription = "仅在你要求时，Postilla 才会打开、保存并列出此文件夹中的文档。";
+NSRemovableVolumesUsageDescription = "仅在你要求时，Postilla 才会打开、保存并列出此文件夹中的文档。";
+NSNetworkVolumesUsageDescription = "仅在你要求时，Postilla 才会打开、保存并列出此文件夹中的文档。";
+NSFileProviderDomainUsageDescription = "仅在你要求时，Postilla 才会打开、保存并列出此文件夹中的文档。";

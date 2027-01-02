@@ -96,8 +96,8 @@ async function traduci(p, f) {
 const el = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; };
 const mb = b => (b / 1e6).toLocaleString(LOC, { maximumFractionDigits: 1 }) + " MB";
 let giro = 0;
-/** Mostra la traduzione in `box`. `dove`: { prima, testo, dopo }, `linguaDoc`: lingua generale del documento. */
-export async function mostra(box, dove, linguaDoc, ridisponi) {
+/** Mostra la traduzione in `box`. `dove`: { prima, testo, dopo }, `linguaDoc`: lingua generale del documento; `chiesta`: se non c'è nulla da tradurre si dice perché. */
+export async function mostra(box, dove, linguaDoc, ridisponi, chiesta = false) {
   const g = ++giro, vivo = () => g === giro;
   let titolo = T`Lingue…`;
   const testa = () => {
@@ -114,7 +114,7 @@ export async function mostra(box, dove, linguaDoc, ridisponi) {
     const da = S.trad.da !== "auto" ? S.trad.da
       : await invoke("detect_lang", { testo: [dove.prima, dove.testo, dove.dopo].join(" ") }) ?? await linguaDoc();
     if (!da) return metti(el("div", "nota", T`Non riconosco la lingua del documento: sceglila da «Lingue…».`));
-    if (da === a) return;
+    if (da === a) return chiesta ? metti(el("div", "nota", T`Questo testo è già in ${lingua(a)}. Per tradurlo in un'altra lingua sceglila da «Lingue…».`)) : undefined;
     titolo = `${lingua(da)} → ${lingua(a)}`;
     const p = await percorso(da, a), mancano = p.filter(x => !x.pronta);
     if (mancano.length) {
@@ -123,7 +123,7 @@ export async function mostra(box, dove, linguaDoc, ridisponi) {
         b.disabled = true; b.textContent = T`Scarico…`;
         try {
           for (const x of mancano) { await invoke("mt_install", { da: x.da, a: x.a }); x.pronta = true; }
-          if (vivo()) mostra(box, dove, linguaDoc, ridisponi);
+          if (vivo()) mostra(box, dove, linguaDoc, ridisponi, chiesta);
         } catch (e) { metti(el("div", "warn", tr(e)), b); b.disabled = false; b.textContent = T`Riprova`; }
       };
       return metti(el("div", "nota", T`Serve il traduttore di Mozilla, una volta sola. Poi funziona senza rete: i testi restano sul PC.`), b);

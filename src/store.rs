@@ -17,6 +17,7 @@ tipo: 'correggi' = correggi il testo; 'dubbio' = il passaggio non è chiaro, ris
 Il testo viene da un PDF: spazi, a capo e trattini di fine riga possono differire dal file sorgente. \
 Dopo aver gestito una nota aggiorna in questo file solo 'stato' (da 'aperta' a 'risolta') \
 e 'risposta' (cosa hai fatto, in una frase). Se non sei sicuro lascia 'aperta' e scrivi il dubbio in 'risposta'. \
+Se il commento non ha senso o non chiede nulla non toccare il testo: scrivi in 'risposta' che la nota si può eliminare. \
 Se c'è 'autore' il commento è di quel revisore, letto dal file Word, e 'integrazione' è l'indicazione dell'utente su come gestirlo: vale più del commento.";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

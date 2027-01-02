@@ -10,7 +10,7 @@ const MAX: usize = 50_000;
 pub struct Entry { pub path: PathBuf, pub nome: String, pub mtime: u64 }
 
 fn skip_dir(name: &str) -> bool {
-    name.starts_with(['.', '$', '~'])
+    name.starts_with(['.', '$', '~']) || name.ends_with(".app") || name.ends_with(".photoslibrary") // sul Mac sono cartelle
         || ["node_modules", "target", "appdata", "__pycache__", "site-packages", "windows"]
             .contains(&&*name.to_lowercase())
 }
@@ -27,6 +27,8 @@ pub fn scan(roots: &[PathBuf]) -> Vec<Entry> {
             let Ok(kind) = e.file_type() else { continue };
             let nome = e.file_name().to_string_lossy().into_owned();
             if kind.is_dir() {
+                // La Libreria di un utente del Mac contiene i dati dei programmi, non documenti.
+                if cfg!(target_os = "macos") && nome == "Library" && dir.parent().is_some_and(|p| p == Path::new("/Users")) { continue }
                 if depth < 14 && !skip_dir(&nome) { stack.push((e.path(), depth + 1)) }
             } else if kind.is_file() && !nome.starts_with("~$") && crate::supported(Path::new(&nome)) {
                 let path = e.path();

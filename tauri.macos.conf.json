@@ -1,0 +1,88 @@
+{
+  "identifier": "it.postilla",
+  "build": {
+    "frontendDist": "web/mac"
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.icns"
+    ],
+    "category": "Productivity",
+    "fileAssociations": [
+      {
+        "ext": [
+          "pdf"
+        ],
+        "contentTypes": [
+          "com.adobe.pdf"
+        ],
+        "name": "PDF",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "postilla"
+        ],
+        "name": "Postilla",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "it.postilla.documento",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "postilla-ricerca"
+        ],
+        "name": "Postilla Research",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "it.postilla.ricerca",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "postilla-codifica"
+        ],
+        "name": "Postilla Coding",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "it.postilla.codifica",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "14.0",
+      "infoPlist": "mac/Info.plist",
+      "files": {
+        "Resources/en.lproj/InfoPlist.strings": "mac/en.lproj/InfoPlist.strings",
+        "Resources/it.lproj/InfoPlist.strings": "mac/it.lproj/InfoPlist.strings",
+        "Resources/es.lproj/InfoPlist.strings": "mac/es.lproj/InfoPlist.strings",
+        "Resources/pt-BR.lproj/InfoPlist.strings": "mac/pt-BR.lproj/InfoPlist.strings",
+        "Resources/pt-PT.lproj/InfoPlist.strings": "mac/pt-PT.lproj/InfoPlist.strings",
+        "Resources/fr.lproj/InfoPlist.strings": "mac/fr.lproj/InfoPlist.strings",
+        "Resources/de.lproj/InfoPlist.strings": "mac/de.lproj/InfoPlist.strings",
+        "Resources/zh-Hans.lproj/InfoPlist.strings": "mac/zh-Hans.lproj/InfoPlist.strings",
+        "Resources/ja.lproj/InfoPlist.strings": "mac/ja.lproj/InfoPlist.strings",
+        "Resources/ko.lproj/InfoPlist.strings": "mac/ko.lproj/InfoPlist.strings"
+      }
+    }
+  }
+}

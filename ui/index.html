@@ -32,12 +32,12 @@
   <span class="grow"></span>
   <button id="areab" class="doc-only solo-tocco" aria-pressed="false" title="Annota una figura o una tabella: poi trascina il dito sull'area">Area</button>
   <span id="modi" class="doc-only" role="group" aria-label="Modalità">
-    <button data-m="lettura" aria-pressed="false" title="Leggi e seleziona senza annotare">Lettura</button><button data-m="revisione" aria-pressed="true" title="Ogni selezione diventa una nota">Revisione</button><button id="modb" data-m="modifica" aria-pressed="false" title="Modifica il testo del documento (E)">Modifica</button><button data-m="ricerca" aria-pressed="false" title="Ogni selezione diventa un'evidenza con categoria, pagina e righe (C)">Ricerca</button>
+    <button data-m="revisione" aria-pressed="true" title="Segni che cosa non va: ogni selezione diventa una correzione, un dubbio o una domanda. Premi di nuovo per spegnere e leggere soltanto">Revisione</button><button id="modb" data-m="modifica" aria-pressed="false" title="Modifica il testo del documento (E). Premi di nuovo per spegnere e leggere soltanto">Modifica</button><button data-m="note" aria-pressed="false" title="Ogni selezione diventa una nota tua: idee, pezzi da citare o da riprendere (N). Premi di nuovo per spegnere e leggere soltanto">Note</button>
   </span>
-  <select id="modo" class="doc-only" aria-label="Modalità"><option value="lettura">Lettura</option><option value="revisione">Revisione</option><option value="modifica">Modifica</option><option value="ricerca">Ricerca</option></select>
+  <select id="modo" class="doc-only" aria-label="Modalità"><option value="lettura">Lettura</option><option value="revisione">Revisione</option><option value="modifica">Modifica</option><option value="note">Note</option></select>
   <button id="trad" class="solo-pc" aria-pressed="false" title="Traduci ciò che selezioni (Ctrl+T). Tasto destro: lingue">Traduci</button>
   <button id="filter" class="doc-only" aria-pressed="false" title="Mostra o nascondi le note risolte"></button>
-  <button id="ai" class="primary doc-only">Applica</button>
+  <button id="ai" class="primary doc-only">Copia per l'AI</button>
   <button id="impob" class="ico" title="Impostazioni (Ctrl+,)" aria-label="Impostazioni"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M8.6 2h2.8l.5 2.3 1.6.7 2-1.3 2 2-1.3 2 .7 1.6 2.3.5v2.4l-2.3.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6L.8 12.2V9.8l2.3-.5.7-1.6-1.3-2 2-2 2 1.3 1.6-.7z"/></svg></button>
   <button id="help" title="Scorciatoie (F1)" aria-label="Scorciatoie">?</button>
 </header>
@@ -46,10 +46,19 @@
   <button id="qprev" aria-label="Precedente">↑</button><button id="qnext" aria-label="Successivo">↓</button>
   <button id="qclose" aria-label="Chiudi">✕</button>
 </div>
+<section id="cambi" class="doc-only" role="status" aria-label="Cambiamenti nel testo" hidden>
+  <b id="cambin"></b><span id="cambit"></span><span class="grow"></span>
+  <button id="cambip" title="Cambiamento precedente" aria-label="Cambiamento precedente">↑</button><button id="cambid" title="Cambiamento successivo" aria-label="Cambiamento successivo">↓</button>
+  <button id="cambiok" class="primary" title="Toglie i segni: da qui in poi si confronta con il testo di adesso">Ho controllato</button>
+</section>
+<section id="striscia" class="doc-only" aria-label="Codifica in corso">
+  <span class="st">Stai codificando per:</span><button id="stnome" title="Apri la scheda del progetto"></button><span class="grow"></span>
+  <button id="stapri" title="La tabella del progetto si apre in un'altra scheda (D)">Apri la tabella</button><button id="stfatto" aria-pressed="false" title="Segna che hai finito con questo documento. Premi di nuovo per riaprirlo"></button><button id="stesci" title="Torna a Revisione, Modifica e Note. I passaggi salvati restano nel progetto">Esci dalla codifica</button>
+</section>
 <main id="main">
   <div id="container" tabindex="-1">
     <div id="viewer" class="pdfViewer"></div>
-    <div id="overlay"><div id="marks"></div><div id="cards"></div></div>
+    <div id="overlay"><div id="marks"></div><div id="luce" aria-hidden="true"></div><div id="cards"></div></div>
     <div id="pop" role="dialog" aria-label="Nota" hidden>
       <div id="revisore" hidden></div>
       <div id="types" role="group" aria-label="Tipo di nota">
@@ -70,20 +79,21 @@
       <div id="codcorpo" hidden>
         <textarea id="codpar" rows="2" placeholder="Parafrasi (facoltativa)" aria-label="Parafrasi" enterkeyhint="done"></textarea>
         <label id="codsubl" class="fila" hidden>Sottocategoria <select id="codsub"></select></label>
-        <label id="codideal" class="fila">Idea <select id="codidea" title="Un'idea può avere più passaggi, anche in pagine o documenti diversi"></select></label>
+        <label id="codappl"><span class="solo-codifica">Il tuo appunto</span><span class="solo-nota">La tua nota</span> <textarea id="codapp" rows="2" enterkeyhint="done"></textarea></label>
+        <label id="codideal" class="fila">Oppure riusane uno <select id="codidea" title="Se dice la stessa cosa di un altro passaggio, riusa quell'appunto: lo scrivi una volta sola"></select></label>
         <details id="codaltro"><summary>Altri campi</summary>
           <div id="codcampi"></div>
           <label>Interpretazione <textarea id="codint" rows="2"></textarea></label>
-          <label>Note <textarea id="codnote" rows="1"></textarea></label>
+          <label>Osservazioni <textarea id="codnote" rows="1"></textarea></label>
           <label>Attribuzione <input id="codatt" placeholder="Autori, oppure la fonte citata" autocomplete="off"></label>
           <label>Etichette <input id="codtag" placeholder="Separate da un punto e virgola" autocomplete="off"></label>
           <label>Citazione corretta <textarea id="codcor" rows="1" placeholder="Solo se il testo estratto ha errori: l'originale resta"></textarea></label>
           <label>Sezione <input id="codsez" autocomplete="off"></label>
           <label>Sottosezione <input id="codsot" autocomplete="off"></label>
         </details>
-        <div class="piede"><span id="codove"></span><button id="codel" title="Elimina l'evidenza (Ctrl+Canc)">Elimina</button></div>
+        <div class="piede"><span id="codove"></span><button id="codel" title="Elimina (Ctrl+Canc)">Elimina</button></div>
         <div class="hint">Invio salva · Maiusc+Invio va a capo · Esc annulla</div>
-        <div class="tasti"><button id="codno">Annulla</button><button id="codsi" class="primary">Salva evidenza</button></div>
+        <div class="tasti"><button id="codno">Annulla</button><button id="codsi" class="primary">Salva</button></div>
       </div>
     </div>
     <div id="contorno" hidden></div>
@@ -95,24 +105,33 @@
     </div>
   </div>
   <section id="welcome">
-    <div class="apertura">
-      <h1>Postilla</h1>
-      <div class="invito">
-        <p id="invito">Apri un PDF, un Word o un progetto, oppure trascinalo qui.</p>
+    <h1>Postilla</h1>
+    <div class="strade">
+      <section class="strada leggi" aria-labelledby="hleggi">
+        <h2 id="hleggi">Leggi, revisiona e prendi note</h2>
+        <p>Apri un documento, fai le tue revisioni, correggi il testo e segna ciò che vuoi ricordare.</p>
         <div id="installa" hidden></div>
-        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="pc">Cerca nel PC <kbd>Ctrl+K</kbd></button><button id="hprog">Progetti di ricerca</button></div>
-      </div>
+        <div class="azioni"><button id="open2" class="primary">Apri un documento</button><button id="hnote">Le mie note</button><button id="pc">Cerca nel PC <kbd>Ctrl+K</kbd></button></div>
+        <p id="invito" class="hint">Puoi anche trascinare qui un PDF, un Word o un progetto.</p>
+        <h3 id="apertit" hidden>Documenti aperti</h3><ul id="aperti" class="docs"></ul>
+        <h3 id="recentt" hidden>Riprendi</h3><ul id="recent" class="docs"></ul>
+        <h3 id="dalpct" hidden>Dal tuo PC</h3><ul id="dalpc" class="docs"></ul>
+      </section>
+      <section class="strada cerca" aria-labelledby="hcerca">
+        <h2 id="hcerca">Crea un progetto di ricerca</h2>
+        <p>Codifica uno o più documenti con le stesse categorie, da solo o con altri ricercatori.</p>
+        <div class="azioni"><button id="hnuovo" class="primary">Crea un progetto</button><button id="hcome">Come funziona</button></div>
+        <h3 id="hprogt" hidden>I tuoi progetti</h3><ul id="hprogetti" class="docs"></ul>
+        <button id="himporta">Apri la copia di un progetto…</button>
+      </section>
     </div>
-    <h2 id="apertit" hidden>Documenti aperti</h2><ul id="aperti" class="docs"></ul>
-    <h2 id="recentt" hidden>Riprendi</h2><ul id="recent" class="docs"></ul>
-    <h2 id="dalpct" hidden>Dal tuo PC</h2><ul id="dalpc" class="docs"></ul>
   </section>
-  <aside id="ricercap" aria-label="Evidenze del documento" hidden>
-    <header><b id="rtot" role="status"></b><span class="grow"></span><button id="rimpo" title="Schema di codifica e codice del ricercatore">Categorie</button><button id="resporta" class="primary">Esporta</button><button id="rchiudi" aria-label="Chiudi">✕</button></header>
-    <div id="rpro"><button id="rprog" title="Progetti, dataset e idee"></button><button id="rstat" title="Stato del documento, categorie assenti e tempo di lavoro"></button><button id="rtempo" hidden></button></div>
+  <aside id="ricercap" aria-label="Passaggi salvati in questo documento" hidden>
+    <header><b id="rtot" role="status"></b><span class="grow"></span><button id="rnote" class="bordo" title="Le mie note, su tutti i documenti (Maiusc+N)">Tutte</button><button id="rimpo" title="Le categorie del progetto e il tuo codice di ricercatore">Categorie</button><button id="resporta" class="primary">Esporta</button><button id="rchiudi" aria-label="Chiudi">✕</button></header>
+    <div id="rpro"><button id="rstat" title="Stato del documento, categorie assenti e tempo di lavoro"></button><button id="rtempo" hidden></button></div>
     <div id="rproavv" hidden></div>
     <div id="rai"></div>
-    <div id="rfiltri"><input id="rq" placeholder="Cerca nelle evidenze" aria-label="Cerca nelle evidenze" autocomplete="off" spellcheck="false" hidden><div id="rconta" role="group" aria-label="Evidenze per categoria"></div></div>
+    <div id="rfiltri"><input id="rq" autocomplete="off" spellcheck="false" hidden><div id="rconta" role="group" aria-label="Mostra solo"></div></div>
     <div id="rlista"></div>
     <footer><label>Numeri di riga <select id="rrighe"><option value="nessuno">Nascosti</option><option value="pagina">Per pagina</option><option value="documento">Tutto il documento</option></select></label><span class="grow"></span><button id="rdoc" title="Titolo, autori, anno, DOI e rivista">Dati</button></footer>
   </aside>
@@ -132,42 +151,67 @@
   <h2>Versioni salvate</h2>
   <div id="versioni"></div>
 </div>
-<section id="progetti" aria-label="Progetti di ricerca" hidden>
+<section id="notep" aria-label="Le mie note" hidden>
   <header>
-    <button id="pgchiudi" title="Torna alla lettura (Esc)" aria-label="Chiudi">✕</button>
-    <select id="pgquale" aria-label="Progetto"></select>
-    <button id="pgnuovo" class="bordo">Nuovo progetto</button>
-    <button id="pgimpo" class="con">Impostazioni</button>
-    <button id="pgschema">Categorie</button>
-    <button id="pgaltro" popovertarget="pgmenu">Altro</button>
+    <button id="ntchiudi" class="torna bordo"></button>
+    <h2>Le mie note</h2>
+    <input id="ntq" placeholder="Cerca nelle tue note" aria-label="Cerca nelle tue note" autocomplete="off" spellcheck="false">
     <span class="grow"></span>
+    <span id="ntn" role="status"></span>
+    <span class="dividi">Dividi per</span><span id="ntper" class="doppio" role="group" aria-label="Dividi per"><button data-per="doc">Documento</button><button data-per="et">Etichetta</button></span>
+    <button id="ntundo" class="ico" title="Annulla (Ctrl+Z)" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+    <button id="ntredo" class="ico" title="Ripeti (Ctrl+Y)" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+  </header>
+  <div id="ntscelti" class="avviso" hidden></div>
+  <div id="ntlista"></div>
+  <footer id="ntpiede"><button id="ntporta" class="bordo" title="Ne mette una copia nel progetto che scegli, con una categoria. Qui la nota resta">Porta delle note in un progetto…</button><button id="ntesporta" class="bordo">Esporta le note…</button></footer>
+</section>
+<section id="nuovop" aria-label="Nuovo progetto" hidden>
+  <div class="passi"><ol id="npassi"></ol></div>
+  <div id="npcorpo"></div>
+  <footer><button id="npindietro" class="bordo">Indietro</button><span class="grow"></span><span class="hint">Puoi tornare indietro quando vuoi</span><button id="npavanti" class="primary"></button></footer>
+</section>
+<section id="tabella" aria-label="Tabella del progetto" hidden>
+  <header>
+    <button class="torna bordo"></button>
+    <h2>Tabella</h2><button id="tbnome" title="Apri la scheda del progetto"></button>
+    <span class="grow"></span>
+    <input id="dq" placeholder="Cerca nella tabella" aria-label="Cerca nella tabella" autocomplete="off" spellcheck="false">
+    <details class="tendina" id="dfiltri"><summary id="dfiltrit">Filtri</summary><div id="dfiltric"></div></details>
+    <details class="tendina" id="dcolonne"><summary>Colonne</summary><div id="dcolonnec"></div></details>
+    <button id="tbundo" class="ico" title="Annulla (Ctrl+Z)" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
+    <button id="tbredo" class="ico" title="Ripeti (Ctrl+Y)" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+    <button id="tbesporta" class="primary">Esporta</button>
+  </header>
+  <div id="dazioni" class="avviso" hidden></div>
+  <div id="dcella" aria-live="polite"></div>
+  <div id="dgriglia" role="grid" tabindex="0" aria-label="Tabella" aria-multiselectable="true"></div>
+  <p id="dpiede"><span id="dn" role="status"></span> <span>Si corregge anche da qui. La citazione originale non cambia mai.</span></p>
+</section>
+<section id="progetti" aria-label="Progetto di ricerca" hidden>
+  <header>
+    <button id="pgchiudi" class="torna bordo"></button>
+    <h2 id="pgtit"></h2><button id="pgcod" title="Codifica indipendente, congelamento e confronto" hidden></button>
+    <span class="grow"></span>
+    <button id="pgapri" class="bordo" title="Si apre in un'altra scheda">Apri la tabella</button>
+    <button id="pgschema">Categorie</button>
+    <button id="pgimpo">Impostazioni</button>
+    <button id="pgaltro" popovertarget="pgmenu">Altro</button>
     <button id="pgundo" class="ico" title="Annulla (Ctrl+Z)" aria-label="Annulla" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
     <button id="pgredo" class="ico" title="Ripeti (Ctrl+Y)" aria-label="Ripeti" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
     <button id="pgesporta" class="primary">Esporta</button>
   </header>
-  <div id="pgmenu" popover><button id="pgimporta">Apri la copia di un progetto…</button><button id="pgcopia" class="con">Salva una copia del progetto…</button><button id="pgduplica" class="con">Duplica il progetto…</button><button id="pgelimina" class="con">Elimina il progetto</button></div>
-  <div id="pgsunto"><div id="pgbarra" class="con" role="progressbar" aria-label="Documenti completati" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="pgnumeri" role="status"></span><button id="pgcod" class="bordo con" title="Codifica indipendente, congelamento e confronto" hidden></button></div>
-  <nav id="pgvoci" role="tablist" aria-label="Vista"><button role="tab" data-v="doc" aria-controls="pgdoc">Documenti</button><button role="tab" data-v="tab" aria-controls="pgtab">Dataset</button><button role="tab" data-v="idee" aria-controls="pgidee">Idee</button><button role="tab" data-v="conf" aria-controls="pgconf" class="con">Confronto</button></nav>
-  <div id="pgdoc" role="tabpanel">
-    <div class="attrezzi con"><input id="pgq" placeholder="Cerca un documento" aria-label="Cerca un documento" autocomplete="off" spellcheck="false"><select id="pgfstato" aria-label="Mostra solo uno stato"></select><button id="pgagg" class="bordo">Aggiungi documenti…</button><button id="pgcart" class="bordo">Aggiungi una cartella…</button><button id="pgaperti" class="bordo">Aggiungi quelli aperti</button></div>
+  <div id="pgmenu" popover><button id="pgporta">Porta qui delle note…</button><button id="pgcopia">Salva una copia del progetto…</button><button id="pgduplica">Duplica il progetto…</button><button id="pgelimina">Elimina il progetto</button></div>
+  <div id="pgsunto"><div id="pgbarra" role="progressbar" aria-label="Documenti completati" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="pgnumeri" role="status"></span></div>
+  <div class="passi"><ol id="pgpassi"></ol></div>
+  <div id="pgadesso" role="status"></div>
+  <div id="pgdoc" class="vista">
+    <div class="attrezzi"><input id="pgq" placeholder="Cerca un documento" aria-label="Cerca un documento" autocomplete="off" spellcheck="false"><select id="pgfstato" aria-label="Mostra solo uno stato"></select><button id="pgagg" class="bordo">Aggiungi documenti…</button><button id="pgcart" class="bordo">Aggiungi una cartella…</button><button id="pgaperti" class="bordo">Aggiungi quelli aperti</button></div>
     <div id="pgmanca" class="avviso" hidden></div>
     <div id="pgscelti" class="avviso" hidden></div>
     <div id="pglista"></div>
   </div>
-  <div id="pgtab" role="tabpanel" hidden>
-    <div class="attrezzi"><input id="dq" placeholder="Cerca nel dataset" aria-label="Cerca nel dataset" autocomplete="off" spellcheck="false">
-      <details class="tendina" id="dfiltri"><summary id="dfiltrit">Filtri</summary><div id="dfiltric"></div></details>
-      <details class="tendina" id="dcolonne"><summary>Colonne</summary><div id="dcolonnec"></div></details>
-      <span id="dn" role="status"></span></div>
-    <div id="dazioni" class="avviso" hidden></div>
-    <div id="dcella" aria-live="polite"></div>
-    <div id="dgriglia" role="grid" tabindex="0" aria-label="Dataset" aria-multiselectable="true"></div>
-  </div>
-  <div id="pgidee" role="tabpanel" hidden>
-    <div class="attrezzi"><input id="iq" placeholder="Cerca tra le idee" aria-label="Cerca tra le idee" autocomplete="off" spellcheck="false"><select id="imostra" aria-label="Mostra"><option value="tutte">Tutte le idee</option><option value="piu">Con più passaggi</option><option value="senza">Senza un testo</option></select><button id="iunisci" class="bordo" disabled>Unisci in una sola idea</button><span id="in" role="status"></span></div>
-    <div id="ilista"></div>
-  </div>
-  <div id="pgconf" role="tabpanel" hidden>
+  <div id="pgconf" class="vista" hidden>
     <div id="covoci" role="group" aria-label="Parti del confronto"><button data-v="fonti">Codifiche</button><button data-v="corr">Corrispondenze</button><button data-v="misure">Misure di accordo</button></div>
     <div id="cocorpo"></div>
   </div>
@@ -219,17 +263,17 @@
   <section data-v="ai" class="solo-pc" hidden>
     <h3>Collega la tua AI</h3>
     <button id="collega" class="primary">Collega la tua AI…</button>
-    <p>Copi un messaggio, lo incolli nella tua AI e lei si collega da sola. Poi le chiedi di rispondere alle tue note.</p>
-    <h3>Come funziona «Applica»</h3>
-    <p>Se l'AI ha già proposto delle correzioni, le mette nel documento. Se non ha ancora risposto, copia le note da incollare nella sua chat.</p>
+    <p>Scegli la tua AI e collegala con un clic. Poi le chiedi di rispondere alle tue note.</p>
+    <h3>«Copia per l'AI» e «Applica»</h3>
+    <p>Il pulsante in alto copia le note aperte, da incollare nella chat dell'AI. Quando ci sono correzioni pronte diventa «Applica» e le mette nel documento.</p>
   </section>
   <section data-v="documenti" class="solo-pc" hidden>
     <h3>Documenti sul PC</h3>
     <button id="impocartelle">Cartelle in cui cercare…</button>
-    <p>Le cartelle di cui Postilla elenca PDF e Word.</p>
+    <p id="impocartellep">Le cartelle di cui Postilla elenca PDF e Word.</p>
     <h3>Pulizia</h3>
     <button id="impodimentica">Svuota l'elenco dei recenti</button>
-    <p>Dimentica titoli, punto di lettura e passi di Annulla dei documenti chiusi. I file e le note restano.</p>
+    <p>Dimentica titoli, punto di lettura e passi di Annulla dei documenti chiusi. I file e le note restano; le tue note tornano in elenco quando riapri il documento.</p>
     <button id="impocopie">Elimina le copie temporanee dei Word</button>
     <p>Sono i PDF che Postilla crea per mostrare i Word. Si ricreano da soli quando serve.</p>
     <p id="impoesito" role="status"></p>
@@ -265,7 +309,7 @@
   </div>
   <div id="consenso" hidden>
     <h2>Trovare i documenti sul PC</h2>
-    <p>Con il tuo consenso Postilla cerca i PDF e i Word in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.</p>
+    <p id="consensop">Con il tuo consenso Postilla cerca i PDF e i Word in queste cartelle a ogni avvio. Legge solo nomi e date, non il contenuto, e niente esce dal PC. Puoi revocare il consenso da qui.</p>
     <div id="dirs"></div>
     <button id="diradd">Aggiungi una cartella…</button>
     <div class="piede"><button id="libno"></button><button id="libok" class="primary"></button></div>
@@ -288,7 +332,7 @@
     <div id="rcat"></div>
     <button id="rcagg" type="button" class="bordo">Aggiungi una categoria</button>
     <h3>Campi in più</h3>
-    <p>Informazioni che vuoi raccogliere per ogni passaggio, per esempio Paese o Campione. Diventano colonne del dataset.</p>
+    <p>Informazioni che vuoi raccogliere per ogni passaggio, per esempio Paese o Campione. Diventano colonne della tabella.</p>
     <div id="rcampi"></div>
     <button id="rfagg" type="button" class="bordo">Aggiungi un campo</button>
     <p id="rserr" class="warn" role="alert"></p>
@@ -314,7 +358,7 @@
   <h2 id="respt">Esporta le evidenze</h2>
   <div class="scelta" role="radiogroup" aria-label="Quali evidenze" id="rcosa"></div>
   <div class="due"><label class="riga">Formato <select id="rformato"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV</option><option value="json">JSON, completo</option></select></label>
-  <label class="riga" id="rlivellol">Una riga per <select id="rlivello"><option value="evidenze">Passaggio (formato standard)</option><option value="idee">Idea</option><option value="documenti">Documento, con stato e tempi</option><option value="categorie">Documento, con una colonna per categoria</option></select></label></div>
+  <label class="riga" id="rlivellol">Una riga per <select id="rlivello"><option value="evidenze">Passaggio (formato standard)</option><option value="idee">Appunto, con i suoi passaggi</option><option value="documenti">Documento, con stato e tempi</option><option value="categorie">Documento, con una colonna per categoria</option></select></label></div>
   <p id="rspiega"></p>
   <details id="ropz"><summary>Opzioni e colonne</summary>
     <div class="tre"><label class="riga csv">Separatore <select id="rsep"><option value=";">Punto e virgola, per Excel in italiano</option><option value=",">Virgola, per Excel in inglese, R e Python</option><option value="&#9;">Tabulazione</option></select></label>
@@ -330,7 +374,7 @@
   <form id="rstatf">
     <div class="scelta" role="radiogroup" aria-label="Stato" id="rstati"></div>
     <h3>Categorie assenti</h3>
-    <p>Segna solo quelle che hai cercato e non ci sono: nel dataset avranno 0. Le altre restano vuote, cioè non ancora analizzate.</p>
+    <p>Segna solo quelle che hai cercato e non ci sono: nell'esportazione avranno 0. Le altre restano vuote, cioè non ancora analizzate.</p>
     <div id="rassenti" class="scelta"></div>
     <h3>Tempo di lavoro</h3>
     <label class="riga unica"><input type="checkbox" id="rtsi"> <span>Misura il tempo mentre codifico<small>Una stima: si ferma se passi a un'altra finestra, se metti in pausa o se non usi mouse e tastiera. Resta su questo dispositivo, finché non esporti.</small></span></label>
@@ -341,12 +385,13 @@
   </form>
 </dialog>
 <dialog id="rideed" aria-labelledby="rideet">
-  <h2 id="rideet">Idee di questo passaggio</h2>
+  <h2 id="rideet">Appunti di questo passaggio</h2>
   <p id="rideec"></p>
   <div id="rideel"></div>
-  <button id="rideen" class="bordo">Aggiungi un'altra idea a questo passaggio</button>
-  <h3>Collega a un'idea che c'è già</h3>
-  <input id="rideeq" placeholder="Cerca tra le idee" aria-label="Cerca tra le idee" autocomplete="off" spellcheck="false">
+  <button id="rideen" class="bordo">Aggiungi un altro appunto a questo passaggio</button>
+  <h3>Usa un appunto che hai già</h3>
+  <p class="hint">Se due passaggi dicono la stessa cosa basta un appunto solo: vale per tutti e due.</p>
+  <input id="rideeq" placeholder="Cerca tra i tuoi appunti" aria-label="Cerca tra i tuoi appunti" autocomplete="off" spellcheck="false">
   <div id="rideea" class="docs"></div>
   <div class="piede"><span></span><button id="rideeno" class="primary">Fatto</button></div>
 </dialog>
@@ -356,16 +401,37 @@
     <label class="riga">Nome <input id="pgnome" autocomplete="off" maxlength="120"></label>
     <label class="riga">Descrizione <textarea id="pgdesc" rows="2"></textarea></label>
     <label class="riga">Codice o nome del ricercatore <input id="pgchi" placeholder="Per esempio R1" autocomplete="off" spellcheck="false" maxlength="40"></label>
-    <label class="riga" id="pgmodl">Schema di codifica <select id="pgmod"></select></label>
     <label class="riga unica"><input type="checkbox" id="pgind"> <span>Codifica indipendente<small>Più ricercatori codificano gli stessi documenti senza vedere il lavoro degli altri. Ognuno ha il suo codice, vede solo le sue evidenze e alla fine congela la sua codifica; poi si confrontano.</small></span></label>
     <label class="riga unica" id="pgfirl" hidden><input type="checkbox" id="pgfir" checked> <span id="pgfirt"></span></label>
     <label class="riga unica" id="pgconl"><input type="checkbox" id="pgcon" checked> <span id="pgcont"></span></label>
     <div class="piede"><span></span><button id="pgno" type="button">Annulla</button><button id="pgsi" class="primary"></button></div>
   </form>
 </dialog>
+<dialog id="comed" aria-labelledby="comet">
+  <h2 id="comet">Come funziona un progetto di ricerca</h2>
+  <ol class="come">
+    <li><b>Crei il progetto.</b> Cinque domande: nome, documenti, chi codifica, categorie, conferma.</li>
+    <li><b>Codifichi.</b> Apri un documento, selezioni un passaggio e tocchi una categoria. Ogni passaggio diventa una riga della tabella, con pagina e riga.</li>
+    <li><b>Controlli.</b> La tabella si apre in un'altra scheda: correggi categorie e parafrasi, la citazione resta quella del documento.</li>
+    <li><b>Confronti, se siete in più.</b> Ognuno codifica senza vedere gli altri; poi Postilla calcola quanto siete d'accordo.</li>
+    <li><b>Esporti.</b> Excel, CSV o JSON.</li>
+  </ol>
+  <p>Le note che prendi leggendo restano a parte. Se ti servono nella ricerca, puoi portarne una copia nel progetto.</p>
+  <form method="dialog" class="piede"><span></span><button class="primary" autofocus>Ho capito</button></form>
+</dialog>
+<dialog id="portad" aria-labelledby="portat">
+  <h2 id="portat">Porta delle note in un progetto</h2>
+  <p id="portap"></p>
+  <form id="portaf">
+    <label class="riga">Progetto <select id="portaq"></select></label>
+    <div id="portac"></div>
+    <p class="hint">Ogni nota entra nel progetto con la categoria che scegli qui; ciò che hai scritto diventa il suo appunto. Tra le tue note non cambia nulla.</p>
+    <div class="piede"><span></span><button id="portano" type="button">Annulla</button><button id="portasi" class="primary"></button></div>
+  </form>
+</dialog>
 <dialog id="pgpac" aria-labelledby="pgpact">
   <h2 id="pgpact">Salva una copia del progetto</h2>
-  <label class="riga unica"><input type="radio" name="pgpacche" value="tutto" checked> <span>Una copia completa<small>Schema, evidenze, idee, stati, tempi e codifiche: come copia di sicurezza, o per continuare su un altro PC.</small></span></label>
+  <label class="riga unica"><input type="radio" name="pgpacche" value="tutto" checked> <span>Una copia completa<small>Schema, evidenze, appunti, stati, tempi e codifiche: come copia di sicurezza, o per continuare su un altro PC.</small></span></label>
   <label class="riga unica"><input type="radio" name="pgpacche" value="altri"> <span>Per un altro ricercatore<small>Schema ed elenco dei documenti, senza le evidenze, gli stati e le codifiche di nessuno: così può codificare in modo indipendente.</small></span></label>
   <label class="riga unica"><input type="checkbox" id="pgpacdoc"> <span>Includi anche i documenti<small>Il file diventa più grande. Controlla di poterli condividere: spesso gli articoli sono protetti dal diritto d'autore.</small></span></label>
   <div class="piede"><span></span><button id="pgpacno">Annulla</button><button id="pgpacsi" class="primary">Salva la copia</button></div>
@@ -432,23 +498,54 @@
   <form method="dialog"><input id="chinome" aria-label="Il tuo nome" placeholder="Revisione" autocomplete="off" spellcheck="false" maxlength="80">
   <div class="piede"><span></span><button value="ok" class="primary">Conferma</button></div></form>
 </dialog>
+<dialog id="accesso" aria-labelledby="accessot">
+  <h2 id="accessot">Serve il permesso per una cartella</h2>
+  <p id="accessop"></p>
+  <form method="dialog" class="piede"><button>Annulla</button><button value="ok" class="primary">Continua</button></form>
+</dialog>
 <dialog id="nuvola">
   <h2>Salva nel cloud</h2>
   <p>Postilla mette una copia nella cartella del tuo cloud su questo PC. A caricarla pensa il programma del cloud: Postilla non entra nel tuo account.</p>
   <div id="nuvcosa" role="radiogroup" aria-label="Che cosa salvare">
-    <label><input type="radio" name="nuvcosa" value="copia" checked><span>Il documento con i commenti<small>Word o PDF, si apre con qualsiasi programma</small></span></label>
+    <label><input type="radio" name="nuvcosa" value="copia" checked><span>Il documento con i commenti<small id="nuvcopiap">Word o PDF, si apre con qualsiasi programma</small></span></label>
     <label><input type="radio" name="nuvcosa" value="progetto"><span>Il progetto di Postilla<small>Documento, note e versioni in un file, per continuare su un altro dispositivo</small></span></label>
   </div>
   <p id="nuvinfo"></p>
   <div id="nuvole" class="scelte"></div>
   <form method="dialog" class="piede"><button>Annulla</button></form>
 </dialog>
-<dialog id="collegap">
-  <h2>Collega la tua AI</h2>
-  <p>Copia questo messaggio e incollalo nella tua AI: si collega da sola, poi le chiedi di rispondere alle tue note. Funziona con le AI che lavorano sul PC, come Claude Code, Codex o Gemini CLI. Con le altre usa Ctrl+Maiusc+C e incolla le note nella chat.</p>
-  <textarea id="colltxt" readonly rows="10" aria-label="Messaggio per la tua AI" spellcheck="false"></textarea>
-  <p>L'AI potrà leggere note e testo di tutti i documenti aperti nelle schede e scrivere le risposte; ciò che legge arriva al suo servizio. Il collegamento non le permette di cambiare i documenti. Se sposti Postilla in un'altra cartella, ripeti.</p>
-  <form method="dialog" class="piede"><button>Chiudi</button><button id="collcopia" type="button" class="primary">Copia il messaggio</button></form>
+<dialog id="consiglio" aria-labelledby="const">
+  <h2 id="const">Vuoi collegare la tua AI?</h2>
+  <p>Finora nessuna AI si è collegata a Postilla. Se la colleghi, legge le tue note e scrive le risposte accanto al testo; poi «Applica» mette le correzioni nel documento.</p>
+  <p>L'hai già collegata? Chiedile di rispondere alle note: Postilla la riconoscerà.</p>
+  <p id="consnote">Puoi anche solo copiare le note e incollarle nella sua chat. Da quel momento «Copia per l'AI» le copierà subito, senza chiedertelo.</p>
+  <p id="consvuoto">In questo documento non ci sono note aperte: seleziona un passaggio e scrivine una, così l'AI ha qualcosa a cui rispondere.</p>
+  <form method="dialog" class="piede"><button>Chiudi</button><button id="conscopia" type="button">Copia le note</button><button id="conscoll" type="button" class="primary">Collega la tua AI</button></form>
+</dialog>
+<dialog id="collegap" aria-labelledby="collegat">
+  <h2 id="collegat">Usa la tua AI con Postilla</h2>
+  <p>La tua AI legge le note e scrive le risposte accanto al testo. Il documento cambia solo quando lo decidi tu.</p>
+  <h3 id="collsi">1. Collega la tua AI</h3>
+  <ul id="collelenco"></ul>
+  <p id="collesito" role="status"></p>
+  <details id="collaltra"><summary>La tua AI non è nell'elenco?</summary>
+    <p>Se lavora sul PC e accetta server MCP, copia questo messaggio e incollalo lì: si collega da sola.</p>
+    <textarea id="colltxt" readonly rows="8" aria-label="Messaggio per la tua AI" spellcheck="false"></textarea>
+    <button id="collcopia" type="button">Copia il messaggio</button>
+    <p>Se la usi in un sito o sul telefono non può collegarsi: premi «Copia per l'AI», in alto, e incolla le note nella sua chat.</p>
+  </details>
+  <h3>2. Scrivi le note, poi chiedi</h3>
+  <p>Seleziona un passaggio e scrivi che cosa non va. Poi apri una nuova chat nella tua AI e incolla questa frase:</p>
+  <div id="collchiedi"><span id="collq">Rispondi alle mie note in Postilla</span><button id="collfrase" type="button">Copia la frase</button></div>
+  <h3>3. Scegli che cosa tenere</h3>
+  <p>Le risposte compaiono accanto alle note. Se c'è una correzione pronta, «Applica» la mette nel documento; con Ctrl+Z torni indietro.</p>
+  <details id="collguai"><summary>Qualcosa non funziona?</summary>
+    <p>Apri una nuova chat: quelle già aperte tengono il collegamento di prima. Se non basta, chiudi del tutto l'AI e riaprila.</p>
+    <p>Se hai più copie di Postilla, per esempio quella dello Store e una scaricata, ne basta una collegata: «Usa questa copia» la mette al posto dell'altra. Fallo anche se sposti Postilla in un'altra cartella.</p>
+    <p>Se non riesci ad aggiornare o eliminare Postilla perché è in uso, chiudi prima l'AI: è lei che la tiene aperta.</p>
+  </details>
+  <p class="hint">L'AI potrà leggere note e testo di tutti i documenti aperti nelle schede e scrivere le risposte; ciò che legge arriva al suo servizio. Il collegamento non le permette di cambiare i documenti.</p>
+  <form method="dialog" class="piede"><button id="collchiudi">Chiudi</button></form>
 </dialog>
 <dialog id="segnala" aria-labelledby="segnalat">
   <h2 id="segnalat">Segnala un problema</h2>
@@ -499,10 +596,11 @@
   <dl>
     <dt>Seleziona testo</dt><dd>apre la nota: scrivi e premi Invio</dd>
     <dt>E</dt><dd>modifica il testo: clicca un paragrafo, scrivi e premi Invio</dd>
-    <dt>C</dt><dd>modalità Ricerca: ogni selezione diventa un'evidenza</dd>
-    <dt>Alt + lettera</dt><dd>in Ricerca: salva subito il passaggio in quella categoria</dd>
-    <dt>Alt + E</dt><dd>in Ricerca: nuova evidenza con tutti i campi</dd>
-    <dt>D</dt><dd>in Ricerca: apre il dataset del progetto</dd>
+    <dt>N</dt><dd>Note: ogni selezione diventa una nota tua</dd>
+    <dt>Maiusc + N</dt><dd>apre «Le mie note», su tutti i documenti</dd>
+    <dt>Alt + lettera</dt><dd>codificando: salva subito il passaggio in quella categoria</dd>
+    <dt>Alt + E</dt><dd>codificando: nuova evidenza con tutti i campi</dd>
+    <dt>D</dt><dd>codificando: apre la tabella del progetto</dd>
     <dt>Ctrl + trascina</dt><dd>nota su un'area (figure, tabelle, scansioni)</dd>
     <dt>Alt + 1 / 2 / 3</dt><dd>Correggi / Non chiaro / Domanda</dd>
     <dt>J / K</dt><dd>nota o evidenza successiva / precedente</dd>

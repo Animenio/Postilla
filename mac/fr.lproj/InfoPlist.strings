@@ -1,0 +1,8 @@
+CFBundleDisplayName = "Postilla";
+CFBundleName = "Postilla";
+NSDesktopFolderUsageDescription = "Postilla ouvre, enregistre et liste les documents de ce dossier lorsque vous le demandez.";
+NSDocumentsFolderUsageDescription = "Postilla ouvre, enregistre et liste les documents de ce dossier lorsque vous le demandez.";
+NSDownloadsFolderUsageDescription = "Postilla ouvre, enregistre et liste les documents de ce dossier lorsque vous le demandez.";
+NSRemovableVolumesUsageDescription = "Postilla ouvre, enregistre et liste les documents de ce dossier lorsque vous le demandez.";
+NSNetworkVolumesUsageDescription = "Postilla ouvre, enregistre et liste les documents de ce dossier lorsque vous le demandez.";
+NSFileProviderDomainUsageDescription = "Postilla ouvre, enregistre et liste les documents de ce dossier lorsque vous le demandez.";

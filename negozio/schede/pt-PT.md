@@ -3,8 +3,18 @@ Postilla
 # Subtitle
 Notas rápidas em PDF e Word
 # Short description
-O Postilla é um leitor gratuito de PDF e Word para revisões rápidas. Seleciona um trecho, escreve a nota e prime Enter. Depois passa as notas à sua IA ou guarda-as como comentários reais no ficheiro.
+Leia, anote e corrija PDF e Word. Registe citações com página e linha, compare codificações independentes e exporte os dados para Excel, CSV ou JSON.
 # Description
+Uma limitação ou uma escolha de método? Dois investigadores podem classificar a mesma frase de forma diferente. Num projeto de investigação, cada um codifica separadamente e congela a sua versão. Troquem os ficheiros e confirmem as correspondências antes de medir a concordância entre as categorias.
+
+DO PDF AO DATASET
+
+Crie um projeto para a sua revisão da literatura. Guarde cada citação com documento, página, linha e categoria. Mantenha a sua interpretação separada da fonte.
+
+VALIDAÇÃO INDEPENDENTE
+
+No Postilla, cada investigador vê só as próprias evidências e as sugestões da IA ficam ocultas. Confira que trechos coincidem e onde as categorias diferem e exporte a comparação para o Excel. Separar as vistas não impede que alguém abra os ficheiros com outro programa.
+
 O Postilla é uma aplicação gratuita para ler, anotar, corrigir e rever documentos PDF e Word. Foi pensado para quem trabalha com textos longos: teses, artigos científicos, relatórios, contratos, capítulos de livro.
 
 Selecione um trecho, escreva o que está errado, prima Enter e continue a ler. Cada nota guarda o texto citado, a página e o contexto, por isso quem a recebe, uma pessoa ou uma IA, sabe onde intervir.
@@ -27,7 +37,7 @@ O QUE PODE FAZER
 
 PARA A INVESTIGAÇÃO
 
-O modo Investigação transforma cada seleção numa evidência, com categoria, página e linha. Reúna documentos em projetos, crie o seu esquema de codificação, peça à sua IA que procure lacunas e limitações, compare a codificação de vários investigadores e exporte tudo para Excel, CSV ou JSON.
+Crie um projeto na página inicial com cinco perguntas. Cada trecho que codifica torna-se uma evidência, com categoria, página e linha. Crie o seu esquema de codificação, peça à sua IA que procure lacunas e limitações, compare a codificação de vários investigadores e exporte tudo para Excel, CSV ou JSON.
 
 OS SEUS DOCUMENTOS CONTINUAM SEUS
 
@@ -37,28 +47,44 @@ Os ficheiros do Word (.docx, .doc, .rtf, .odt) exigem o Microsoft Word no mesmo 
 
 O Postilla é um projeto independente, sem ligação à Microsoft nem aos serviços de IA e de nuvem referidos.
 # What's new
-Primeira versão na loja. O Postilla fala dez idiomas, edita o texto de PDF e Word e tem um modo Investigação com projetos, evidências, dataset e comparação entre investigadores.
+Os apontamentos e os projetos de investigação estão agora separados. Os apontamentos têm uma página própria; um projeto de investigação cria-se na página inicial com cinco perguntas e abre no seu próprio separador.
+
+• Ligue a sua IA com um clique, em Definições > IA.
+• Depois de uma revisão, veja cada alteração no texto e verifique-as uma a uma.
+• Elimine uma nota, uma resposta da IA, uma correção aplicada ou uma alteração sua, uma de cada vez e por qualquer ordem.
+• Se uma nota não fizer sentido, a sua IA pode aconselhar a eliminá-la em vez de mudar o texto.
 # Features
+- Projetos de investigação com categoria, página e linha de cada citação
+- Uma só tabela com as evidências de todos os seus documentos
+- Exportação para Excel, CSV e JSON
+- Codificação independente e concordância entre investigadores
 - Notas em PDF e Word: selecione, escreva, Enter
 - Edição do texto de PDF e ficheiros .docx no próprio lugar
 - Três tipos de nota: Corrigir, Não está claro, Pergunta
 - Todas as notas prontas para a sua IA, com trecho e página
 - Comentários reais no Word e no PDF, sem tocar no original
 - Notas em figuras, tabelas e digitalizações
-- Modo Investigação com categorias, página e linha de cada citação
-- Projetos de investigação, dataset e ideias
-- Exportação para Excel, CSV e JSON
-- Codificação independente e concordância entre investigadores
 - Tradução no dispositivo enquanto lê
 - Versões guardadas do documento e das notas
 - Sem conta e sem publicidade
 # Search terms
 anotar pdf
-comentários word
+notas de revisão
 revisão de textos
 editar pdf
-leitor de pdf
+ler pdf
 rever tese
 codificação qualitativa
+# Captions
+- Investigação
+- Dataset
+- Ative a codificação independente
+- Importe as codificações congeladas
+- Um trecho, duas categorias
+- Concordância nos trechos e nas categorias
+- Pergunte à sua IA
+- Notas de revisão
+- Editar texto
+- Modo escuro
 # Keywords
 anotar,comentários,revisão,corrigir,tese,artigo,destacar,investigação,codificação,ia,leitor,docx

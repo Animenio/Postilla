@@ -28,3 +28,13 @@ export const formato = (lingua, dispositivo) => dispositivo.find(c => riconosci(
 export const svizzero = formato => /^de-(?:\w+-)?(?:ch|li)\b/i.test(formato);
 /** Il separatore che Excel si aspetta: la virgola dove i decimali hanno il punto. */
 export const separatore = formato => new Intl.NumberFormat(formato).format(1.5).includes(",") ? ";" : ",";
+/** Un testo come lo scrive il Mac: i segni dei suoi tasti e, se `app`, il nome del computer. Ctrl+Tab resta: ⌘Tab cambia programma. */
+export function comeMac(s, app = false) {
+  if (app) s = s.replace(/\bPC\b/g, "Mac");
+  return s.replace(/^(?:Canc|Supr|Suppr|Entf|Del)$/, "⌫")
+    .replace(/\b(?:Ctrl|Strg)( ?\+ ?)(?:Canc|Supr|Suppr|Entf|Del)\b/g, "⌘$1⇧$1⌫") // ⌘⌫ in un testo cancella la riga
+    .replace(/\b(?:Ctrl|Strg)( ?\+ ?)Y\b/g, "⌘$1⇧$1Z").replace(/\b(?:Ctrl|Strg)( ?\+ ?)H\b/g, "⌘$1⇧$1H") // ⌘H nasconde il programma
+    .replace(/\bAlt( ?\+ ?)(?=[123]\b)/g, "⌘$1") // ⌥ con un numero scrive un segno
+    .replace(/\b(?:Ctrl|Strg)\b(?! ?\+ ?Tab)/g, "⌘").replace(/\bAlt(?= ?\+)/g, "⌥").replace(/\b(?:Maiusc|Mayús|Maj|Umschalt|Shift)(?= ?\+)/g, "⇧")
+    .replace(/(?<=[⌘⌥⇧])\+/g, "").replace(/⌘⇧/g, "⇧⌘");
+}

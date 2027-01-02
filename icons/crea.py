@@ -29,6 +29,8 @@ def riquadro(w, h, lato):
 if __name__ == "__main__":
     mis = [16, 20, 24, 32, 40, 48, 64, 128, 256]
     icona(256).save(QUI / "icon.ico", sizes=[(m, m) for m in mis], append_images=[icona(m) for m in mis[:-1]])
+    icona(1024, "pieno").save(QUI / "icon.png", optimize=True)  # iPhone, iPad
+    icona(1024).save(QUI / "icon.icns")  # Mac
     web = QUI.parent / "web/icone"
     for n in (180, 192, 512): icona(n, "pieno").convert("RGB").save(web / f"{n}.png", optimize=True)
     imm = QUI.parent / "negozio/immagini"; imm.mkdir(parents=True, exist_ok=True)

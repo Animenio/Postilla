@@ -1,0 +1,49 @@
+# Name
+Postilla
+# Subtitle
+Schnelle Notizen in PDFs
+# Promotional text
+PDFs lesen, kommentieren und korrigieren. Textstellen mit Seite und Zeile erfassen, unabhängig kodieren, vergleichen und als Excel, CSV oder JSON exportieren.
+# Description
+Eine Einschränkung oder eine Methodenwahl? Zwei Forschende können denselben Satz unterschiedlich einordnen. Kodieren Sie im Modus Forschung unabhängig, frieren Sie die Versionen ein und tauschen Sie die Dateien aus. Prüfen Sie die Entsprechungen, bevor Sie die Übereinstimmung der Kategorien messen.
+
+VOM PDF ZUM DATENSATZ
+
+Legen Sie ein Projekt für Ihre Literaturübersicht an. Speichern Sie jedes Zitat mit Dokument, Seite, Zeile und Kategorie. Halten Sie Ihre Interpretation von der Quelle getrennt.
+
+UNABHÄNGIGE VALIDIERUNG
+
+In Postilla sehen alle Forschenden nur ihre eigenen Belege, und Vorschläge der KI sind ausgeblendet. Prüfen Sie, welche Textstellen sich entsprechen und wo sich die Kategorien unterscheiden, und exportieren Sie den Vergleich nach Excel. Getrennte Ansichten verhindern nicht, dass jemand die Dateien mit einem anderen Programm öffnet.
+
+Postilla ist eine App zum Lesen, Kommentieren, Korrigieren und Überarbeiten von PDF-Dokumenten auf dem Mac. Sie ist für alle gedacht, die an langen Texten arbeiten: Abschlussarbeiten, wissenschaftliche Artikel, Berichte, Verträge, Buchkapitel.
+
+Markieren Sie eine Stelle, schreiben Sie, was nicht stimmt, drücken Sie die Eingabetaste und lesen Sie weiter. Jede Notiz behält den zitierten Text, die Seite und den Zusammenhang. So weiß jeder, der sie bekommt, ob Mensch oder KI, wo etwas zu tun ist.
+
+SO FUNKTIONIERT ES
+
+1. Öffnen Sie ein PDF oder ziehen Sie es in das Fenster.
+2. Markieren Sie Text und schreiben Sie die Notiz: eine Korrektur, eine unklare Stelle oder eine Frage.
+3. Geben Sie alle Notizen an Ihre KI weiter oder speichern Sie eine Kopie des Dokuments mit den Kommentaren darin.
+4. Prüfen Sie die Antworten neben dem Text und übernehmen Sie die, die Sie überzeugen.
+
+DAS KÖNNEN SIE TUN
+
+• Text, Abbildungen, Tabellen und gescannte Seiten kommentieren.
+• Den Text eines PDFs bearbeiten: Absatz anklicken und neu schreiben, Schrift und Formatierung bleiben erhalten.
+• Ein Wort oder einen Satz beim Lesen übersetzen, direkt auf Ihrem Mac.
+• Versionen des Dokuments mit seinen Notizen speichern und jederzeit zurückgehen.
+• Mehrere Dokumente in Tabs offen halten, in hellem oder dunklem Stil.
+
+FÜR DIE FORSCHUNG
+
+Der Modus Forschung macht aus jeder Markierung einen Beleg mit Kategorie, Seite und Zeile. Sammeln Sie Dokumente in Projekten, erstellen Sie Ihr eigenes Kodierschema, lassen Sie Ihre KI nach Forschungslücken und Einschränkungen suchen, vergleichen Sie die Kodierung mehrerer Forschender und exportieren Sie alles nach Excel, CSV oder JSON.
+
+IHRE DOKUMENTE BLEIBEN BEI IHNEN
+
+Kein Konto, keine Werbung, keine Statistik. Postilla lädt Ihre Dokumente nicht hoch: Sie bleiben auf Ihrem Mac, die Notizen liegen daneben. Beim ersten Öffnen eines Dokuments bittet Postilla Sie, seinen Ordner zu bestätigen, damit die Notizen dort gespeichert werden können. Postilla enthält keine KI: Sie entscheiden, welche Sie verwenden und was Sie ihr geben. Wenn Sie einen KI-Assistenten auf Ihrem Mac verbinden, kann er die in Postilla geöffneten Dokumente lesen, auch wenn die App geschlossen ist, und was er liest, gelangt zu seinem Anbieter. Schließen Sie vertrauliche Tabs vorher.
+
+Auf dem Mac öffnet Postilla PDF-Dateien. Ein Word-Dokument speichern Sie vorher als PDF.
+
+Postilla ist ein unabhängiges Projekt und steht in keiner Verbindung zu Microsoft oder zu KI-Anbietern.
+# Keywords
+kommentieren,korrekturlesen,markieren,abschlussarbeit,forschung,kodierung,lesen,literatur,thesis

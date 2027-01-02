@@ -4,7 +4,7 @@
 //! e gli propone i passaggi (`proposte.rs`): diventano evidenze se li accetta. Se l'utente segnala un problema di Postilla, legge ciò che ha scritto
 //! e ne prepara la segnalazione, che invia lui. Non usa la rete.
 
-use crate::{appstate, proposte, store, text};
+use crate::{accesso, appstate, proposte, store, text};
 use serde_json::{json, Map, Value};
 use std::{fs, io::{BufRead, Read, Write}, path::{Path, PathBuf}};
 use store::Note;
@@ -17,6 +17,8 @@ const PER_VOLTA: usize = 40;
 const RISPOSTA_MAX: usize = 4000;
 /// La segnalazione di un problema in corso, nella cartella dei dati.
 pub const SEGNALAZIONE: &str = "segnalazione.json";
+/// C'è da quando un'AI si è collegata almeno una volta. Dice solo questo: non quale AI, né che cosa ha letto.
+pub const COLLEGATA: &str = "ai-collegata.json";
 const SEGNALAZIONE_MAX: usize = 20_000;
 /// Caratteri di testo prima e dopo il passaggio di una nota.
 const INTORNO: usize = 1500;
@@ -25,6 +27,8 @@ const ISTRUZIONI: &str = "Postilla è il lettore di PDF e Word con cui l'utente 
 Leggi le note con leggi_note e scrivi la risposta a ciascuna con rispondi: compare in Postilla accanto al testo. \
 Tipi di nota: 'correggi' = scrivi solo il testo che sostituisce 'testo', senza virgolette né spiegazioni, in modo che stia bene tra 'prima' e 'dopo': l'utente lo inserisce con un clic (se non si può correggere, spiega perché con sostituisce = false); \
 'dubbio' = il passaggio non è chiaro: riscrivilo, con sostituisce = true, o spiega il problema; 'domanda' = rispondi soltanto. \
+Se il commento non ha senso o non chiede nulla, per esempio lettere a caso, non riscrivere il passaggio e non indovinare: scrivi perché in una frase, con da_eliminare = true, e Postilla propone all'utente di eliminare la nota. \
+Una nota 'correggi' senza commento è solo un'evidenziazione: non rispondere, a meno che l'utente te lo chieda in chat. \
 Non puoi modificare il documento né segnare risolta una nota: decide l'utente. \
 Se il passaggio e il suo contesto non bastano, usa leggi_contesto prima di rispondere. Non inventare dati, fonti o citazioni: se manca un'informazione, scrivilo nella risposta. \
 Se c'è 'autore' il commento è di quel revisore; 'integrazione' è l'indicazione dell'utente e vale di più. \
@@ -73,6 +77,9 @@ fn vista(n: &Note) -> Value {
         if !x.is_empty() { v[k] = x.into() }
     }
     if n.testo.is_empty() { v["avviso"] = "La nota è su un'area della pagina, per esempio una figura: il contenuto non è leggibile da qui.".into() }
+    else if n.commento.trim().is_empty() && extra("integrazione").trim().is_empty() && !["dubbio", "domanda"].contains(&&*n.tipo) {
+        v["avviso"] = "Solo evidenziato: l'utente non chiede nulla. Non rispondere, a meno che te lo chieda in chat.".into()
+    }
     if risolta(n) { v["stato"] = "risolta".into() }
     v
 }
@@ -162,20 +169,23 @@ fn rispondi(dati: &Path, a: &Value) -> Result<Value, String> {
             return Err(format!("La nota {} ha già una risposta: «{}». Sostituiscila solo se l'utente lo chiede, con sostituisci = true.", n.id, n.risposta));
         }
         // Solo un testo sostitutivo si può mettere nel documento con «Applica»: una spiegazione no.
-        let proposta = !n.testo.is_empty() && match &*n.tipo {
+        let elimina = a["da_eliminare"] == true;
+        let proposta = !elimina && !n.testo.is_empty() && match &*n.tipo {
             "domanda" => false,
             "dubbio" => a["sostituisce"] == true,
             _ => a["sostituisce"] != false,
         };
         let id = n.id.clone();
-        store::patch(&mut f.note, &id, Map::from_iter([("risposta".to_string(), json!(testo)), ("proposta".to_string(), json!(proposta))]))
+        let mut m = Map::from_iter([("risposta".to_string(), json!(testo)), ("proposta".to_string(), json!(proposta))]);
+        if elimina || n.extra.contains_key("eliminare") { m.insert("eliminare".into(), json!(elimina)); }
+        store::patch(&mut f.note, &id, m)
     })?;
     Ok(json!({ "fatto": true, "nota": a["nota"], "documento": d.nome }))
 }
 
 /// Il documento per cui l'utente ha chiesto evidenze: quello indicato o, senza nome, quello con la richiesta più recente.
 fn richiesta(dati: &Path, a: &Value) -> Result<(Doc, Value), String> {
-    const NESSUNA: &str = "Non c'è una richiesta per questo documento. L'utente la fa in Postilla, nella modalità Ricerca: seleziona il testo e preme «Chiedi alla tua AI».";
+    const NESSUNA: &str = "Non c'è una richiesta per questo documento. L'utente la fa in Postilla, mentre codifica per un progetto di ricerca: seleziona il testo e preme «Chiedi alla tua AI».";
     let l = if a["documento"].is_string() { vec![scegli(dati, a)?] } else { documenti(dati) };
     l.into_iter().map(|d| { let v = proposte::load(dati, &d.path); (d, v) }).filter(|(_, v)| v["richiesta"].is_object())
         .max_by_key(|(_, v)| v["richiesta"]["chiesta"].as_u64()).ok_or(NESSUNA.into())
@@ -231,7 +241,7 @@ fn strumenti() -> Value {
         t("leggi_contesto", "Leggi il testo intorno a una nota", "Legge circa una pagina di testo attorno al passaggio di una nota, quando il contesto nella nota non basta.",
             json!({ "documento": doc, "nota": nota }), &["nota"], true),
         t("rispondi", "Scrivi la risposta a una nota", "Scrive la risposta a una nota: compare in Postilla accanto al testo. L'utente la legge e, se è un testo sostitutivo, lo mette nel documento così com'è. Non cambia il documento e non segna risolta la nota.",
-            json!({ "documento": doc, "nota": nota, "risposta": { "type": "string", "maxLength": RISPOSTA_MAX, "description": "Per 'correggi' solo il testo sostitutivo; per 'domanda' e 'dubbio' la spiegazione, in testo semplice." }, "sostituisce": { "type": "boolean", "description": "true se 'risposta' è esattamente il testo da mettere al posto di 'testo', false se è una spiegazione. Per 'correggi' vale true se manca." }, "sostituisci": { "type": "boolean", "description": "Sostituisce una risposta già presente: solo se l'utente lo chiede." } }), &["nota", "risposta"], false),
+            json!({ "documento": doc, "nota": nota, "risposta": { "type": "string", "maxLength": RISPOSTA_MAX, "description": "Per 'correggi' solo il testo sostitutivo; per 'domanda' e 'dubbio' la spiegazione, in testo semplice." }, "sostituisce": { "type": "boolean", "description": "true se 'risposta' è esattamente il testo da mettere al posto di 'testo', false se è una spiegazione. Per 'correggi' vale true se manca." }, "da_eliminare": { "type": "boolean", "description": "true se il commento non ha senso o non chiede nulla: 'risposta' dice perché in una frase, e Postilla propone all'utente di eliminare la nota." }, "sostituisci": { "type": "boolean", "description": "Sostituisce una risposta già presente: solo se l'utente lo chiede." } }), &["nota", "risposta"], false),
         t("leggi_richiesta", "Leggi che cosa cercare", "Legge la richiesta di evidenze dell'utente: il testo da esaminare, le categorie da cercare con la loro definizione e le sue indicazioni. Se il testo è lungo arriva a parti: leggile tutte.",
             json!({ "documento": { "type": "string", "description": "Nome del documento come in documenti_aperti. Se manca, quello della richiesta più recente." }, "da": { "type": "integer", "minimum": 0, "description": "Da quale carattere, se il testo è a parti." } }), &[], true),
         t("proponi_evidenze", "Segna i passaggi trovati", "Segna nel documento i passaggi che corrispondono alle categorie richieste. L'utente li vede sul testo come proposte e decide quali accettare. Ogni citazione dev'essere copiata alla lettera dal testo e trovarsi lì una volta sola: le altre sono rifiutate con il motivo. Se per una categoria non c'è nulla, non proporre nulla. Si può chiamare più volte.",
@@ -317,17 +327,25 @@ fn tratta(dati: &Path, riga: &str) -> Option<Value> {
 
 /// La stessa cartella dell'app: vedi `data` in main.rs.
 fn dati() -> PathBuf {
-    std::env::var_os("POSTILLA_DATI").map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("it.postilla.app"))
+    let var = |k| std::env::var_os(k).map(PathBuf::from);
+    var("POSTILLA_DATI").unwrap_or_else(|| if cfg!(target_os = "macos") { var("HOME").unwrap_or_default().join("Library/Application Support/it.postilla") }
+        else { var("APPDATA").unwrap_or_default().join("it.postilla.app") })
 }
 
-pub fn servi() {
-    let (dati, mut out) = (dati(), std::io::stdout());
+pub fn servi() { ascolta(&dati(), std::io::stdin().lock(), std::io::stdout()) }
+
+fn ascolta(dati: &Path, ingresso: impl BufRead, mut out: impl Write) {
+    let mut segnata = dati.join(COLLEGATA).exists();
     // Finisce quando l'AI chiude il canale.
-    for riga in std::io::stdin().lock().lines() {
+    for riga in ingresso.lines() {
         let Ok(riga) = riga else { break };
         if riga.trim().is_empty() { continue }
-        if let Some(r) = tratta(&dati, &riga) {
+        accesso::riprendi(dati);
+        if let Some(r) = tratta(dati, &riga) {
+            if !segnata && r.get("result").is_some() {
+                segnata = true;
+                let _ = appstate::save(&dati.join(COLLEGATA), &json!({ "collegata": true })); // se non ci riesce, l'AI lavora lo stesso
+            }
             if writeln!(out, "{r}").and_then(|_| out.flush()).is_err() { break }
         }
     }
@@ -410,6 +428,19 @@ mod tests {
     }
 
     #[test]
+    fn a_note_without_meaning_is_proposed_for_deletion() {
+        let d = scena("eliminare");
+        let doc = d.join("a.pdf");
+        let nota = || store::load(&doc).unwrap().note[0].clone();
+        assert!(chiama(&d, "rispondi", json!({ "nota": "n1", "risposta": "«ggggg» non dice che cosa cambiare.", "sostituisce": true, "da_eliminare": true })).0);
+        assert!(nota().extra["eliminare"] == true && nota().extra["proposta"] == false, "niente «Applica»");
+        assert!(chiama(&d, "rispondi", json!({ "nota": "n1", "risposta": "y", "sostituisci": true })).0);
+        assert!(nota().extra["eliminare"] == false && nota().extra["proposta"] == true, "una risposta vera toglie il consiglio");
+        let avviso = |tipo: &str, commento: &str| vista(&Note { testo: "x".into(), tipo: tipo.into(), commento: commento.into(), ..Default::default() })["avviso"].is_string();
+        assert!(avviso("correggi", " ") && avviso("", "") && !avviso("correggi", "a") && !avviso("dubbio", ""));
+    }
+
+    #[test]
     fn writes_a_report_only_when_the_user_started_one() {
         let d = scena("segnalazione");
         let bozza = json!({ "titolo": "Traduci si ferma", "testo": "Succede sempre." });
@@ -460,6 +491,21 @@ mod tests {
         assert_eq!(t(json!({ "id": 1, "method": "tools/list", "params": meta("1900-01-01") })).unwrap()["error"]["code"], -32022);
         assert_eq!(t(json!({ "id": 1, "method": "boh" })).unwrap()["error"]["code"], -32601);
         assert_eq!(tratta(&d, "{ rotto").unwrap()["error"]["code"], -32700);
+    }
+
+    #[test]
+    fn remembers_that_an_ai_connected() {
+        let d = scena("collegata");
+        let segno = d.join(COLLEGATA);
+        let parla = |righe: &str| { let mut out = vec![]; ascolta(&d, righe.as_bytes(), &mut out); String::from_utf8(out).unwrap() };
+        parla("");
+        assert!(parla("{ rotto\n\n{\"id\":1,\"method\":\"boh\"}\n").lines().count() == 2 && !segno.exists(), "chi non parla la lingua di un'AI non conta");
+        let apre = json!({ "id": 1, "method": "initialize", "params": { "clientInfo": { "name": "Claude" } } }).to_string();
+        assert!(parla(&apre).contains("serverInfo"));
+        assert_eq!(fs::read_to_string(&segno).unwrap(), r#"{"collegata":true}"#, "non dice quale AI né quando");
+        fs::write(&segno, "{}").unwrap();
+        parla(&apre);
+        assert_eq!(fs::read_to_string(&segno).unwrap(), "{}", "si scrive una volta sola");
     }
 
     #[test]

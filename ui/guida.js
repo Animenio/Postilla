@@ -2,13 +2,14 @@
 import { S, ricorda } from "./stato.js";
 import { T, LINGUA } from "./testi.js";
 const { invoke } = window.__TAURI__.core;
-const WEB = !!window.__TAURI__.web, $ = id => document.getElementById(id);
+import { WEB, MAC } from "./sistema.js";
+const $ = id => document.getElementById(id);
 const DITO = WEB && matchMedia("(pointer: coarse)").matches;
 let q, i = 0;
 
 const foglio = dentro => `<div class="foglio">${dentro}</div>`, riga = (l, c = "") => `<i class="r ${c}" style="width:${l}%"></i>`;
 const PASSI = () => [
-  { t: T`Apri un documento`, p: WEB ? T`Scegli un PDF. Il file e le note restano su questo dispositivo.` : T`Trascina qui un PDF o un Word, oppure premi «Apri». Il file resta sul tuo PC.`,
+  { t: T`Apri un documento`, p: WEB ? T`Scegli un PDF. Il file e le note restano su questo dispositivo.` : MAC ? T`Trascina qui un PDF, oppure premi «Apri». Il file resta sul tuo PC.` : T`Trascina qui un PDF o un Word, oppure premi «Apri». Il file resta sul tuo PC.`,
     d: `<div class="fogli">${foglio(riga(60, "tit") + riga(100) + riga(92) + riga(70))}${foglio(riga(45, "tit") + riga(100) + riga(80) + riga(96))}</div>` },
   { t: T`Scrivi una nota`, p: DITO ? T`Tieni premuto sul testo, regola la selezione e tocca «Annota». Scrivi che cosa non va e salva.` : T`Seleziona un passaggio, scrivi che cosa non va e premi Invio. Le note si salvano da sole.`,
     d: foglio(riga(55, "tit") + riga(100) + riga(74, "evi") + riga(90)) + `<div class="scheda"><b>${T`Correggi`}</b><span>${T`Più breve`}</span></div>` },

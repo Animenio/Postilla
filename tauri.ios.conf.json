@@ -1,0 +1,6 @@
+{
+  "identifier": "it.postilla",
+  "build": { "frontendDist": "web/dist" },
+  "app": { "withGlobalTauri": false },
+  "bundle": { "active": true, "icon": ["icons/icon.png"], "iOS": { "minimumSystemVersion": "16.4" } }
+}

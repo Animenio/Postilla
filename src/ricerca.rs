@@ -8,8 +8,8 @@ use serde_json::{json, Map, Value};
 use std::{fs, path::{Path, PathBuf}};
 
 const FORMATO: u64 = 1;
-const DESCRIZIONE: &str = "Evidenze raccolte con la Modalità Ricerca di Postilla. 'evidenze': passaggi originali, con pagina e righe; \
-'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'codifica': stato del documento e categorie dichiarate assenti; 'tempi': sessioni di lavoro; 'storia': cronologia delle modifiche nella codifica indipendente; 'documento': metadati e versioni del file.";
+const DESCRIZIONE: &str = "Note di lettura ed evidenze dei progetti di ricerca raccolte con Postilla. 'evidenze': passaggi originali, con pagina e righe; \
+'idee': ciò che i passaggi sostengono; 'schemi': le versioni dello schema di codifica usate; 'codifica': stato del documento e categorie dichiarate assenti; 'tempi': sessioni di lavoro; 'storia': cronologia delle modifiche nella codifica indipendente; 'appunti': ciò che l'utente ha scritto sul documento; 'documento': metadati e versioni del file.";
 
 pub fn load(doc: &Path) -> Result<Value, String> {
     let p = store::ricerca(doc);
@@ -34,7 +34,7 @@ pub fn load(doc: &Path) -> Result<Value, String> {
 pub fn fondi(doc: &Path, nuovi: &Value) -> Result<usize, String> {
     let qui = load(doc)?;
     let (mut cambi, mut quante) = (Map::new(), 0);
-    for k in ["schemi", "idee", "evidenze", "codifica", "tempi", "storia"] {
+    for k in ["schemi", "idee", "evidenze", "codifica", "tempi", "storia", "appunti"] {
         let voci: Map<String, Value> = nuovi[k].as_object().into_iter().flatten().filter(|(id, v)| match qui[k].get(id) {
             None => true,
             Some(o) => v["modificata"].as_str() > o["modificata"].as_str(),
@@ -59,7 +59,7 @@ pub fn update(doc: &Path, cambi: Map<String, Value>) -> Result<Value, String> {
     let mut file = load(doc)?;
     let f = file.as_object_mut().ok_or("Dati non validi")?;
     for (nome, voci) in cambi {
-        if !matches!(&*nome, "documento" | "schemi" | "idee" | "evidenze" | "codifica" | "tempi" | "storia") { return Err(format!("Raccolta non prevista: {nome}")) }
+        if !matches!(&*nome, "documento" | "schemi" | "idee" | "evidenze" | "codifica" | "tempi" | "storia" | "appunti") { return Err(format!("Raccolta non prevista: {nome}")) }
         let Value::Object(voci) = voci else { return Err(format!("Dati non validi in {nome}")) };
         let tutte = f.entry(nome.clone()).or_insert_with(|| json!({})).as_object_mut().ok_or(format!("Dati non validi in {nome}"))?;
         if nome == "documento" { unisci(tutte, voci); continue }
@@ -114,6 +114,11 @@ mod tests {
         assert_eq!(load(&doc).unwrap(), v);
         assert!(update(&doc, cambi(json!({"altro": {}}))).is_err());
         assert_eq!(load(&doc).unwrap(), v);
+        // L'appunto sul documento: si salva, e tra due copie vince l'ultimo scritto.
+        update(&doc, cambi(json!({"appunti": {"mio": {"testo": "qui", "modificata": "2027-01-02"}}}))).unwrap();
+        fondi(&doc, &json!({"appunti": {"mio": {"testo": "vecchio", "modificata": "2027-01-01"}, "R2": {"testo": "nuovo", "modificata": "2027-01-01"}}})).unwrap();
+        let a = load(&doc).unwrap();
+        assert_eq!((&a["appunti"]["mio"]["testo"], &a["appunti"]["R2"]["testo"]), (&json!("qui"), &json!("nuovo")));
     }
 
     #[test]

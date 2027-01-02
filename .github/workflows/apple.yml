@@ -1,0 +1,229 @@
+# Compila Postilla per Mac e per iPhone e iPad e la avvia, con le immagini di che cosa si vede. Non firma e non pubblica nulla.
+name: Apple
+on:
+  push:
+    branches: [apple, mac]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node web/mac.mjs
+      - run: cargo test --locked
+      - run: node --test "test/*.test.mjs"
+      - run: npx --yes @tauri-apps/cli@2 build --debug --bundles app
+      - name: Che cosa c'è nel pacchetto
+        run: |
+          plutil -p target/debug/bundle/macos/Postilla.app/Contents/Info.plist
+          ls target/debug/bundle/macos/Postilla.app/Contents/Resources
+          plutil -lint target/debug/bundle/macos/Postilla.app/Contents/Resources/*.lproj/InfoPlist.strings
+      - name: L'AI si collega
+        run: |
+          echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"prova","version":"1"}}}' \
+            | target/debug/bundle/macos/Postilla.app/Contents/MacOS/postilla ai | tee ai.txt
+          grep -q '"serverInfo"' ai.txt
+      - name: Avvia e fotografa
+        run: |
+          mkdir -p foto
+          APP="$PWD/target/debug/bundle/macos/Postilla.app"
+          node --input-type=module -e '
+            import { PDFDocument } from "./ui/pdflib/pdf-lib.esm.min.js"; import { writeFileSync } from "node:fs";
+            const d = await PDFDocument.create(); d.addPage([595, 842]).drawText("Un documento aperto dal Finder", { x: 60, y: 760, size: 20 }); writeFileSync("foto/Prova.pdf", await d.save());'
+          foto() { sleep 12; pgrep -x postilla; screencapture -x "foto/$1.png"; }
+          chiudi() { pkill -x postilla; sleep 2; }
+          open "$APP"; foto mac
+          test -d ~/Library/Application\ Support/it.postilla
+          open -a "$APP" foto/Prova.pdf; foto documento; chiudi   # con Postilla già aperta
+          open -a "$APP" foto/Prova.pdf; foto documento-avvio; chiudi   # con Postilla chiusa
+          for L in it de ja; do open "$APP" --args -AppleLanguages "($L)"; foto "$L"; chiudi; done
+      - name: La licenza si legge
+        timeout-minutes: 4
+        run: |
+          APP="$PWD/target/debug/bundle/macos/Postilla.app"
+          tasti() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
+          open "$APP" --args -AppleLanguages "(it)"; sleep 12
+          tasti 'keystroke "," using command down'   # Impostazioni
+          tasti 'key code 126'                       # freccia in su: l'ultima voce, Informazioni
+          screencapture -x foto/licenza.png
+          # Un clic vero su «Leggi la licenza», con lo schermo di 1024 × 768 di questo Mac: spostamento, giù, su
+          osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); for (const t of [5, 1, 2]) { $.CGEventPost(0, $.CGEventCreateMouseEvent($(), t, { x: 429, y: 508 }, 0)); delay(0.2); }'
+          sleep 20; screencapture -x foto/licenza-aperta.png
+          pgrep -x Safari                            # se il browser non si è aperto, la prova fallisce
+          pkill -x postilla
+      - name: Nell'area protetta del Mac App Store
+        timeout-minutes: 6
+        run: |
+          mac/appstore.sh target/debug/bundle/macos/Postilla.app target/appstore
+          APP="$PWD/target/appstore/Postilla.app"; DATI=~/"Library/Containers/it.postilla/Data/Library/Application Support/it.postilla"
+          codesign -d --entitlements - "$APP"
+          foto() { sleep "$2"; screencapture -x "foto/protetta-$1.png"; }
+          tasto() { osascript -e "tell application \"System Events\" to key code $1"; }
+          chiudi() { osascript -e 'tell application "System Events" to keystroke "q" using command down'; sleep 3; pkill -x postilla || true; sleep 1; }
+          mkdir -p ~/Documenti-prova; cp foto/Prova.pdf ~/Documenti-prova/
+          open -a "$APP" ~/Documenti-prova/Prova.pdf --args -AppleLanguages "(it)"; foto chiede 15
+          test -d "$DATI"                            # i dati stanno nell'area protetta
+          tasto 36; foto finestra 4                  # Continua
+          tasto 36; foto documento 6                 # conferma la cartella, che è già aperta
+          cat "$DATI/accessi.json" | head -c 200     # il permesso è conservato
+          grep -q Documenti-prova "$DATI/accessi.json"
+          chiudi
+          open "$APP" --args -AppleLanguages "(it)"; foto riapre 15   # il documento torna senza chiedere nulla
+          # L'AI, avviata da fuori, vede il documento aperto con lo stesso permesso
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"documenti_aperti","arguments":{}}}' | "$APP/Contents/MacOS/postilla" ai | tee ai-protetta.txt
+          grep -q Prova.pdf ai-protetta.txt
+          chiudi
+      - name: I salvataggi nell'area protetta
+        timeout-minutes: 6
+        run: |
+          APP="$PWD/target/appstore/Postilla.app"; QUI=~/Documenti-prova; FUORI=~/Altrove; mkdir -p "$FUORI"
+          foto() { sleep "$2"; screencapture -x "foto/salva-$1.png"; }
+          tasti() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
+          ai() { echo "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}" | "$APP/Contents/MacOS/postilla" ai; }
+          chiudi() { tasti 'keystroke "q" using command down'; sleep 3; pkill -x postilla || true; sleep 1; }
+          open "$APP" --args -AppleLanguages "(it)"; foto pronto 12
+          # Una nota: si seleziona il titolo col mouse, si scrive, Invio
+          osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); const m = (t, x) => { $.CGEventPost(0, $.CGEventCreateMouseEvent($(), t, { x, y: 209 }, 0)); delay(0.1); }; m(5, 86); m(1, 86); for (let x = 106; x <= 400; x += 20) m(6, x); m(6, 404); m(2, 404);'
+          foto scrivi 2
+          tasti 'keystroke "Nota di prova"'; tasti 'key code 36'; foto nota 3
+          ls -la "$QUI"; grep -q "Nota di prova" "$QUI/Prova.pdf.note.json"
+          # L'AI, da fuori, scrive la risposta nello stesso file
+          ai rispondi '{"nota":"n1","risposta":"Risposta di prova"}' | tee rispondi.txt; grep -q '"isError":false' rispondi.txt
+          grep -q "Risposta di prova" "$QUI/Prova.pdf.note.json"; foto risposta 5
+          # Una versione, accanto al documento
+          tasti 'keystroke "s" using command down'; foto versione 3
+          unzip -l "$QUI/Prova.pdf.postilla"; unzip -l "$QUI/Prova.pdf.postilla" | grep -q "note/1.json"
+          # Una copia con i commenti, in una cartella di cui Postilla non ha il permesso: lo dà la finestra, solo per quel file
+          tasti 'keystroke "s" using {command down, shift down}'; foto nome 2
+          tasti 'keystroke "Chi prova"'; tasti 'key code 36'; foto copia 4
+          tasti 'keystroke "g" using {command down, shift down}'; sleep 1
+          tasti "keystroke \"$FUORI\""; sleep 1; tasti 'key code 36'; foto dove 2
+          tasti 'key code 36'; foto copiata 5
+          ls -la "$FUORI"; test -z "$(ls "$FUORI" | grep '\.tmp$')"
+          node --input-type=module -e '
+            import { PDFDocument, PDFName } from "./ui/pdflib/pdf-lib.esm.min.js"; import { readFileSync } from "node:fs";
+            const d = await PDFDocument.load(readFileSync(process.argv[1])), a = d.getPage(0).node.Annots(), t = (a?.asArray() ?? []).map(r => d.context.lookup(r).lookup(PDFName.of("Contents"))?.decodeText?.()).join("\n");
+            console.log(t); if (!t.includes("Nota di prova")) process.exit(1);' "$FUORI/Prova.commentato.pdf"
+          test "$(ls "$QUI" | grep -c commentato)" = 0
+          # Dopo un riavvio la nota c'è ancora
+          chiudi; open "$APP" --args -AppleLanguages "(it)"; foto riapre 12
+          ai leggi_note '{}' | tee leggi.txt; grep -q "Nota di prova" leggi.txt; grep -q "Risposta di prova" leggi.txt
+          chiudi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac
+          path: |
+            foto
+            target/debug/bundle/macos
+  # Il file da scaricare dal sito: vedi mac/scarica.sh. Resta tra i risultati della prova, non si pubblica da solo.
+  scarica:
+    if: github.ref == 'refs/heads/mac'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Il file per provare Word si legge e si compila
+        run: |
+          F="mac/prova-word/Prova Word.applescript"; osacompile -o /tmp/prova.scpt "$F"; osacompile -l JavaScript -o /tmp/word.scpt mac/prova-word/prova.js
+          for C in "testoShell prova.sh" "testoWord prova.js"; do set -- $C
+            osascript -e "$1 of (load script POSIX file \"/tmp/prova.scpt\")" | tr '\r' '\n' > "/tmp/$2"; diff <(cat "mac/prova-word/$2"; echo) "/tmp/$2"; done
+          osascript -e 'documento of (load script POSIX file "/tmp/prova.scpt")' | base64 -D > /tmp/prova.docx; unzip -t /tmp/prova.docx
+          test "$(bash /tmp/prova.sh info)" = manca; cat /tmp/risultato.txt      # qui Word non c'è
+      - run: node web/mac.mjs
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npx --yes @tauri-apps/cli@2 build --bundles app --target aarch64-apple-darwin
+      - run: npx --yes @tauri-apps/cli@2 build --no-bundle --target x86_64-apple-darwin
+      - run: mac/scarica.sh target/aarch64-apple-darwin/release/bundle/macos/Postilla.app target/scarica target/x86_64-apple-darwin/release/postilla
+      - name: Come chi la scarica
+        timeout-minutes: 8
+        run: |
+          mkdir -p foto; APP=/Applications/Postilla.app; BIN="$APP/Contents/MacOS/postilla"
+          foto() { sleep "$2"; screencapture -x "foto/$1.png"; }
+          hdiutil attach -nobrowse target/scarica/Postilla.dmg; ls -la /Volumes/Postilla
+          test "$(readlink /Volumes/Postilla/Applications)" = /Applications
+          ditto /Volumes/Postilla/Postilla.app "$APP"; hdiutil detach /Volumes/Postilla
+          codesign --verify --strict --verbose=2 "$APP"        # integra anche dopo la copia, quindi non «danneggiata»
+          test "$(lipo -archs "$BIN" | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$(node -p 'require("./tauri.conf.json").version')"
+          # Il segno che il browser mette su ciò che si scarica: il Mac deve fermarla, e si fotografa che cosa dice
+          spctl --status || true
+          xattr -r -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$APP"
+          spctl --assess --type execute -vv "$APP" || true
+          open "$APP" &                                         # in sottofondo: aspetta finché l'avviso non si chiude
+          foto avviso 15
+          # Il processo c'è, ma il Mac lo tiene fermo dietro l'avviso: se fosse partito avrebbe creato la cartella dei dati
+          test ! -e ~/"Library/Application Support/it.postilla"
+          osascript -e 'tell application "System Events" to key code 53' & sleep 3    # Esc chiude l'avviso
+          foto avviso-chiuso 1
+          open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security" & foto impostazioni 15
+          pkill -x "System Settings" || true; killall CoreServicesUIAgent || true; pkill -x open || true; pkill -9 -x postilla || true; sleep 3
+          # Dopo «Apri comunque» il segno non conta più: qui si toglie
+          xattr -dr com.apple.quarantine "$APP"
+          node --input-type=module -e '
+            import { PDFDocument } from "./ui/pdflib/pdf-lib.esm.min.js"; import { writeFileSync } from "node:fs";
+            const d = await PDFDocument.create(); d.addPage([595, 842]).drawText("Scaricata dal sito", { x: 60, y: 760, size: 20 }); writeFileSync("foto/Prova.pdf", await d.save());'
+          open -a "$APP" foto/Prova.pdf --args -AppleLanguages "(it)"; foto documento 15; pgrep -x postilla; test -e ~/"Library/Application Support/it.postilla"; pkill -x postilla
+          CHIEDI='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"prova","version":"1"}}}'
+          for A in arm64 x86_64; do
+            if arch "-$A" /usr/bin/true; then echo "$CHIEDI" | arch "-$A" "$BIN" ai | tee "$A.txt"; grep -q '"serverInfo"' "$A.txt"
+            else echo "::warning::Questo Mac non fa girare $A: parte non provata"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scarica
+          path: |
+            foto
+            target/scarica/Postilla.dmg
+  iphone:
+    if: github.ref != 'refs/heads/mac'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node web/costruisci.mjs
+      - run: rustup target add aarch64-apple-ios-sim aarch64-apple-ios
+      # Il progetto Xcode richiama lo strumento con «npm run tauri», quindi serve un package.json: solo qui, non nel codice.
+      - run: npm init -y >/dev/null && npm pkg set scripts.tauri=tauri && npm install --save-dev @tauri-apps/cli@2
+      - run: npm run tauri ios init -- --ci
+      - run: npm run tauri icon icons/icon.png >/dev/null
+      - run: npm run tauri ios build -- --debug --target aarch64-sim --ci
+      - name: Avvia e fotografa
+        run: |
+          mkdir -p foto
+          find gen/apple/build -maxdepth 4 -name "*.app"
+          APP=$(find gen/apple/build -name "*.app" -type d | head -1)
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
+          for TIPO in iPhone iPad; do
+            ID=$(xcrun simctl list devices available | grep "$TIPO" | head -1 | grep -oE "[0-9A-F-]{36}")
+            xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
+            xcrun simctl install "$ID" "$APP"
+            xcrun simctl launch "$ID" it.postilla
+            sleep 20
+            xcrun simctl io "$ID" screenshot "foto/$TIPO.png"
+            xcrun simctl shutdown "$ID"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone
+          path: |
+            foto
+            gen/apple/**/*.plist
+            gen/apple/project.yml

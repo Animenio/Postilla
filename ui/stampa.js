@@ -1,6 +1,6 @@
 // Stampa: disegna le pagine a parte, bianche e ad alta risoluzione, e apre la finestra di stampa del sistema.
 import { T } from "./testi.js";
-const WEB = !!window.__TAURI__.web;
+import { WEB, APPLE } from "./sistema.js";
 let turno = 0, corso = false, fogli = null;
 
 function pulisci() {
@@ -37,7 +37,8 @@ export async function stampa(pdf, { toast, ancora }) {
     if (!vivo()) { toast("Stampa annullata"); return; }
     document.getElementById("toast").hidden = true;
     document.body.append(f); fogli = f;
-    addEventListener("afterprint", () => setTimeout(() => { if (fogli === f) pulisci(); }, WEB ? 60000 : 0), { once: true });
+    // Safari dice di aver finito appena apre la finestra di stampa: si aspetta. Se non lo dice, le pagine se ne vanno alla stampa dopo.
+    addEventListener("afterprint", () => setTimeout(() => { if (fogli === f) pulisci(); }, WEB || APPLE ? 60000 : 0), { once: true });
     window.print();
   } catch (e) {
     if (vivo()) toast(e, { err: true }); else toast("Stampa annullata");

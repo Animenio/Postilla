@@ -5,7 +5,7 @@ const EST = "pdf|docx?|rtf|odt|xlsx|csv|json|postilla[\\w-]*";
 export function pulisci(t, nomi = []) {
   let s = String(t);
   for (const n of nomi.filter(n => n?.length > 2).sort((a, b) => b.length - a.length)) s = s.split(n).join("[…]");
-  return s.replace(/«[^»]*»/g, "«…»").replace(/(?:\b[a-z]:[\\/]|\\\\)[^:*?"<>|\n]*/gi, "[…]")
+  return s.replace(/«[^»]*»/g, "«…»").replace(/(?:\b[a-z]:[\\/]|\\\\|(?<![\w:/])\/(?:Users|Volumes|Library|Applications|private|var|tmp|home)\/)[^:*?"<>|\n]*/gi, "[…]")
     .replace(RegExp(`[^\\s\\\\/«»"]+\\.(?:${EST})\\b`, "gi"), "[…]").slice(0, 300);
 }
 /** La prima riga è il titolo, il resto il testo. Una riga sola fa da entrambi. */

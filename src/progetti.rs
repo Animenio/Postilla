@@ -196,6 +196,7 @@ fn solo(dati: &Value, id: &str) -> Value {
         "idee": voci("idee", &|i, _| idee.iter().any(|x| x == i)), "schemi": voci("schemi", &|i, _| schemi.iter().any(|x| x == i)),
         "codifica": voci("codifica", &|i, _| i == id || i.strip_prefix(id).is_some_and(|r| r.starts_with('@'))), // «progetto@ricercatore» nella codifica indipendente
         "tempi": voci("tempi", &|_, t| t["progetto"] == id), "storia": voci("storia", &|_, t| t["progetto"] == id), "evidenze": evidenze,
+        "appunti": voci("appunti", &|_, _| id != "-"), // personali: non vanno a un altro ricercatore
     })
 }
 
@@ -207,9 +208,13 @@ pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool, 
     if crate::ext(out) != EST { return Err(format!("Il progetto di ricerca si salva solo come file .{EST}.")) }
     let mut p = carica(&file(dir, id)?)?;
     let bad = |e: &dyn std::fmt::Display| format!("Esportazione NON riuscita: {e}");
-    let mut tmp = out.as_os_str().to_owned();
-    tmp.push(".tmp");
-    let tmp = PathBuf::from(tmp);
+    // Nel Mac App Store il permesso vale per `out` soltanto: il provvisorio non può stargli accanto.
+    let protetta = crate::accesso::protetta();
+    let tmp = if protetta { std::env::temp_dir().join(format!("postilla-{}.tmp", std::process::id())) } else {
+        let mut tmp = out.as_os_str().to_owned();
+        tmp.push(".tmp");
+        PathBuf::from(tmp)
+    };
     let fatto = (|| -> Res<usize> {
         let mut z = ZipWriter::new(fs::File::create(&tmp).map_err(|e| bad(&e))?);
         let mut put = |nome: &str, dati: &[u8], m| -> Res<()> {
@@ -241,7 +246,7 @@ pub fn esporta(dir: &Path, fermi: &Path, id: &str, out: &Path, documenti: bool, 
         }
         put("progetto.json", &serde_json::to_vec_pretty(&p).map_err(|e| e.to_string())?, CompressionMethod::Deflated)?;
         z.finish().map_err(|e| bad(&e))?.sync_all().map_err(|e| bad(&e))?;
-        fs::rename(&tmp, out).map_err(|e| bad(&e))?;
+        if protetta { fs::copy(&tmp, out).and_then(|_| fs::remove_file(&tmp)) } else { fs::rename(&tmp, out) }.map_err(|e| bad(&e))?;
         Ok(senza)
     })();
     if fatto.is_err() { let _ = fs::remove_file(&tmp); }
@@ -496,16 +501,18 @@ mod tests {
     fn the_copy_for_another_researcher_reveals_nothing() {
         let d = tmp("per-altri");
         let (dir, fermi, out) = prepara(&d);
-        ricerca::update(&d.join("documenti/a.pdf"), m(json!({"codifica": {"pr-1@R1": {"stato": "vuoto"}, "pr-1": {}, "pr-10": {}}, "storia": {"st-1": {"progetto": "pr-1"}}}))).unwrap();
+        ricerca::update(&d.join("documenti/a.pdf"), m(json!({"codifica": {"pr-1@R1": {"stato": "vuoto"}, "pr-1": {}, "pr-10": {}}, "storia": {"st-1": {"progetto": "pr-1"}}, "appunti": {"R1": {"testo": "mio"}}}))).unwrap();
         aggiorna(&dir, "pr-1", m(json!({"ricercatore": "R1", "indipendente": true, "schema": {"nome": "S"}, "codifiche": {"cod-1": {}}, "documenti": {"pd-0": {"aperto": "x"}}}))).unwrap();
         salva_codifica(&dir, "pr-1", "cod-1", "{}").unwrap();
         let dentro = solo(&ricerca::load(&d.join("documenti/a.pdf")).unwrap(), "pr-1");
         assert_eq!((dentro["codifica"].as_object().unwrap().len(), dentro["storia"].as_object().unwrap().len()), (2, 1));
+        assert_eq!(dentro["appunti"]["R1"]["testo"], "mio", "la copia completa porta anche gli appunti");
         esporta(&dir, &fermi, "pr-1", &out, true, true).unwrap();
         let (mut z, p) = apri(&out).unwrap();
         assert_eq!((p.get("ricercatore"), p.get("codifiche"), &p["indipendente"], &p["schema"]["nome"], p["documenti"]["pd-0"].get("aperto")), (None, None, &json!(true), &json!("S"), None));
         assert!(!z.file_names().flatten().any(|n| n.starts_with("codifiche/")));
         let e: Value = serde_json::from_slice(&entra(&mut z, "evidenze/pd-0.json").unwrap()).unwrap();
         assert_eq!((&e["evidenze"], &e["idee"], &e["codifica"], &e["storia"], &e["documento"]["id"]), (&json!({}), &json!({}), &json!({}), &json!({}), &json!("do-0")));
+        assert_eq!(e["appunti"], json!({}), "gli appunti personali non vanno a un altro ricercatore");
     }
 }

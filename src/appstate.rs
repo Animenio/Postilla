@@ -12,8 +12,11 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     tmp.push(".tmp");
     path.parent()
         .map_or(Ok(()), fs::create_dir_all)
-        .and_then(|_| fs::write(&tmp, data))
-        .and_then(|_| fs::rename(&tmp, path))
+        .and_then(|_| match fs::write(&tmp, data) {
+            // Chi salva da una finestra del Mac App Store dà il permesso per quel file soltanto, non per uno provvisorio accanto.
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::accesso::protetta() => fs::write(path, data),
+            r => r.and_then(|_| fs::rename(&tmp, path)),
+        })
         .map_err(|e| format!("Non riesco a scrivere {}: {e}", path.display()))
 }
 

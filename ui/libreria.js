@@ -67,8 +67,10 @@ export function avvia(f, cambiato) {
     else if (e.key === "Enter") { e.preventDefault(); vai(scelto); }
   };
   $("libdirs").onclick = chiediCartelle;
-  $("diradd").onclick = async () => { const p = await invoke("pick_folder"); if (p && !bozza.some(c => c.p === p)) { bozza.push({ p, si: true }); disegnaCartelle(); } };
+  const altra = async () => { const p = await invoke("pick_folder"); if (p && !bozza.some(c => c.p === p)) { bozza.push({ p, si: true }); disegnaCartelle(); } };
+  $("diradd").onclick = altra;
   $("libok").onclick = async () => {
+    if (!bozza.length) await altra(); // nel Mac App Store nessuna cartella è già proposta
     const c = bozza.filter(c => c.si).map(c => c.p);
     if (!c.length) return;
     S.cartelle = c; ricorda(); $("libn").textContent = T`Cerco i documenti…`; await aggiorna(); cambiato(); apriLibreria();

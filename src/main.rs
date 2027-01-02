@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accesso;
 mod ai;
 mod appstate;
 mod cloud;
+mod collega;
 mod comments;
 mod edit;
 mod export;
@@ -19,9 +21,9 @@ mod word;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::{fs, path::{Path, PathBuf}, time::UNIX_EPOCH};
+use std::{fs, path::{Path, PathBuf}, sync::Mutex, time::UNIX_EPOCH};
 use store::Note;
-use tauri::{ipc::Response, AppHandle, Manager};
+use tauri::{ipc::Response, AppHandle, Emitter, Manager};
 
 const WORD: [&str; 4] = ["docx", "doc", "rtf", "odt"];
 type Res<T> = Result<T, String>;
@@ -33,6 +35,11 @@ fn ext(p: &Path) -> String {
 fn supported(p: &Path) -> bool {
     let e = ext(p);
     e == "pdf" || WORD.contains(&&*e)
+}
+
+/// Fuori da Windows i Word non si convertono: vedi word.rs. Lì gli elenchi mostrano solo ciò che si apre.
+fn apribile(p: &Path) -> bool {
+    cfg!(windows) || ext(p) == "pdf"
 }
 
 fn mtime(p: &Path) -> u64 {
@@ -67,9 +74,19 @@ struct Ricerca { dati: Value, sha256: String, peso: usize, pagine: Option<String
 #[derive(Serialize)]
 struct Notes { note: Vec<Note>, note_mtime: u64 }
 
-/// Documento passato da riga di comando ("Apri con" o trascinato sull'eseguibile).
+/// Documenti che il Mac chiede di aprire: dal Finder non arrivano sulla riga di comando ma come eventi.
+#[derive(Default)]
+struct Chiesti(Mutex<Vec<PathBuf>>);
+
+/// Il documento con cui si è avviata Postilla: gli altri li dà `requests`.
 #[tauri::command]
-fn startup_file() -> Option<PathBuf> {
+fn startup_file(chiesti: tauri::State<Chiesti>) -> Option<PathBuf> {
+    let mut l = chiesti.0.lock().unwrap();
+    if l.is_empty() { da_riga() } else { Some(l.remove(0)) }
+}
+
+/// Documento passato da riga di comando ("Apri con" o trascinato sull'eseguibile).
+fn da_riga() -> Option<PathBuf> {
     std::env::args_os().nth(1).map(PathBuf::from).filter(|p| p.is_file())
         .and_then(|p| std::path::absolute(p).ok())
 }
@@ -77,13 +94,60 @@ fn startup_file() -> Option<PathBuf> {
 /// Ciò che serve a un'AI per collegarsi: questo programma e, se non sono i soliti, la cartella dei dati.
 #[tauri::command]
 fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
-    Ok((std::env::current_exe().map_err(|e| e.to_string())?, std::env::var_os("POSTILLA_DATI").map(PathBuf::from)))
+    questa().map(|q| (q.exe, q.dati))
+}
+
+fn questa() -> Res<collega::Questa> {
+    let exe = match dallo_store() { Some(p) => p, None => std::env::current_exe().map_err(|e| e.to_string())? };
+    Ok(collega::Questa { exe, dati: std::env::var_os("POSTILLA_DATI").map(PathBuf::from) })
+}
+
+/// Se un'AI si è mai collegata a questi dati, o ha Postilla tra i suoi strumenti.
+#[tauri::command]
+async fn ai_collegata(app: AppHandle) -> Res<bool> {
+    let d = data(&app, "")?;
+    blocking(move || Ok(collega::qualcuna(&questa()?, &d))).await
+}
+
+/// Le AI sul computer e come stanno con questa copia di Postilla.
+#[tauri::command]
+async fn ai_elenco() -> Res<Vec<collega::Trovata>> {
+    blocking(|| Ok(collega::elenco(&questa()?))).await
+}
+
+/// Collega un'AI a questa copia, al posto di ogni altra, oppure la scollega.
+#[tauri::command]
+async fn ai_cambia(app: AppHandle, id: String, collega: bool) -> Res<()> {
+    let d = data(&app, "")?;
+    blocking(move || { let q = questa()?; if collega { collega::aggancia(&id, &q) } else { collega::sgancia(&id, &q, &d) } }).await
+}
+
+/// Installata dallo Store, Postilla sta in una cartella che cambia a ogni versione e non si avvia da fuori, e Windows
+/// tiene i suoi dati in un posto privato. Il comando dichiarato in negozio/AppxManifest.xml è fisso e vede gli stessi dati.
+#[cfg(windows)]
+fn dallo_store() -> Option<PathBuf> {
+    use windows::{core::PWSTR, Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName};
+    let mut nome = [0u16; 256];
+    let mut n = nome.len() as u32;
+    if unsafe { GetCurrentPackageFamilyName(&mut n, Some(PWSTR(nome.as_mut_ptr()))) }.is_err() { return None }
+    comando(&String::from_utf16_lossy(&nome[..(n as usize).saturating_sub(1)]), &PathBuf::from(std::env::var_os("LOCALAPPDATA")?))
+}
+#[cfg(not(windows))]
+fn dallo_store() -> Option<PathBuf> { None }
+
+/// Un programma avviato da un'altra app dello Store ne eredita il nome: vale solo quello di Postilla.
+#[cfg(any(windows, test))]
+fn comando(famiglia: &str, locale: &Path) -> Option<PathBuf> {
+    famiglia.rsplit_once('_').filter(|(n, _)| n.split('.').any(|p| p == "Postilla"))
+        .map(|_| locale.join(r"Microsoft\WindowsApps").join(famiglia).join("postilla.exe"))
 }
 
 #[tauri::command]
 async fn pick_files() -> Vec<PathBuf> {
+    let (nome, tipi): (_, &[&str]) = if cfg!(windows) { ("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla", progetti::EST]) }
+        else { ("PDF, Postilla", &["pdf", "postilla", progetti::EST]) };
     rfd::AsyncFileDialog::new()
-        .add_filter("PDF, Word, Postilla", &["pdf", "docx", "doc", "rtf", "odt", "postilla", progetti::EST])
+        .add_filter(nome, tipi)
         .pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect()
 }
 
@@ -123,6 +187,28 @@ fn import_comments(path: &Path, bytes: &[u8]) -> Res<usize> {
     let mut new = 0;
     store::update(path, |v| { new = comments::merge(v, found).0; Ok(()) })?;
     Ok(new)
+}
+
+/// Questa copia viene dal Mac App Store: vede solo le cartelle che l'utente sceglie, e si aggiorna da lì.
+#[tauri::command]
+fn protetta() -> bool { accesso::protetta() }
+
+/// Le cartelle da chiedere per lavorare su questi file, senza ripetizioni.
+#[tauri::command]
+async fn manca_accesso(paths: Vec<PathBuf>) -> Res<Vec<PathBuf>> {
+    blocking(move || { let mut l: Vec<_> = paths.iter().filter_map(|p| accesso::manca(p)).collect(); l.sort(); l.dedup(); Ok(l) }).await
+}
+
+/// Fa confermare una cartella nella finestra del Mac, l'unico modo di averne il permesso. `false` se si annulla.
+#[tauri::command]
+async fn chiedi_accesso(app: AppHandle, cartella: PathBuf, titolo: String) -> Res<bool> {
+    let Some(f) = rfd::AsyncFileDialog::new().set_title(titolo).set_directory(&cartella).pick_folder().await else { return Ok(false) };
+    let dati = data(&app, "")?;
+    blocking(move || {
+        accesso::ricorda(&dati, f.path());
+        if accesso::manca(&cartella.join("x")).is_some() { return Err("Hai scelto un'altra cartella: serve quella del documento, o una che la contiene.".into()) }
+        Ok(true)
+    }).await
 }
 
 /// Byte del PDF da mostrare: il file stesso o, per Word, la versione convertita.
@@ -236,7 +322,7 @@ async fn pick_research_sets() -> Vec<PathBuf> {
 /// PDF e Word dentro una cartella e le sue sottocartelle.
 #[tauri::command]
 async fn folder_docs(cartella: PathBuf) -> Res<Vec<PathBuf>> {
-    blocking(move || { let mut l: Vec<_> = library::scan(&[cartella]).into_iter().map(|e| e.path).collect(); l.sort(); Ok(l) }).await
+    blocking(move || { let mut l: Vec<_> = library::scan(&[cartella]).into_iter().map(|e| e.path).filter(|p| apribile(p)).collect(); l.sort(); Ok(l) }).await
 }
 #[tauri::command]
 async fn find_docs(mancanti: Vec<progetti::Manca>, cartelle: Vec<PathBuf>, profonda: bool) -> Res<std::collections::HashMap<String, PathBuf>> {
@@ -409,7 +495,7 @@ async fn open_project(path: PathBuf) -> Res<(PathBuf, Option<project::Version>)>
 async fn summary(paths: Vec<PathBuf>) -> Res<Vec<(bool, usize, usize)>> {
     blocking(move || Ok(paths.iter().map(|p| {
         let n = store::load(p).unwrap_or_default().note;
-        (p.is_file(), n.iter().filter(|n| n.stato != "risolta").count(), n.len())
+        (p.is_file() || accesso::manca(p).is_some(), n.iter().filter(|n| n.stato != "risolta").count(), n.len())
     }).collect())).await
 }
 
@@ -440,6 +526,12 @@ fn reveal(path: PathBuf) {
         use std::os::windows::process::CommandExt;
         let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
     }
+    #[cfg(target_os = "macos")]
+    if let Some(p) = path.to_str() {
+        use objc2_foundation::{NSArray, NSString, NSURL};
+        let url = NSURL::fileURLWithPath(&NSString::from_str(p));
+        objc2_app_kit::NSWorkspace::sharedWorkspace().activateFileViewerSelectingURLs(&NSArray::from_retained_slice(&[url]));
+    }
 }
 
 /// Una sola finestra per tutti i documenti: un secondo avvio consegna il file alla prima ed esce.
@@ -449,7 +541,7 @@ fn single_instance(app: &AppHandle) -> Res<()> {
     let f = fs::File::create(&p).map_err(|e| e.to_string())?;
     if matches!(f.try_lock(), Err(fs::TryLockError::WouldBlock)) {
         let r = data(app, "richieste")?.join(format!("{}.json", std::process::id()));
-        appstate::write_atomic(&r, serde_json::json!(startup_file()).to_string().as_bytes())?;
+        appstate::write_atomic(&r, serde_json::json!(da_riga()).to_string().as_bytes())?;
         std::process::exit(0);
     }
     std::mem::forget(f); // il blocco dura quanto il programma
@@ -458,9 +550,13 @@ fn single_instance(app: &AppHandle) -> Res<()> {
 
 /// Documenti aperti da altri avvii nel frattempo; porta la finestra in primo piano.
 #[tauri::command]
-fn requests(app: AppHandle, window: tauri::WebviewWindow) -> Vec<PathBuf> {
-    let Ok(d) = data(&app, "richieste").and_then(|d| fs::read_dir(d).map_err(|e| e.to_string())) else { return vec![] };
-    let mut out = vec![];
+fn requests(app: AppHandle, window: tauri::WebviewWindow, chiesti: tauri::State<Chiesti>) -> Vec<PathBuf> {
+    let mut out = std::mem::take(&mut *chiesti.0.lock().unwrap());
+    if !out.is_empty() {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+    let Ok(d) = data(&app, "richieste").and_then(|d| fs::read_dir(d).map_err(|e| e.to_string())) else { return out };
     for p in d.flatten().map(|e| e.path()).filter(|p| ext(p) == "json") {
         let r: Option<PathBuf> = serde_json::from_value(appstate::load(&p)).ok().flatten();
         let _ = fs::remove_file(&p);
@@ -504,18 +600,21 @@ async fn svuota_copie(app: AppHandle, tieni: Option<String>) -> Res<u64> {
 /// Cartelle proposte per l'elenco dei documenti: si leggono solo dopo il consenso.
 #[tauri::command]
 fn default_folders(app: AppHandle) -> Vec<PathBuf> {
+    if accesso::protetta() { return vec![] } // si leggono solo le cartelle scelte nella finestra del Mac
     let p = app.path();
     [p.desktop_dir(), p.document_dir(), p.download_dir()].into_iter().flatten().filter(|d| d.is_dir()).collect()
 }
 
 #[tauri::command]
-async fn pick_folder() -> Option<PathBuf> {
-    rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())
+async fn pick_folder(app: AppHandle) -> Option<PathBuf> {
+    let p = rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())?;
+    if let Ok(d) = data(&app, "") { accesso::ricorda(&d, &p) }
+    Some(p)
 }
 
 #[tauri::command]
 async fn scan_library(cartelle: Vec<PathBuf>) -> Res<Vec<library::Entry>> {
-    blocking(move || Ok(library::scan(&cartelle))).await
+    blocking(move || Ok(library::scan(&cartelle).into_iter().filter(|e| apribile(&e.path)).collect())).await
 }
 
 #[tauri::command]
@@ -551,6 +650,8 @@ fn apri_pagina(quale: String) -> Res<()> {
         // La licenza di questa versione, anche se quella delle versioni dopo sarà diversa.
         "licenza" => concat!("https://github.com/Animenio/Postilla/blob/v", env!("CARGO_PKG_VERSION"), "/LICENZA.md"),
         "licenza-en" => concat!("https://github.com/Animenio/Postilla/blob/v", env!("CARGO_PKG_VERSION"), "/LICENSE.md"),
+        // «latest» è l'ultima per Windows: quella per Mac può essere un'altra.
+        "versioni" if cfg!(target_os = "macos") => "https://github.com/Animenio/Postilla/releases",
         "versioni" => "https://github.com/Animenio/Postilla/releases/latest",
         "codice" => "https://github.com/Animenio/Postilla",
         _ => return Err("Pagina non prevista".into()),
@@ -559,9 +660,15 @@ fn apri_pagina(quale: String) -> Res<()> {
 }
 
 fn apri_indirizzo(url: &str) -> Res<()> {
-    std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", url])
-        .spawn().map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_foundation::{NSString, NSURL};
+        let fatto = NSURL::URLWithString(&NSString::from_str(url)).is_some_and(|u| objc2_app_kit::NSWorkspace::sharedWorkspace().openURL(&u));
+        if fatto { Ok(()) } else { Err("Non riesco ad aprire il browser: l'indirizzo non si apre".into()) }
+    }
+    #[cfg(not(target_os = "macos"))]
+    std::process::Command::new("rundll32.exe").arg("url.dll,FileProtocolHandler").arg(url).spawn()
+        .map(|_| ()).map_err(|e| format!("Non riesco ad aprire il browser: {e}"))
 }
 
 /// Dove inviare una segnalazione per email; vuoto se non è previsto.
@@ -603,7 +710,7 @@ fn disponi(w: &tauri::WebviewWindow, posto: Option<[i32; 4]>) -> tauri::Result<(
         schermi.iter().find(|m| { let a = area(m); x >= a[0] && x < a[0] + a[2] && y >= a[1] && y < a[1] + a[3] }).map(|m| (p, m.clone()))
     });
     let (fuori, dentro) = (w.outer_size()?, w.inner_size()?);
-    let bordi = [(fuori.width - dentro.width) as i32, (fuori.height - dentro.height) as i32];
+    let bordi = [fuori.width as i32 - dentro.width as i32, fuori.height as i32 - dentro.height as i32];
     let (p, a) = match vecchio {
         Some((p, m)) => (p, area(&m)),
         None => {
@@ -632,19 +739,68 @@ fn ricorda_finestra(w: &tauri::Window) -> Res<()> {
     appstate::save(&p, &v)
 }
 
+/// Voci del menu del Mac, nell'ordine di ui/menu.js. In inglese finché l'interfaccia non dà quelle della sua lingua.
+const VOCI: [&str; 24] = ["About Postilla", "Settings…", "Services", "Hide Postilla", "Hide Others", "Show All", "Quit Postilla",
+    "File", "Open…", "Save", "Save As…", "Print…", "Close Tab", "Edit", "Undo", "Redo", "Cut", "Copy", "Paste", "Select All",
+    "Window", "Minimize", "Zoom", "Enter Full Screen"];
+
+/// Il menu in cima allo schermo del Mac. I tasti arrivano prima alla pagina: qui passano solo quelli che non usa.
+/// «Esci» chiude la finestra come il pulsante rosso, così ciò che si sta scrivendo si salva.
+fn menu_mac(app: &AppHandle, v: &[String]) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, MenuBuilder, MenuItem, SubmenuBuilder, WINDOW_SUBMENU_ID};
+    let voce = |id: &str, n: usize, tasto: &str| MenuItem::with_id(app, id, &v[n], true, Some(tasto));
+    let chi = AboutMetadata { name: Some("Postilla".into()), version: Some(app.package_info().version.to_string()), copyright: Some("© 2026 Animenio".into()), ..Default::default() };
+    let postilla = SubmenuBuilder::new(app, "Postilla").about_with_text(&v[0], Some(chi)).separator()
+        .item(&voce("impostazioni", 1, "Cmd+,")?).separator().services_with_text(&v[2]).separator()
+        .hide_with_text(&v[3]).hide_others_with_text(&v[4]).show_all_with_text(&v[5]).separator()
+        .item(&voce("esci", 6, "Cmd+Q")?).build()?;
+    let file = SubmenuBuilder::new(app, &v[7]).item(&voce("apri", 8, "Cmd+O")?).separator()
+        .item(&voce("salva", 9, "Cmd+S")?).item(&voce("salvacome", 10, "Cmd+Shift+S")?).item(&voce("stampa", 11, "Cmd+P")?).separator()
+        .item(&voce("chiudi", 12, "Cmd+W")?).build()?;
+    let testo = SubmenuBuilder::new(app, &v[13]).undo_with_text(&v[14]).redo_with_text(&v[15]).separator()
+        .cut_with_text(&v[16]).copy_with_text(&v[17]).paste_with_text(&v[18]).select_all_with_text(&v[19]).build()?;
+    let finestra = SubmenuBuilder::with_id(app, WINDOW_SUBMENU_ID, &v[20]).minimize_with_text(&v[21]).maximize_with_text(&v[22])
+        .fullscreen_with_text(&v[23]).build()?;
+    MenuBuilder::new(app).items(&[&postilla, &file, &testo, &finestra]).build()
+}
+
+/// Il menu nella lingua dell'interfaccia. Su Windows non c'è.
+#[tauri::command]
+fn menu(app: AppHandle, voci: Vec<String>) -> Res<()> {
+    if cfg!(target_os = "macos") && voci.len() == VOCI.len() {
+        menu_mac(&app, &voci).and_then(|m| app.set_menu(m)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn main() {
     // L'AI dell'utente avvia Postilla così: risponde a lei, senza aprire finestre
     if std::env::args_os().nth(1).is_some_and(|a| a == "ai") { return ai::servi() }
     tauri::Builder::default()
+        .enable_macos_default_menu(false)
+        .manage(Chiesti::default())
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "esci" => { let _ = app.get_webview_window("main").map(|w| w.close()); }
+            id => { let _ = app.emit("menu", id); }
+        })
         .setup(|app| {
             single_instance(app.handle()).unwrap_or_default();
+            if let Ok(d) = data(app.handle(), "") { accesso::riprendi(&d) }
+            if cfg!(target_os = "macos") {
+                app.set_menu(menu_mac(app.handle(), &VOCI.map(String::from))?)?;
+            }
             let w = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
                 .title("Postilla")
                 .inner_size(1280.0, 900.0)
                 .min_inner_size(720.0, 480.0)
-                .decorations(false) // la barra è la fascia delle schede: vedi ui/finestra.js
-                .visible(false)
-                .build()?;
+                .visible(false);
+            // La barra è la fascia delle schede: vedi ui/finestra.js. Sul Mac i tre pulsanti restano quelli del sistema.
+            #[cfg(not(target_os = "macos"))]
+            let w = w.decorations(false);
+            #[cfg(target_os = "macos")]
+            let w = w.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true)
+                .traffic_light_position(tauri::LogicalPosition::new(16.0, 21.0));
+            let w = w.build()?;
             let come = data(app.handle(), FINESTRA).map(|p| appstate::load(&p)).unwrap_or_default();
             let _ = disponi(&w, serde_json::from_value(come["posto"].clone()).ok());
             if come["massima"] == true {
@@ -655,7 +811,7 @@ fn main() {
         })
         .on_window_event(|w, e| if let tauri::WindowEvent::CloseRequested { .. } = e { let _ = ricorda_finestra(w); })
         .invoke_handler(tauri::generate_handler![
-            startup_file, collegamento, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
+            startup_file, collegamento, ai_collegata, ai_elenco, ai_cambia, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,
@@ -664,8 +820,28 @@ fn main() {
             save_research_set, read_research_sets, delete_research_set, pick_research_sets,
             export_research_project, peek_research_project, import_research_project,
             esempio, detect_lang, mt_catalog, mt_install, mt_read, apri_pagina, svuota_copie,
-            load_ai, save_ai, posta, segnalazione, invia_segnalazione
+            load_ai, save_ai, posta, segnalazione, invia_segnalazione, menu, protetta, manca_accesso, chiedi_accesso
         ])
-        .run(tauri::generate_context!())
-        .expect("avvio di Postilla non riuscito");
+        .build(tauri::generate_context!())
+        .expect("avvio di Postilla non riuscito")
+        .run(|_app, _evento| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _evento {
+                _app.state::<Chiesti>().0.lock().unwrap().extend(urls.iter().filter_map(|u| u.to_file_path().ok()));
+            }
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn il_comando_dello_store_vale_solo_per_postilla() {
+        let l = Path::new("L");
+        let c = comando("Boringan.Postilla_4q336bfn93wq0", l).unwrap();
+        assert_eq!(c, l.join(r"Microsoft\WindowsApps").join("Boringan.Postilla_4q336bfn93wq0").join("postilla.exe"));
+        assert!(comando("Postilla.Prova_8wekyb3d8bbwe", l).is_some());
+        assert_eq!(comando("Claude_pzs8sxrjxfjjc", l), None); // avviata da un'altra app
+    }
 }

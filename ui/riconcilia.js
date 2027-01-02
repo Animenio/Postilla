@@ -357,7 +357,7 @@ function carta(p, { d, x, g }) {
     for (const n of miei) {
       const e = n.e, w = crea("div", "copasso"), cat = crea("p", "cocat", n.c.nome + (e.sottocategoria ? ` · ${e.sottocategoria}` : "")), az = crea("div", "fila2"); cat.style.setProperty("--c", n.c.colore);
       w.append(cat, crea("small", "", e.posizioni.length ? fonte(e) : T`Pagina non indicata`), crea("p", "cit", e.citazione_corretta || e.citazione || T`Area della pagina`));
-      if (e.parafrasi) w.append(crea("p", "par", e.parafrasi)); if (e.interpretazione) w.append(crea("p", "", e.interpretazione)); if (n.idee.length) w.append(crea("p", "idea", T`Idea` + ": " + n.idee.join("; ")));
+      if (e.parafrasi) w.append(crea("p", "par", e.parafrasi)); if (e.interpretazione) w.append(crea("p", "", e.interpretazione)); if (n.idee.length) w.append(crea("p", "idea", T`Appunto` + ": " + n.idee.join("; ")));
       if (n.nelTesto === false) w.append(crea("p", "warn", T`Questa citazione non si trova alla lettera nel documento`)); else if (n.nelTesto === null && e.esito !== "esatta" && e.citazione) w.append(crea("p", "hint", T`Posizione non verificata`));
       az.append(bottone(T`Apri nel documento`, () => q.indica(d.path, e))); if (g.nodi.length > 2) az.append(bottone(T`Togli dal gruppo`, () => stacca(d.k, g, n)));
       w.append(az); col.append(w);
@@ -522,7 +522,7 @@ export async function finale(p) {
 export const inConfronto = () => vista !== "fonti";
 
 // ------------------------------------------------------------ cronologia
-const COSA = { creata: T`nuova`, modificata: T`modificata`, eliminata: T`eliminata` }, DI = { evidenza: T`evidenza`, idea: T`idea`, stato: T`stato del documento` };
+const COSA = { creata: T`nuova`, modificata: T`modificata`, eliminata: T`eliminata` }, DI = { evidenza: T`evidenza`, idea: T`appunto`, stato: T`stato del documento` };
 const breve = v => v == null || v === "" ? T`vuoto` : (typeof v === "string" ? v : JSON.stringify(v)).slice(0, 160);
 let storia = [];
 function apriStoria(p) {

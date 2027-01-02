@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![allow(dead_code)] // dei moduli condivisi con l'app qui serve solo una parte
 
+mod accesso;
 mod ai;
 mod appstate;
 mod proposte;

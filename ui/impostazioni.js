@@ -46,7 +46,7 @@ export function avvia(q) {
   $("impocartelle").onclick = () => { $("impo").close(); q.cartelle(); };
   $("impodimentica").onclick = () => {
     const tieni = new Set(S.schede.map(s => s.path));
-    S.recenti = [];
+    S.recenti = []; S.studiati = S.studiati?.filter(p => tieni.has(p));
     for (const m of [S.pos, S.storia]) for (const p of Object.keys(m)) if (!tieni.has(p)) delete m[p];
     ricorda(); q.ridisegna(); esito(T`Fatto: l'elenco è vuoto.`);
   };

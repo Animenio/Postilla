@@ -11,13 +11,13 @@ const crea = (tag, cls, testo) => { const e = document.createElement(tag); if (c
 let q, scelte = [], colonne = [], gruppo;
 const base64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => ko(r.error); r.readAsDataURL(new Blob([b])); });
 const SPIEGA = {
-  evidenze: T`Una riga per ogni passaggio e idea, con provenienza, citazione e ciò che hai scritto. Le colonne standard hanno sempre lo stesso ordine.`,
-  idee: T`Una riga per idea, con tutti i suoi passaggi e le loro fonti numerate.`,
+  evidenze: T`Una riga per ogni passaggio, con provenienza, citazione e ciò che hai scritto. Le colonne standard hanno sempre lo stesso ordine.`,
+  idee: T`Una riga per appunto, con tutti i suoi passaggi e le loro fonti numerate. Un passaggio senza appunto ha una riga sua.`,
   documenti: T`Una riga per documento: stato, quante evidenze per categoria e tempi di lavoro. 0 vuol dire cercata e assente; vuoto, non ancora analizzata.`,
   categorie: T`Una riga per documento; per ogni categoria il testo e, accanto, da dove viene.`,
 };
 /** Le preferenze stanno nel progetto; senza progetto, nel programma. */
-const pref = () => archivio.attivo()?.esporta ?? archivio.R().esporta ?? {};
+const pref = () => archivio.progetti.get(schemaOra().progetto?.id)?.esporta ?? archivio.R().esporta ?? {};
 
 /** `offerte`: [{ nome, voci: () => [{ nome, dati, aperto }], file }]. La prima è già scelta. */
 export function apri(offerte) {

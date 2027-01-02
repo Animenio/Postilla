@@ -50,6 +50,8 @@ test("idee: collegare tra documenti, separare, aggiungere, unire senza perdere f
   assert.notEqual(sep.get("b.pdf").evidenze.e3.idee[0], "i1");
   const uniti = prova(m, unisci(m, ["i2", "i1"])), l = elenco(uniti), i = l.find(x => x.id === "i2");
   assert.deepEqual([i.passaggi.length, i.testo, uniti.get("a.pdf").idee.i2.unite], [3, "Troppi falsi allarmi", ["i1"]]);
+  const due = prova(m, scriviIdea(m, i.id, "Costano molto")), insieme = prova(due, unisci(due, ["i2", "i1"]));
+  assert.deepEqual(insieme.get("a.pdf").idee.i2.testo.split("\n").sort(), ["Costano molto", "Troppi falsi allarmi"], "unendo non si perde nessun testo");
   assert.equal(nomeIdea({ testo: "", passaggi: [{ e: { parafrasi: "", citazione: "C" } }] }), "C");
 });
 test("schemi: modelli, versioni, campi personalizzati", () => {
