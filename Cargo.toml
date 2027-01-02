@@ -26,7 +26,7 @@ tauri-build = "2.8"
 [dependencies]
 tauri = { version = "2.13", features = ["custom-protocol"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 lopdf = "0.48"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 quick-xml = "0.43"
@@ -38,6 +38,7 @@ whatlang = "0.18.0"
 
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 rfd = "0.18"
+toml_edit = "0.25" # le impostazioni di ChatGPT e Codex: vedi src/collega.rs
 
 # Già dentro Tauri: qui servono per i permessi alle cartelle e per aprire browser e Finder.
 [target.'cfg(target_os = "macos")'.dependencies]

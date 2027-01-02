@@ -67,6 +67,8 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 [data-mac] #finestra { display: none } [data-mac]:not(.tuttoschermo) #titolo { padding-left: 80px } /* il posto dei tre pulsanti del Mac */
 #finestra svg { width: 14px; height: 14px } #massimo:not(.si) .due, #massimo.si .uno { display: none }
 .tab { display: flex; align-items: center; min-width: 90px; max-width: 260px; height: 33px; padding: 0 4px 0 12px; border: 2px solid transparent; border-bottom: 0; cursor: pointer; flex: 0 1 auto }
+/* le schede che non sono documenti: progetti, tabelle, nuovo progetto */
+.tab.pr::before { content: ""; flex: none; width: 11px; height: 11px; margin-right: 8px; background: var(--giallo); border: 1.5px solid currentColor } [data-stile]:not([data-stile=antracite], [data-stile=nero]) .tab.pr:not([aria-selected=true])::before { background: var(--panel) }
 .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .tab:hover { background: color-mix(in srgb, currentColor 12%, transparent) }
 .tab[aria-selected=true] { position: relative; top: 2px; background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 700; flex-shrink: 0 }
@@ -103,6 +105,20 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 .mark.proposta { --q: 16%; border: 2px dashed var(--c) }
 .mark.area { --q: 14% !important; border: 3px solid var(--c) }
 .mark.area.risolta { border-color: color-mix(in srgb, var(--c) 35%, transparent) }
+
+/* il passaggio scelto resta in luce, il resto della pagina si scurisce */
+#luce { pointer-events: none } .buio { position: absolute } .buio svg { width: 100%; height: 100%; fill: #000; stroke: none; opacity: .5 } [data-tema=scuro] .buio svg { opacity: .66 }
+#luce.nuova { animation: appare .14s both }
+.mark.on:not(.area) { border-bottom-width: 3px }
+
+/* che cosa è cambiato dopo una revisione: verde dove l'aveva chiesto una nota, viola altrove */
+.cambio { --c: #16a34a; --suc: #000 } .cambio.altro { --c: #b026ff }
+.mark.cambio { --q: 26%; border-bottom-width: 3px } .mark.cambio.altro { --q: 34%; outline: 2px solid var(--c) } .mark.cambio.on { --q: 52% } .mark.cambio.tolto { --q: 100%; border: 0; outline: 0 }
+.diff { overflow-wrap: anywhere } .diff del { color: var(--dim); text-decoration: line-through 2px } .diff ins { text-decoration: none; font-weight: 700; background: color-mix(in srgb, var(--d, #16a34a) 26%, transparent) } .diff del + ins { margin-left: .3em } .cambio.altro .diff { --d: #b026ff } .diff span { color: var(--dim) }
+.card .fatti { margin-top: 8px; padding-top: 8px; border-top: var(--b); display: grid; gap: 6px } .card.risolta:not(.on) .fatti { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden }
+.card.cambio .tipo { font-weight: 700; color: var(--ink) }
+#cambi { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: none; padding: 6px 12px; background: var(--panel); border-bottom: var(--b); border-left: 12px solid #16a34a; z-index: 4 } #cambi.altro { border-left-color: #b026ff } #cambi.altro #cambit { font-weight: 700 }
+#cambi button { padding-block: 2px } .ricerca #cambi { display: none !important } body:not(.ricerca):has(#cambi:not([hidden])) #find { margin-top: 42px }
 
 /* note a margine */
 .card { position: absolute; width: 286px; background: var(--panel); border: var(--b); padding: 9px 38px 10px 22px; cursor: pointer; overflow-wrap: anywhere }
@@ -201,6 +217,11 @@ dialog p { margin: 0 0 16px; max-width: 60ch; color: var(--dim) }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 20px }
 dt { font-weight: 700 } dd { margin: 0; color: var(--dim) }
 #colltxt { display: block; width: 100%; padding: 10px 12px; margin-bottom: 16px; resize: none; field-sizing: content; max-height: 44vh; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere }
+#collegap { width: min(620px, 94vw); max-width: none } #collegap h3 { margin: 22px 0 8px } #collegap > p:not(.hint) { margin-bottom: 10px } #collelenco { list-style: none; margin: 0; padding: 0; border: var(--b) }
+#collelenco li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px } #collelenco li + li { border-top: var(--b) } #collelenco li > div { flex: 1 1 240px } #collelenco small { display: block; color: var(--dim) } #collelenco button, #collfrase, #collcopia { border: var(--b) } #collelenco .stato { display: block; font-size: 13.5px } #collelenco .assente { color: var(--dim) }
+#collelenco .stato::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border: 1.5px solid var(--line) } #collelenco .collegata .stato::before { background: var(--line) }
+#collesito { margin-top: 10px; color: var(--ink); font-weight: 600 } #collesito:empty { display: none } #collegap details { margin-top: 12px } #collegap details > :not(summary) { margin: 10px 0 0 }
+#collchiedi { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: var(--b) } #collq { flex: 1 1 220px; font-weight: 700; user-select: text }
 #segnala { width: min(620px, 94vw); max-width: none } #segnala > label, #segpronta > label { display: block; font-weight: 700; margin-bottom: 6px } #segnala label.riga { display: flex; align-items: center; gap: 8px; font-weight: 400 }
 #segnala textarea { display: block; width: 100%; padding: 10px 12px; margin-bottom: 14px; resize: vertical; font-size: 14px; line-height: 1.45 } #segnala p b { color: var(--ink); overflow-wrap: anywhere; user-select: text }
 #segnala .fila { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 } #segnala .fila button, #segusa { border: var(--b) } #segpronta { border-top: var(--b); padding-top: 16px }
@@ -224,27 +245,27 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .piede button { color: var(--ink) } .piede button.primary { color: var(--su) }
 
 /* pagina iniziale: il nome è un passaggio evidenziato, con la sua nota a fianco */
-#welcome { position: absolute; inset: 0; display: none; grid-template-columns: minmax(0, 940px); justify-content: center; align-content: start; overflow: auto; padding: clamp(28px, 8vh, 84px) 40px 40px; background: var(--striscia) }
+#welcome { position: absolute; inset: 0; display: none; grid-template-columns: minmax(0, 1120px); justify-content: center; align-content: start; overflow: auto; padding: clamp(20px, 5vh, 52px) 32px 40px; background: var(--striscia) }
 .empty #welcome { display: grid }
-.apertura { display: flex; flex-wrap: wrap; align-items: flex-start }
-#welcome h1 { flex: none; margin: 0; padding: .04em .16em .1em; font-size: clamp(56px, 10.4vw, 124px); line-height: 1; font-weight: 900; font-stretch: 125%; letter-spacing: -.045em; background: #2140ff; color: #fff; border: 4px solid var(--line) }
-.invito { flex: 1 1 320px; max-width: 440px; margin: clamp(76px, 12.6vw, 150px) 0 0 -72px; padding: 16px 18px 18px 30px; position: relative; background: var(--panel); border: 3px solid var(--line); box-shadow: 7px 7px 0 var(--dura) }
-.invito::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--domanda); border-right: 3px solid var(--line) }
-#welcome p { margin: 0 0 16px; font-size: 17px; line-height: 1.35; font-weight: 600 }
-#welcome .azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
-#welcome .azioni button { padding: 8px 15px }
-#pc { border-color: var(--line) }
-#welcome h2 { margin: 40px 0 10px; font-size: 21px; color: var(--surstriscia) }
+#welcome h1 { justify-self: start; margin: 0 0 -14px; padding: .04em .18em .1em; font-size: clamp(44px, 6.4vw, 78px); line-height: 1; font-weight: 900; font-stretch: 125%; letter-spacing: -.045em; background: #2140ff; color: #fff; border: 4px solid var(--line); position: relative; z-index: 1 }
+.strade { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; align-items: start }
+.strada { background: var(--panel); border: 3px solid var(--line); border-top-width: 14px; box-shadow: 7px 7px 0 var(--dura); padding: 26px 22px 20px } .strada.leggi { border-top-color: var(--blu) } .strada.cerca { border-top-color: var(--giallo) }
+.strada { position: relative } .strada::before { content: ""; position: absolute; left: -3px; right: -3px; top: 0; height: 3px; background: var(--line) }
+.strada.cerca::after { content: ""; position: absolute; left: -3px; right: -3px; top: -14px; height: 14px; border: 3px solid var(--line); border-bottom: 0; background: var(--giallo) } /* si distingue anche sullo sfondo giallo */
+#welcome h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.15; font-weight: 850 } #welcome h3 { margin: 24px 0 6px; font-size: 14px; font-weight: 800 }
+#welcome p { margin: 0 0 16px; font-size: 16px; line-height: 1.4; font-weight: 600 } #welcome p.hint { margin: 12px 0 0; font-size: 13.5px; font-weight: 500 }
+#welcome .azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 10px } #welcome .azioni button { padding: 7px 14px; border-color: var(--line) }
+#himporta { margin: 14px 0 0 -11px; text-align: left; white-space: normal }
 .docs { list-style: none; padding: 0; margin: 0 }
-#welcome .docs { background: var(--panel); border: 3px solid var(--line) } #welcome .docs:empty { display: none }
-#welcome .docs li + li { border-top: var(--b) }
+#welcome .docs { border: var(--b) } #welcome .docs:empty { display: none }
+#welcome .docs li + li { border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent) }
 .docs button { display: block; width: 100%; text-align: left; padding: 8px 10px }
-#welcome .docs button { padding: 10px 14px }
 #welcome .docs button:hover, .docs button.on { background: var(--scelto); color: var(--suscelto) } :is(#welcome .docs button:hover, .docs button.on) small { color: inherit }
 [data-stile=bianco] #welcome .docs button:hover { background: #dfe4ff }
 .docs span, .docs small { display: block; overflow: hidden; text-overflow: ellipsis }
 .docs span { font-weight: 700 } .docs small { color: var(--dim) }
 .docs button.manca { opacity: .5 }
+.come { padding-left: 22px } .come li { margin-bottom: 8px } #comed, #portad { width: min(560px, 94vw) }
 #lib { width: min(700px, 94vw); padding: 16px }
 #libq { width: 100%; font-size: 17px; padding: 10px 14px }
 #liblist { width: 100%; height: min(440px, 56vh); overflow: auto; margin: 12px 0 }
@@ -252,7 +273,7 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 #diradd { border-color: var(--line); margin-top: 6px }
 #consenso .piede { margin-top: 16px }
 
-/* ---- modalità Ricerca */
+/* ---- Note e codifica: il pannello a destra e il riquadro sul passaggio, vedi ricerca.js */
 .ricerca { --margin: 16px }
 .ricerca #container { right: 344px }
 .ricerca :is(#cards, #filter, #ai) { display: none !important }
@@ -276,6 +297,7 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 .evi header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 12.5px } .evi header span { color: var(--dim); font-variant-numeric: tabular-nums }
 .evi p { margin: 4px 0 0 } .evi .cit { color: var(--dim); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden } .evi.on .cit { -webkit-line-clamp: none }
 .evi .par { font-weight: 600; white-space: pre-wrap } .evi .warn { font-size: 12.5px; color: var(--ink) }
+.et { display: inline-flex; align-items: center; min-width: 0; font-weight: 700; overflow-wrap: anywhere } .et::before { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: 1.5px solid var(--line); background: var(--c) }
 .evi .azioni { display: flex; gap: 6px; margin-top: 9px } .evi .bordo { padding: 1px 9px; font-size: 13px } .evi .warn + .bordo { margin-top: 6px }
 #ricercap > footer { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-top: var(--b); font-size: 13px } #rrighe { min-width: 0; padding: 2px 4px }
 .nriga { position: absolute; transform: translateX(-100%); line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; color: #4c4c55; translate: 0 -50%; user-select: none } [data-tema=scuro] .nriga { color: #c3c4cc }
@@ -283,7 +305,15 @@ select { font: inherit; color: inherit; padding: 6px 8px; min-width: 190px }
 #codifica { position: absolute; width: max-content; max-width: min(540px, calc(100% - 24px)); background: var(--panel); border: 3px solid var(--line); padding: 8px; box-shadow: 6px 6px 0 var(--dura); z-index: 10 }
 #codifica.scheda { width: min(540px, calc(100% - 24px)); padding: 12px }
 #codcat { display: flex; flex-wrap: wrap; gap: 4px } #codcat button { padding: 2px 8px; font-size: 13px; border-color: color-mix(in srgb, var(--line) 30%, transparent) } #codcat button[aria-pressed=true] { border-color: var(--line) } #codcat [aria-pressed=true] kbd { color: #000 }
-#codcorpo { margin-top: 10px } #codcorpo :is(textarea, input), #rsform textarea, #rbform :is(textarea, input) { display: block; width: 100%; padding: 7px 10px; resize: vertical; field-sizing: content; max-height: 34vh }
+#codcat .piu { border-style: dashed } #codcat .piu::before { display: none } #codcat input { width: 170px; padding: 2px 8px; font-size: 13px } #codcat .hint { align-self: center; margin: 0 4px 0 0; font-size: 13px }
+/* una nota ha un testo e, sotto, l'etichetta */
+#codifica.nota:not([hidden]) { display: flex; flex-direction: column } .nota #codcorpo { display: contents } .nota #codappl { margin: 0; font-size: 14px } .nota #codcat { order: 1; margin-top: 10px } .nota #codcorpo .piede { order: 2 } .nota #codcorpo > :is(.hint, .tasti) { order: 3 }
+.nota :is(#codpar, #codsubl, #codideal, #codaltro, .solo-codifica), #codifica:not(.nota) .solo-nota { display: none !important }
+.connote :is(#rpro, #rimpo, #resporta, #rai, #ricercap > footer), .codifica #rnote, .ricerca:not(.codifica) #striscia { display: none !important }
+#striscia { display: none; align-items: center; gap: 6px; min-height: 42px; padding: 5px 12px; background: var(--giallo); color: #000; border-bottom: var(--b) } .codifica:not(.empty) #striscia { display: flex } #striscia button { background: #fff; color: #000; border-color: #000; padding: 2px 11px } #striscia button:hover:enabled { background: #000; color: #fff }
+#striscia :is(.st, button) { white-space: nowrap } #stnome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; border: 0 !important; background: none !important; color: inherit !important; text-decoration: underline; text-underline-offset: 3px } #stfatto[aria-pressed=true] { background: #b9f0c0 }
+.codifica:not(.empty) :is(#modi, #modo) { display: none !important }
+#codcorpo { margin-top: 10px } #codappl { display: block; margin-top: 8px; font-size: 13px; font-weight: 600 } #codapp { margin-top: 3px; font-weight: 400 } #codcorpo :is(textarea, input), #rsform textarea, #rbform :is(textarea, input) { display: block; width: 100%; padding: 7px 10px; resize: vertical; field-sizing: content; max-height: 34vh }
 #codpar { min-height: 52px } #codaltro { margin-top: 8px } summary { cursor: pointer; font-weight: 600; font-size: 13px; width: max-content } #codaltro label { display: block; margin-top: 8px; font-size: 13px; font-weight: 600 } #codaltro :is(textarea, input) { font-weight: 500 }
 #codcorpo .piede { margin-top: 8px; font-size: 13px } #codel { padding: 1px 8px }
 #rschema { width: min(640px, 94vw) } #rcat { display: grid; gap: 6px; margin-bottom: 12px }
@@ -307,19 +337,23 @@ label.unica { display: flex; align-items: flex-start; gap: 10px } label.unica in
 #rideeq { width: 100%; padding: 6px 10px } #rideea { max-height: 230px; overflow: auto; margin: 8px 0 18px; border: var(--b) } #rideea button { display: block; width: 100%; text-align: left; white-space: normal; border: 0; padding: 7px 10px } #rideea button + button { border-top: var(--b) } #rideea small { display: block; color: var(--dim) } #rideea .hint { margin: 10px }
 
 /* Modalità Ricerca: progetto, stato e tempo nel pannello; campi in più nella scheda */
-#rpro { display: flex; gap: 6px; padding: 10px 12px 0 } #rpro button { background: var(--panel); border-color: var(--line); padding: 1px 9px; font-size: 13px } #rprog { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; font-weight: 700 } #rtempo { font-variant-numeric: tabular-nums }
+#rpro { display: flex; gap: 6px; padding: 10px 12px 0 } #rpro button { background: var(--panel); border-color: var(--line); padding: 1px 9px; font-size: 13px } #rpro { flex-wrap: wrap } #rtempo { font-variant-numeric: tabular-nums }
 #rproavv { padding: 8px 12px 0; font-size: 13px } #rproavv p { margin: 0 0 6px } #rproavv button { padding: 0 8px; font-size: 13px }
 .evi .azioni { flex-wrap: wrap } .evi :is(.tag, .idea) { font-size: 12.5px } .evi .idea { font-style: normal } .evi .tag { color: var(--dim) }
 .fila { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; font-weight: 600 } .fila select, #codcampi select { flex: 1; min-width: 0; padding: 4px 8px; font-weight: 500 } #codcampi select { width: 100% }
 
-/* pagina dei progetti */
-#progetti { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); z-index: 30 }
-#progetti > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 12px; background: var(--panel); border-bottom: var(--b) } #pgquale { flex: 0 1 340px; min-width: 150px; font-weight: 700 }
-#progetti.senza .con { display: none !important }
-#pgmenu { margin: 0; position: fixed; inset: auto; border: 3px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px; box-shadow: var(--ombra); top: 52px } :root:not([data-web]) #progetti { top: var(--tabs) } :root:not([data-web]) #pgmenu { top: calc(52px + var(--tabs)) } #pgmenu button { display: block; width: 100%; text-align: left }
+/* le pagine sopra la lettura: progetto, tabella, nuovo progetto e note. Le schede restano in vista e vive, vedi pagine.js */
+:is(#progetti, #tabella, #nuovop, #notep) { position: fixed; inset: calc(var(--tabs, 0px) + env(safe-area-inset-top)) 0 0; display: flex; flex-direction: column; background: var(--bg); z-index: 30 }
+.torna { font-weight: 700 }
+:is(#progetti, #tabella, #notep) > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 12px; background: var(--panel); border-bottom: var(--b) } :is(#progetti, #tabella, #notep) > header h2 { min-width: 0; margin: 0 6px 0 4px; font-size: 19px; font-weight: 850; overflow-wrap: anywhere } #pgtit::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 9px; background: var(--giallo); border: 2px solid var(--line) }
+#pgmenu { margin: 0; position: fixed; inset: auto; border: 3px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px; box-shadow: var(--ombra); top: 52px } :root:not([data-web]) #pgmenu { top: calc(52px + var(--tabs)) } #pgmenu button { display: block; width: 100%; text-align: left }
 #pgsunto { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 10px 14px 0; font-weight: 600; font-variant-numeric: tabular-nums } #pgbarra { flex: 0 0 160px; height: 14px; border: var(--b); background: var(--panel) } #pgbarra i { display: block; height: 100%; width: 0; background: var(--blu) }
-#pgvoci { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: var(--b) } #pgvoci button { border-color: var(--line); border-bottom: 0; background: color-mix(in srgb, var(--panel) 45%, var(--bg)); padding: 5px 16px } #pgvoci [aria-selected=true] { background: var(--scelto); color: var(--suscelto); font-weight: 800 }
-#progetti > [role=tabpanel] { flex: 1; min-height: 0; display: flex; flex-direction: column }
+/* i passi di un progetto: gli stessi nella creazione e nella sua scheda */
+.passi ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 10px 12px; list-style: none; counter-reset: p } .passi li { counter-increment: p } .passi button { display: flex; align-items: center; gap: 8px; padding: 4px 13px 4px 5px; background: var(--panel); border-color: var(--line) }
+.passi button::before { content: counter(p); display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums } .passi .fatto button::before { content: "✓"; background: #b9f0c0; color: #000 }
+.passi [aria-current] { background: var(--giallo); color: #000; font-weight: 800 } .passi [aria-current]::before { background: #000; color: #fff; border-color: #000 } .passi .qui { box-shadow: 0 4px 0 var(--blu) }
+#pgadesso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 2px 12px 4px; padding: 11px 14px; background: var(--panel); border: 3px solid var(--line); border-left: 12px solid var(--giallo) } #pgadesso p { flex: 1 1 260px; margin: 0; font-size: 16px; overflow-wrap: anywhere } #pgadesso button { padding: 6px 18px }
+#progetti > .vista { flex: 1; min-height: 0; display: flex; flex-direction: column }
 .attrezzi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px } .attrezzi > input { flex: 0 1 260px; min-width: 130px; padding: 5px 10px } .attrezzi select { min-width: 0; padding: 5px 8px } .attrezzi .bordo, .tendina > summary { background: var(--panel) } .attrezzi > [role=status] { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums }
 .avviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 12px 10px; padding: 7px 10px; background: var(--panel); border: var(--b) } .avviso p { margin: 0; flex-basis: 100% } .avviso button { padding: 1px 9px } .avviso select { min-width: 0; padding: 2px 6px }
 #pglista { flex: 1; overflow: auto; padding: 0 12px 16px } #pglista table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: var(--b) }
@@ -332,13 +366,25 @@ label.unica { display: flex; align-items: flex-start; gap: 10px } label.unica in
 #dcella { display: flex; align-items: baseline; gap: 12px; margin: 0 12px 10px; padding: 7px 10px; height: 66px; background: var(--panel); border: var(--b); overflow: auto } #dcella b { flex: none } #dcella span { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere } #dcella small { flex: none; max-width: 210px; color: var(--dim) }
 #dgriglia { flex: 1; min-height: 120px; overflow: auto; margin: 0 12px 12px; background: var(--panel); border: var(--b); position: relative } #dgriglia > .hint { padding: 14px } #dgriglia:focus-visible { outline-offset: -1px }
 .dtesta { position: sticky; top: 0; display: flex; height: 34px; background: var(--panel); border-bottom: var(--b); z-index: 3 } .dcol { position: relative; flex: none; border-left: 1px solid color-mix(in srgb, var(--line) 30%, transparent) } .dcol button { width: 100%; height: 100%; padding: 0 8px; border: 0; text-align: left; font-weight: 800; overflow: hidden; text-overflow: ellipsis } .dcol i { position: absolute; right: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; z-index: 1 } .dcol i:hover { background: var(--blu) }
-.dcorpo { position: relative } .driga { position: absolute; left: 0; display: flex; height: 34px; width: 100%; border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent) } .driga:hover { background: var(--tocco) } .driga.presa { background: color-mix(in srgb, var(--blu) 20%, var(--panel)) }
-.dsegno { flex: none; width: 42px; display: grid; place-items: center } .dc { flex: none; padding: 7px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 1px solid color-mix(in srgb, var(--line) 18%, transparent); line-height: 20px; cursor: default } .dc.dcat::before { content: ""; display: inline-block; width: 10px; height: 10px; vertical-align: calc((1cap - 13px) / 2); margin-right: 6px; border: 1.5px solid var(--line); background: var(--c) } .dc.orig { color: var(--dim) }
+.dcorpo { position: relative } .driga { position: absolute; left: 0; display: flex; height: 34px; width: 100%; border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent) } .driga.ultima { background: color-mix(in srgb, var(--giallo) 34%, var(--panel)) } .driga:hover { background: var(--tocco) } .driga.presa { background: color-mix(in srgb, var(--blu) 20%, var(--panel)) }
+.dsegno { flex: none; width: 42px; display: grid; place-items: center } .dc { flex: none; padding: 7px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 1px solid color-mix(in srgb, var(--line) 18%, transparent); line-height: 20px; cursor: default } .dc.dcat::before { content: ""; display: inline-block; width: 10px; height: 10px; vertical-align: calc((1cap - 13px) / 2); margin-right: 6px; border: 1.5px solid var(--line); background: var(--c) } .dc.orig { color: var(--dim) } .dc.vai { cursor: pointer } .dc.vai:hover { text-decoration: underline } #tabella > :is(.avviso, #dcella) { margin-top: 10px } #dpiede { display: flex; flex-wrap: wrap; gap: 0 18px; margin: -2px 12px 10px; font-size: 13px; color: var(--dim) } #dq { flex: 0 1 220px; min-width: 110px; padding: 5px 10px } #tbnome { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 3px; font-weight: 700 }
 .dc.qui { outline: 3px solid var(--blu); outline-offset: -3px } .deditor { position: absolute; z-index: 2; padding: 6px 8px; min-height: 34px; max-height: 240px; field-sizing: content; resize: both; box-shadow: var(--ombra) } select.deditor { height: 34px; resize: none }
-#ilista { flex: 1; overflow: auto; padding: 0 12px 16px } article.idea { background: var(--panel); border: var(--b); margin-bottom: 8px; padding: 8px 10px; content-visibility: auto; contain-intrinsic-size: auto 110px } .idea header { display: flex; gap: 10px; align-items: flex-start } .idea header input { margin-top: 9px } .idea textarea { flex: 1; padding: 5px 9px; font-weight: 700; resize: vertical; field-sizing: content }
-article.idea ul { list-style: none; margin: 6px 0 0 23px; padding: 0 } article.idea li button { display: block; width: 100%; text-align: left; white-space: normal; border: 0; border-left: 8px solid var(--c); padding: 3px 10px; margin-top: 4px } article.idea li b { margin-right: 8px; font-size: 13px } article.idea li small { color: var(--dim) } article.idea li span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+#ntq { flex: 0 1 260px; min-width: 120px; padding: 5px 10px } #ntn, .dividi { color: var(--dim); font-variant-numeric: tabular-nums } .doppio { display: flex; border: 2px solid var(--line) } .doppio button { border: 0; padding: 3px 11px } .doppio [aria-pressed=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
+:is(#notep, #nuovop) > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px calc(9px + env(safe-area-inset-bottom)); background: var(--panel); border-top: var(--b) } #ntscelti { width: min(1180px, 100% - 24px); margin: 12px auto 0 } #ntlista { flex: 1; overflow: auto; padding: 14px 12px 24px; scrollbar-gutter: stable both-edges } #ntlista > * { max-width: 1180px; margin-inline: auto } #ntlista > .bordo { display: block }
+.studio { background: var(--panel); border: 3px solid var(--line); margin-bottom: 16px; padding: 12px 14px; content-visibility: auto; contain-intrinsic-size: auto 260px } .studio header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 8px } .studio header small { color: var(--dim) } .studio header > .et { font-size: 17px } .studio header button:not(.nome) { padding: 0 8px; font-size: 13px } .studio .nome { padding: 0; border: 0; font-size: 17px; font-weight: 800; text-align: left; white-space: normal; overflow-wrap: anywhere } .studio .nome:hover:enabled { text-decoration: underline; background: none; color: inherit }
+.studio textarea { display: block; width: 100%; min-height: 36px; padding: 6px 10px; resize: vertical; field-sizing: content }
+.foglietti { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; align-items: start; list-style: none; margin: 14px 0 4px; padding: 0 } .foglietti li { min-width: 0; padding: 8px 10px 10px; background: color-mix(in srgb, var(--c) 9%, var(--panel)); border: var(--b); border-top: 8px solid var(--c) } .foglietti .testa { display: flex; align-items: center; gap: 4px 8px; font-size: 13px } .foglietti label { display: flex; align-items: center; gap: 7px; min-width: 0 } .foglietti .passo { margin-left: auto; padding: 0 4px; border: 0; font-size: 13px; text-align: right; white-space: normal; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 2px } .foglietti .via { padding: 0 6px; border: 0; color: var(--dim) }
+.foglietti .cit { margin: 6px 0 8px; color: var(--dim); font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden } .foglietti .cit:hover { -webkit-line-clamp: none } .studio .detto { margin: 0 0 6px; font-size: 14px; color: var(--dim) } .studio .vale { display: block; margin-top: 3px; color: var(--dim) } .studio textarea + textarea { margin-top: 6px }
+/* creazione guidata di un progetto */
+#npcorpo { flex: 1; overflow: auto; padding: 14px 16px 28px } .domanda { width: min(760px, 100%); margin: 0 auto } .domanda h2 { margin: 10px 0 6px; font-size: clamp(22px, 3vw, 29px); line-height: 1.15; font-weight: 850 } .domanda h3 { margin: 20px 0 8px; font-size: 15px } .domanda > p { margin: 0 0 16px } .domanda .errore { min-height: 22px; margin: 10px 0 0; font-weight: 700 } .domanda .errore:empty { padding: 0; border: 0; background: none }
+.domanda .riga > :is(input, textarea) { display: block; width: 100%; margin-top: 3px; padding: 8px 11px; font-weight: 500; field-sizing: content; resize: vertical } .domanda .riga > .corto { width: 160px } .domanda .azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px }
+.scelta { display: flex; align-items: flex-start; gap: 11px; padding: 11px 14px 11px 20px; margin-bottom: 8px; background: var(--panel); border: var(--b); cursor: pointer } .scelta input { margin-top: 4px } .scelta small { display: block; color: var(--dim); font-size: 13.5px } .scelta:has(:checked) { box-shadow: inset 8px 0 0 var(--giallo) } .scelte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 8px } .scelte .scelta { margin: 0 }
+.elenco { list-style: none; margin: 0 0 10px; padding: 0; border: var(--b); background: var(--panel); max-height: 46vh; overflow: auto } .elenco li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px } .elenco li + li { border-top: 1px solid color-mix(in srgb, var(--line) 25%, transparent) } .elenco label { flex: 1; min-width: 0; display: flex; gap: 11px; align-items: center } .elenco span { min-width: 0; font-weight: 600; overflow-wrap: anywhere } .elenco small { display: block; color: var(--dim); font-weight: 500 } :is(.elenco, .chips) .via { border: 0; padding: 0 7px; color: var(--dim) }
+.chips { display: flex; flex-wrap: wrap; gap: 7px } .chips .cat { display: flex; align-items: center; border: var(--b); border-left: 12px solid var(--c); background: var(--panel); max-width: 100% } .chips input { min-width: 0; max-width: 100%; field-sizing: content; border: 0; padding: 4px 4px 4px 9px; background: none; font-weight: 600 } .chips .piu { border-style: dashed }
+#nuovop dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 14px 0 18px; border: var(--b); background: var(--panel) } #nuovop :is(dt, dd) { margin: 0; padding: 9px 14px; overflow-wrap: anywhere } #nuovop dt { font-weight: 800 } #nuovop dl > :nth-child(n + 3) { border-top: 1px solid color-mix(in srgb, var(--line) 25%, transparent) } #nuovop dd button { padding: 0 8px; font-size: 13px; text-decoration: underline } #npavanti { padding: 7px 22px }
+.versa { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1.2fr); align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--line) 25%, transparent) } .versa small { color: var(--dim) } .versa i { font-style: normal } .versa select { min-width: 0; width: 100%; padding: 4px 8px } #portac { margin: 12px 0; max-height: 42vh; overflow: auto }
 /* confronto tra codifiche */
-#pgcod { margin-left: auto; padding: 1px 9px; font-size: 13px; background: var(--panel) }
+#pgcod { padding: 1px 9px; font-size: 13px; background: var(--panel) }
 #covoci { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px } #covoci button { background: var(--panel); border-color: var(--line); padding: 3px 12px } #covoci [aria-pressed=true] { background: var(--scelto); color: var(--suscelto); font-weight: 700 }
 #cocorpo { flex: 1; overflow: auto; padding: 0 0 16px } #cocorpo > .hint, #cocorpo > .warn { margin: 0 12px 10px } .coguida { max-width: 90ch }
 .coblocco { background: var(--panel); border: var(--b); margin: 0 12px 12px; padding: 10px 14px 12px } .coblocco > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px } .coblocco > header h3 { margin: 0 } .coblocco > h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800 } .coblocco p { margin: 0 0 10px; max-width: 96ch } .coblocco .avviso { margin: 0 0 10px; max-width: none }
@@ -352,7 +398,7 @@ article.idea ul { list-style: none; margin: 6px 0 0 23px; padding: 0 } article.i
 .unita > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent) } .unita > footer p { margin: 0; font-weight: 700 } .unita > footer input { flex: 1 1 200px; min-width: 0; padding: 3px 8px } .unita > footer .primary kbd { color: inherit } .unita > footer .bordo { background: var(--panel) }
 .coelenco { max-height: 48vh; overflow: auto; border: var(--b); margin: 8px 0 14px; padding: 0; list-style: none } .coelenco button { display: block; width: 100%; text-align: left; white-space: normal; border: 0; padding: 8px 10px } .coelenco button + button, .coelenco li + li { border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent) } .coelenco small { display: block; color: var(--dim) } .coelenco li { padding: 7px 10px } .coelenco li p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere }
 @media (max-width: 720px) { .cofonte + .cofonte { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent) } .unita kbd { display: none } }
-@media (max-width: 720px) { #progetti > header { padding-top: calc(9px + env(safe-area-inset-top)) } #pgquale { flex-basis: 60% } #dcella small { display: none } #pglista :is(th, td):nth-child(n + 5) { display: none } #pglista .doc { width: 50% } #pglista .nome { white-space: normal; overflow-wrap: anywhere } #pglista td select { max-width: 116px } }
+@media (max-width: 720px) { #dcella small { display: none } #pglista :is(th, td):nth-child(n + 5) { display: none } #pglista .doc { width: 50% } #pglista .nome { white-space: normal; overflow-wrap: anywhere } #pglista td select { max-width: 116px } }
 @media (max-width: 480px) { #pglista :is(th, td):nth-child(n + 4) { display: none } #pglista td select { max-width: 150px } .attrezzi > input { flex-basis: 100% } .campo { grid-template-columns: 1fr auto } .campo input:nth-child(2) { grid-row: 2 } }
 
 /* temi delle pagine */
@@ -403,7 +449,7 @@ article.idea ul { list-style: none; margin: 6px 0 0 23px; padding: 0 } article.i
 body:not(.stretto) #bar.poca:not(.corta) #modo { flex: none } /* se il menu si stringe, barra() crede che ci sia posto */
 #bar.minima :is(.group button, #filter) { display: none !important }
 #bar.corta { gap: 0; padding: 0 4px } #bar.corta button { padding-inline: 4px } #bar.corta :is(#modo, #ai) { margin: 0 3px } #bar.corta #pages { margin-right: 0 }
-@media (max-width: 960px) { .invito { margin: -14px 0 0 40px } }
+@media (max-width: 820px) { .strade { grid-template-columns: minmax(0, 1fr) } #striscia .st { display: none } }
 @media (max-width: 900px) { :root { --margin: 244px } .card, #trads { width: 212px } .ricerca #main #trads { width: 242px; bottom: 84px } .ricerca #container { right: 270px } #ricercap { width: 270px } #ricercap > header { flex-wrap: wrap } }
 @media (max-width: 760px) { #bar { gap: 0; padding: 0 4px } #bar button { padding-inline: 7px } #pages { margin-right: 4px } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } .spin { animation-duration: 6s } }
@@ -438,6 +484,8 @@ body:not(.stretto) #bar.poca:not(.corta) #modo { flex: none } /* se il menu si s
   .tasti { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px }
   #lum { height: 32px }
   #toast { bottom: auto; top: calc(var(--bar) + var(--tabs, 0px) + 12px + env(safe-area-inset-top)) } /* in basso ci sono Annota e la tastiera */
+  body:not(.ricerca):has(#cambi:not([hidden])) #toast { margin-top: 50px }
+  @media (max-width: 600px) { body:not(.ricerca):has(#cambi:not([hidden])) #toast { margin-top: 82px } } /* la fascia va su due righe */
 }
 
 /* telefono: elenco e scrittura in basso al posto della colonna a margine */
@@ -463,7 +511,9 @@ body:not(.stretto) #bar.poca:not(.corta) #modo { flex: none } /* se il menu si s
 .stretto #impo { width: 100vw; height: 100dvh; max-height: none; border-width: 0; box-shadow: none; padding-top: env(safe-area-inset-top) } .stretto #impo[open] { grid-template: auto auto 1fr / 1fr }
 .stretto #impo nav { flex-direction: row; padding: 8px 10px; border-right: 0; border-bottom: var(--b) }
 .stretto #find { left: 8px; right: 8px } .stretto #q { flex: 1; width: 0 }
-.stretto #welcome { padding: 24px 16px 32px } .stretto .apertura { display: block } .stretto #welcome h1 { display: inline-block; font-size: min(17.5vw, 96px) } .stretto .invito { margin: -10px 0 0 16px; max-width: none }
+.stretto #welcome { padding: 20px 14px 32px } .stretto #welcome h1 { font-size: min(15vw, 72px) } .stretto .strada { padding: 24px 15px 16px; box-shadow: 5px 5px 0 var(--dura) }
+.stretto #striscia { flex-wrap: wrap; gap: 5px; padding: 5px 8px } .stretto #stnome { flex: 1 1 40%; text-align: left; padding: 0 } .stretto #striscia .grow { display: none } .stretto #striscia button:not(#stnome) { padding-inline: 8px; font-size: 13px; min-height: 34px } .stretto :is(#stapri, #stfatto) { order: 1; flex: 1 1 40% }
+.stretto #nuovop > footer .hint { display: none } .stretto #npassi { flex-wrap: nowrap } .stretto #npassi button:not([aria-current]) { gap: 0; padding-right: 5px; font-size: 0 } .stretto #npassi button::before { font-size: 14px } .stretto :is(#progetti, #tabella, #notep) > header .grow { display: none } @media (max-width: 480px) { .versa { grid-template-columns: minmax(0, 1fr) auto } .versa i { display: none } .versa select { grid-column: 1 / -1 } }
 @media (max-width: 370px) { .stretto #bar button { padding-inline: 5px } .stretto #bar .ico { min-width: 28px } .stretto #page { width: 32px } .stretto #sotto button { padding-inline: 11px } }
 @media (max-height: 500px) { .stretto #txt { min-height: 42px } }
 

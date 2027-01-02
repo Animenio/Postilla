@@ -4,6 +4,7 @@ mod accesso;
 mod ai;
 mod appstate;
 mod cloud;
+mod collega;
 mod comments;
 mod edit;
 mod export;
@@ -93,8 +94,32 @@ fn da_riga() -> Option<PathBuf> {
 /// Ciò che serve a un'AI per collegarsi: questo programma e, se non sono i soliti, la cartella dei dati.
 #[tauri::command]
 fn collegamento() -> Res<(PathBuf, Option<PathBuf>)> {
+    questa().map(|q| (q.exe, q.dati))
+}
+
+fn questa() -> Res<collega::Questa> {
     let exe = match dallo_store() { Some(p) => p, None => std::env::current_exe().map_err(|e| e.to_string())? };
-    Ok((exe, std::env::var_os("POSTILLA_DATI").map(PathBuf::from)))
+    Ok(collega::Questa { exe, dati: std::env::var_os("POSTILLA_DATI").map(PathBuf::from) })
+}
+
+/// Se un'AI si è mai collegata a questi dati, o ha Postilla tra i suoi strumenti.
+#[tauri::command]
+async fn ai_collegata(app: AppHandle) -> Res<bool> {
+    let d = data(&app, "")?;
+    blocking(move || Ok(collega::qualcuna(&questa()?, &d))).await
+}
+
+/// Le AI sul computer e come stanno con questa copia di Postilla.
+#[tauri::command]
+async fn ai_elenco() -> Res<Vec<collega::Trovata>> {
+    blocking(|| Ok(collega::elenco(&questa()?))).await
+}
+
+/// Collega un'AI a questa copia, al posto di ogni altra, oppure la scollega.
+#[tauri::command]
+async fn ai_cambia(app: AppHandle, id: String, collega: bool) -> Res<()> {
+    let d = data(&app, "")?;
+    blocking(move || { let q = questa()?; if collega { collega::aggancia(&id, &q) } else { collega::sgancia(&id, &q, &d) } }).await
 }
 
 /// Installata dallo Store, Postilla sta in una cartella che cambia a ogni versione e non si avvia da fuori, e Windows
@@ -786,7 +811,7 @@ fn main() {
         })
         .on_window_event(|w, e| if let tauri::WindowEvent::CloseRequested { .. } = e { let _ = ricorda_finestra(w); })
         .invoke_handler(tauri::generate_handler![
-            startup_file, collegamento, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
+            startup_file, collegamento, ai_collegata, ai_elenco, ai_cambia, pick_files, requests, open_doc, read_pdf, read_doc, write_doc, stat, load_notes,
             add_note, patch_notes, delete_note, ask_save, save_as, rename_doc, reveal, title_bar,
             save_version, save_project, cloud_folders, versions, restore_version, copy_version, open_project, summary,
             load_state, save_state, lux, default_folders, pick_folder, scan_library,

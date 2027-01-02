@@ -28,7 +28,7 @@ async function chi() {
   $("segposta").textContent = posta; $("segmail").hidden = $("segnotaposta").hidden = !posta; $("seggit").classList.toggle("primary", !posta);
 }
 function dati() {
-  const nomi = [...S.schede, ...S.recenti].flatMap(s => [s?.path, s?.nome]).concat(S.autore);
+  const nomi = [...S.schede, ...S.recenti].flatMap(s => [s?.path, s?.nome]).concat(S.studiati ?? [], (S.studiati ?? []).map(p => p.split(/[\\/]/).pop()), S.autore);
   return [
     `Postilla ${versione}${WEB ? " (web)" : ""} · ${sistema}`,
     T`Lingua: ${LINGUA} · Modalità: ${S.modo} · Stile: ${S.stile} · Finestra: ${innerWidth}×${innerHeight}`,

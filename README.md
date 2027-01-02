@@ -31,7 +31,7 @@ Postilla non contiene un'AI e non è legata a un servizio: usi quella che prefer
 |---|---|
 | Windows 11 (64 bit) | Sì. Per i file Word serve Microsoft Word installato |
 | Windows 10 | Dovrebbe funzionare, ma non è stata provata |
-| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF, con note, Modifica e Ricerca. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
+| iPhone e iPad | [Versione web](https://animenio.github.io/Postilla/), da Safari: solo PDF, con revisioni, Modifica, Note e progetti di ricerca. Provata finora in un telefono e in un tablet simulati, non su un dispositivo Apple |
 | Mac (macOS 14 o successivo) | [Sì](https://github.com/Animenio/Postilla/releases/tag/v1.2.3), con processore Apple o Intel: solo PDF, i Word vanno prima salvati come PDF. Provata finora solo sui Mac di GitHub |
 | Linux, Android | La versione web dovrebbe funzionare in un browser recente, ma non è stata provata |
 
@@ -54,7 +54,7 @@ Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-ip
 
 ## Uso
 
-- Apri uno o più file trascinandoli nella finestra, con `Ctrl+O` o con "Apri con": ogni documento ha la sua scheda (`Ctrl+Tab` passa alla successiva, `Ctrl+W` chiude, `+` ne apre un'altra). **Home** (`Ctrl+H`) mostra i documenti aperti, i recenti e quelli del PC, con pagina e note da risolvere. Le schede si spostano trascinandole.
+- Apri uno o più file trascinandoli nella finestra, con `Ctrl+O` o con "Apri con": ogni documento ha la sua scheda (`Ctrl+Tab` passa alla successiva, `Ctrl+W` chiude, `+` ne apre un'altra). **Home** (`Ctrl+H`) mostra i documenti aperti, i recenti e quelli del PC, con pagina, revisioni da risolvere e note, e i tuoi progetti di ricerca. Le schede si spostano trascinandole.
 - **Rinominare il file**: doppio clic sul titolo della scheda, o `F2`. Cambia nome anche il file delle note; un file esistente non viene mai sostituito.
 - **Seleziona il testo**: il riquadro si apre già pronto per scrivere. `Invio` salva, `Esc` annulla. Anche un clic fuori salva.
   Se il passaggio continua nella pagina dopo, intestazioni, piè di pagina e numeri restano fuori dalla nota; per annotare proprio quelli, seleziona solo loro.
@@ -62,16 +62,36 @@ Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-ip
 - `Ctrl+trascina`: nota su un'area, per figure, tabelle e scansioni.
 - `J`/`K` scorre le note, `R` risolve, `Canc` elimina, `Ctrl+Z` annulla. `F1` elenca tutto.
 
-Nella barra scegli che cosa succede quando selezioni: **Lettura** non annota nulla, **Revisione** apre una nota, **Modifica** (`E`) cambia il testo, **Ricerca** (`C`) raccoglie evidenze.
+Nella barra scegli che cosa succede quando selezioni: **Revisione** apre una nota, **Modifica** (`E`) cambia il testo, **Note** (`N`) segna ciò che vuoi ricordare. Premi di nuovo il pulsante acceso per spegnerlo: quando sono tutti spenti leggi soltanto. **Traduci** funziona anche così.
 
-## Modalità Ricerca
+## Note
 
-![Un documento in modalità Ricerca: passaggi colorati per categoria e pannello delle evidenze](docs/ricerca.png)
+Per ricordarti ciò che leggi: idee, pezzi da citare, punti da riprendere. Non serve un progetto.
 
-Per chi legge articoli e ne estrae passaggi: **seleziona, classifica, salva, continua a leggere**. Le evidenze sono separate dalle note di revisione.
+1. Premi **Note** nella barra, o `N`.
+2. Seleziona un passaggio e scrivi che cosa vuoi ricordare. `Invio` salva, `Esc` rinuncia.
+3. Se ti serve, dai alla nota un'etichetta: ce ne sono tre pronte e con **+ Nuova** aggiungi le tue.
+
+Il passaggio resta segnato nel documento e la nota compare di lato. In **Le mie note** (`Maiusc+N`, o dalla Home) le ritrovi tutte, divise per documento o per etichetta, con un appunto su ogni documento. Un clic sulla pagina riapre il passaggio.
+
+- Metti la spunta a più note che dicono la stessa cosa e uniscile in una sola: i passaggi restano tutti.
+- **Porta delle note in un progetto** ne mette una copia in un progetto di ricerca, con la categoria che scegli. Le tue note non cambiano.
+- Un documento che non apri da tempo può mancare dall'elenco: compare appena lo riapri.
+
+Le note stanno nel file `NomeDocumento.pdf.ricerca.json`, accanto al documento. Sono separate da quelle di Revisione, che vanno all'AI.
+
+## Progetto di ricerca
+
+![Un documento mentre si codifica: passaggi colorati per categoria e pannello delle evidenze](docs/ricerca.png)
+
+Per chi legge articoli e ne estrae dati con le stesse categorie, da solo o con altri. Dalla **Home** premi **Crea un progetto**: cinque domande (nome, documenti, chi codifica, categorie, conferma) e si apre la scheda del progetto.
+
+La scheda mostra i passi, **Codifica**, **Controlla**, **Confronta con gli altri**, **Esporta**, e in **Adesso** la prossima cosa da fare.
+
+Mentre codifichi, una striscia gialla dice per quale progetto. Da lì apri la tabella, segni **Documento completato** o esci dalla codifica.
 
 - **Cattura rapida**: seleziona e premi `Alt` + la lettera della categoria, per esempio `Alt+G` per Research Gap. È già salvata, con file, pagina, righe, sezione e citazione originale.
-- **Con parafrasi e note**: seleziona e clicca la categoria, o premi `Alt+E`. `Invio` salva, `Esc` rinuncia.
+- **Con parafrasi e appunto**: seleziona e clicca la categoria, o premi `Alt+E`. `Invio` salva, `Esc` rinuncia.
 - `Ctrl+Z` annulla, `J`/`K` scorre le evidenze, `Canc` elimina. Un clic sul passaggio colorato lo riapre per correggerlo o cambiargli categoria: la citazione non cambia mai.
 - **Categorie**: nomi, colori, scorciatoie, codici e definizioni si cambiano. Le evidenze già raccolte ricordano con quale versione dello schema sono state codificate.
 - **Numeri di riga**: a margine, per pagina o per tutto il documento. Non dipendono da zoom, finestra o schermo. Se le righe non sono certe, Postilla lo scrive.
@@ -90,24 +110,21 @@ La tua AI può cercare gap, limitazioni e le altre categorie al posto tuo. Decid
 
 Postilla rifiuta le citazioni che non sono nel testo alla lettera, e pagina e righe le calcola lei. Le evidenze accettate ricordano che le ha trovate l'AI, con quale modello e se le hai cambiate. Se la tua AI non è collegata, o usi la versione web, copi un messaggio che contiene il testo e incolli la risposta. Nella codifica indipendente l'AI non si può usare: influenzerebbe il tuo giudizio.
 
-### Progetti con molti documenti
+### Documenti e tabella
 
-![Il dataset di un progetto: tutte le evidenze di tre documenti in una tabella, con pagina, righe, categoria e citazione](docs/dataset.png)
+![La tabella di un progetto: tutte le evidenze di tre documenti, con pagina, righe, categoria e citazione](docs/dataset.png)
 
-Premi `D` o il pulsante **Progetti** nel pannello delle evidenze. Un progetto è facoltativo: senza, tutto funziona documento per documento.
-
-- **Documenti**: aggiungi file, cartelle intere o le schede aperte. Per ognuno vedi stato, passaggi, idee e tempo stimato. Se sposti o rinomini un documento, Postilla lo riconosce dal contenuto.
-- **Dataset**: tutte le evidenze in una tabella. Cerchi, filtri, scegli le colonne, correggi le celle (`F2`) o molte righe insieme. La citazione originale è protetta: `Invio` apre il passaggio nel documento.
-- **Idee**: più passaggi, anche di documenti diversi, possono sostenere la stessa idea. Mentre salvi un passaggio scegli l'idea a cui collegarlo; dopo puoi unirle o separarle.
-- **Stato del documento**: segna le categorie che hai cercato e non ci sono. Nel dataset valgono 0; quelle non ancora guardate restano vuote.
+- **Documenti**: aggiungi file, cartelle intere o le schede aperte. Per ognuno vedi stato, passaggi, appunti e tempo stimato. Se sposti o rinomini un documento, Postilla lo riconosce dal contenuto.
+- **Tabella** (`D` mentre codifichi): tutte le evidenze, in un'altra scheda della stessa finestra. L'ultima salvata è in giallo. Cerchi, filtri, scegli le colonne, correggi le celle (`F2`) o molte righe insieme. La citazione originale è protetta: `Invio`, o un clic su documento e pagina, apre il passaggio.
+- **Stato del documento**: segna le categorie che hai cercato e non ci sono. Nell'esportazione valgono 0; quelle non ancora guardate restano vuote.
 - **Tempo di lavoro**: spento finché non lo accendi. È una stima e si ferma da sola quando non lavori.
 - **Copia del progetto** (`.postilla-ricerca`), con o senza i documenti: serve a passare a un altro PC o alla versione web. Riaprendola le evidenze si uniscono, senza doppioni.
 
 ### Più ricercatori e confronto
 
-1. Nelle **Impostazioni** del progetto accendi **Codifica indipendente** e scrivi il tuo codice, per esempio `R1`. Da quel momento vedi solo le tue evidenze. Se nel progetto ce ne sono di raccolte prima, senza codice, Postilla lo dice e **Firma come R1** te le assegna.
+1. Creando il progetto scegli **Più persone, in modo indipendente** e scrivi il tuo codice, per esempio `R1`; se il progetto c'è già, accendi **Codifica indipendente** nelle sue **Impostazioni**. Da quel momento vedi solo le tue evidenze. Se nel progetto ce ne sono di raccolte prima, senza codice, Postilla lo dice e **Firma come R1** te le assegna.
 2. Dai agli altri il progetto con **Altro → Salva una copia → Per un altro ricercatore**: contiene schema e documenti, non le tue evidenze. Ognuno scrive il proprio codice.
-3. Finito il lavoro, in **Confronto** premi **Congela la mia codifica** e poi **Salva il file per gli altri**. Una codifica congelata non si cambia più; se la riapri, nasce una versione nuova.
+3. Finito il lavoro, in **Confronta con gli altri** premi **Congela la mia codifica** e poi **Salva il file per gli altri**. Una codifica congelata non si cambia più; se la riapri, nasce una versione nuova.
 4. **Importa codifiche**: i file `.postilla-codifica` degli altri, oppure CSV e JSON preparati da ChatGPT, Codex, Claude o altri programmi. **Controlla le citazioni** dice quali ci sono davvero nel documento.
 5. In **Corrispondenze** Postilla affianca i passaggi che stanno nello stesso punto. Se l'idea è la stessa lo decidi tu, e scegli che cosa entra nel dataset finale. Si fa anche da tastiera; gli originali non cambiano mai.
 6. **Misure di accordo** mostra accordo percentuale, kappa di Cohen, alfa di Krippendorff, precision, recall e F1, con i numeri da cui nascono. Quando non hanno senso, lo dice.
@@ -135,7 +152,7 @@ La versione web è una pagina che si aggiunge alla schermata Home e poi si apre 
 
 1. Apri in Safari **<https://animenio.github.io/Postilla/>**, tocca **Condividi → Aggiungi alla schermata Home** e usa Postilla da quell'icona. Fallo prima di aggiungere documenti: Safari e l'icona hanno archivi separati, e quello di Safari può essere svuotato dopo 7 giorni senza usarlo.
 2. **Apri un documento** e scegli un PDF. Per un file Word, prima salvalo come PDF.
-3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi. Con **Ricerca** raccogli evidenze, apri i progetti e ne porti una copia sul PC.
+3. Tieni premuto sul testo, regola la selezione e tocca **Annota**. Con **Area** trascini il dito su una figura; con due dita ingrandisci. Con **Modifica** tocchi un paragrafo e lo riscrivi. Con **Note** segni ciò che vuoi ricordare. Da **Home** crei i progetti di ricerca e ne porti una copia sul PC.
 4. **Copia per l'AI** copia le note aperte: l'AI risponde nella chat, perché non può leggere i file del telefono.
 
 Documenti, note e versioni stanno dentro il browser del dispositivo e non vengono inviati da nessuna parte. Per questo **non si sincronizzano** e si perdono se elimini l'icona o i dati del sito: dal menu ▾ di Salva, **Esporta il progetto** crea un file `.postilla` da tenere come copia o da aprire in Postilla su un altro dispositivo.
@@ -148,7 +165,7 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 - **Barra in alto**: schede e comandi della finestra stanno nella stessa barra, con i colori dello stile scelto. Trascina la parte vuota per spostare la finestra, doppio clic per ingrandirla.
 - **Aspetto** (Impostazioni): stile di tutto il programma (bianco, grigio, nero chiaro, nero o come Windows; `Maiusc+T` cambia) e, a parte, pagine chiare, grigie o scure (`T` cambia) e luminosità. Nel tema scuro le figure restano a colori originali. Ogni tipo di nota ha il suo colore: Correggi rosso, Non chiaro giallo, Domanda azzurro.
 - **Regola con la luce della stanza** (Impostazioni > Aspetto, o `A`): tema e luminosità seguono il sensore di luce del PC; senza sensore seguono l'ora. Regola le pagine, non lo schermo di Windows.
-- **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase. Funziona in Lettura, Revisione e Ricerca; in Ricerca il riquadro sta in fondo all'elenco delle evidenze.
+- **Traduci** (`Ctrl+T`): ciò che selezioni appare tradotto nel riquadro «Traduzione» in cima alla colonna delle note, secondo il senso che ha nella frase. Funziona mentre leggi, in Revisione, nelle Note e mentre codifichi; nelle Note e nella codifica il riquadro sta in fondo all'elenco.
   Usa il motore di Firefox (Bergamot) sul PC: da Mozilla si scaricano l'elenco delle lingue e, quando lo chiedi, i modelli (circa 25 MB per direzione).
 - **Stampa** (`Ctrl+P`, o menu ▾ di Salva): apre la finestra di stampa, dove scegli stampante, pagine e copie. Stampa il documento su fondo bianco, senza le note.
 - **Documenti del PC** (`Ctrl+K`): dopo il consenso, elenca PDF e Word delle cartelle scelte. Legge nomi e date, non il contenuto. Si revoca da "Cartelle…".
@@ -159,10 +176,12 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 
 ## Dare le note all'AI
 
-- **Applica**, in alto: se l'AI ha già proposto delle correzioni, le mette tutte nel documento. Se non ha ancora risposto, copia le note aperte da incollare nella sua chat, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`).
-- **Collega la tua AI** (Impostazioni > AI): dà un messaggio breve da incollare nella tua AI, che aggiunge da sola Postilla ai suoi strumenti. Poi basta chiederle di rispondere alle note: le risposte compaiono accanto al testo. Funziona con le AI che lavorano sul PC e usano server MCP, come Claude Code, Codex e Gemini CLI.
-  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. In Ricerca, se glielo chiedi, propone le evidenze. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
+- **Copia per l'AI**, in alto: copia le note aperte da incollare nella chat della tua AI, con istruzioni, passaggi citati e percorsi dei file (anche `Ctrl+Maiusc+C`). Se nessuna AI si è mai collegata, prima ti propone di collegarla.
+- **Applica · 3**: quando l'AI ha proposto delle correzioni, lo stesso pulsante cambia nome, dice quante sono e le mette tutte nel documento.
+- **Collega la tua AI** (Impostazioni > AI): mostra le AI trovate sul PC (ChatGPT e Codex, Claude Code, Gemini CLI) e le collega con un clic. Poi apri una nuova chat e scrivi «Rispondi alle mie note in Postilla»: le risposte compaiono accanto al testo. Se era già collegata un'altra copia di Postilla, **Usa questa copia** la sostituisce; **Scollega** la toglie. Per le altre AI che usano server MCP c'è un messaggio da incollare; lo stesso vale nella versione del Mac App Store, che non può vedere le impostazioni delle AI.
+  Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. In un progetto di ricerca, se glielo chiedi, propone le evidenze. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
 - **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.
+- **Che cosa è cambiato**: dopo una correzione Postilla confronta tutto il testo con quello di prima. In verde c'è ciò che è cambiato dove l'avevi chiesto; in viola, con una scheda a margine, ciò che è cambiato fuori dalle tue note. Vale anche se l'AI riscrive il file da sola mentre Postilla è aperta. Con ↑ e ↓ passi da un cambiamento all'altro, con **Ho controllato** togli i segni. Si confrontano le parole, non la formattazione né le figure, e il confronto si perde chiudendo il programma.
 - **File delle note**: `NomeDocumento.docx.note.json`, accanto al documento e aggiornato a ogni nota.
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.
 - **Salva** (`Ctrl+S`): tiene una versione di documento, note e punto di lettura in `Nome.docx.postilla`, accanto al documento. Dal menu ▾ si torna a una versione o se ne apre una copia; prima di tornare indietro lo stato attuale viene salvato. Il file `.postilla` si apre anche da solo, su un altro PC: ricrea il documento dall'ultima versione.

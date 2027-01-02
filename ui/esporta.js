@@ -17,7 +17,7 @@ export const fonte = e => e.posizioni.map(p => `p. ${p.pagina}` + (p.riga_da ? `
 /** Le categorie dello schema e, in coda, quelle che le evidenze usano ancora ma lo schema non ha più. */
 function categorie(voci, schema) {
   const l = new Map(schema.categorie.map(c => [c.id, c]));
-  for (const { dati } of voci) for (const e of Object.values(dati?.evidenze ?? {})) if (!l.has(e.categoria)) l.set(e.categoria, categoriaDi(e, schema, dati));
+  for (const { dati } of voci) for (const e of Object.values(dati?.evidenze ?? {})) { const c = e.categoria ?? ""; if (!l.has(c)) l.set(c, c ? categoriaDi(e, schema, dati) : { ...categoriaDi(e, schema, dati), nome: "–" }); } // le note possono non avere etichetta
   const nomi = new Set();
   return [...l.values()].map(c => { let n = c.nome; for (let i = 2; nomi.has(n); i++) n = `${c.nome} (${i})`; nomi.add(n); return { ...c, nome: n }; });
 }
@@ -41,7 +41,7 @@ export function tabella(livello, voci, { schema, progetto }) {
   const cat = categorie(voci, schema);
   if (livello === "categorie") return { colonne: [...ID, ...cat.flatMap(c => [c.nome, `${c.nome} Source`])], righe: voci.map(v => {
     const l = ordinate(v.dati), quante = l.length, stato = statoDi(v.dati, pid, { quante, fermo }), r = base(v, progetto);
-    for (const c of cat) { const mie = l.filter(e => e.categoria === c.id); r[c.nome] = mie.length ? mie.map(e => e.parafrasi || e.citazione).join("\n") : conteggio(v.dati, pid, c.id, stato); r[`${c.nome} Source`] = mie.map(fonte).join("\n"); }
+    for (const c of cat) { const mie = l.filter(e => (e.categoria ?? "") === c.id); r[c.nome] = mie.length ? mie.map(e => e.parafrasi || e.citazione).join("\n") : conteggio(v.dati, pid, c.id, stato); r[`${c.nome} Source`] = mie.map(fonte).join("\n"); }
     return r;
   }) };
   const tempi = ["sessions", "open_minutes", "reading_minutes_estimated", "coding_minutes_estimated", "review_minutes_estimated", "minutes_per_evidence_estimated", "declared_minutes"];

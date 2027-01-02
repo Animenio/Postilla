@@ -32,9 +32,9 @@ function colonne() {
     { k: "sottocategoria", nome: T`Sottocategoria`, w: 130, si: archivio.schema().categorie.some(c => c.sotto?.length), m: "sotto", v: r => r.e.sottocategoria ?? "" },
     { k: "citazione", nome: T`Citazione originale`, w: 330, si: true, v: r => r.e.citazione || T`Area della pagina` },
     testo("citazione_corretta", T`Citazione corretta`, 200, false),
-    testo("parafrasi", T`Parafrasi`, 260), testo("interpretazione", T`Interpretazione`, 200), testo("note", T`Note`, 160),
+    testo("parafrasi", T`Parafrasi`, 260), testo("interpretazione", T`Interpretazione`, 200), testo("note", T`Osservazioni`, 160),
     { k: "tag", nome: T`Etichette`, w: 130, si: true, m: "tag", v: r => (r.e.tag ?? []).join("; ") },
-    { k: "idea", nome: T`Idea`, w: 200, si: true, m: "idea", v: r => r.e.idee.map(i => { const x = perIdea.get(i); return x ? (x.testo || (x.passaggi.length > 1 ? nomeIdea(x) : "")) + (x.passaggi.length > 1 ? ` (${x.passaggi.length})` : "") : ""; }).filter(Boolean).join(" | ") },
+    { k: "idea", nome: T`Appunto`, w: 200, si: true, m: "idea", v: r => r.e.idee.map(i => { const x = perIdea.get(i); return x ? (x.testo || (x.passaggi.length > 1 ? nomeIdea(x) : "")) + (x.passaggi.length > 1 ? ` (${x.passaggi.length})` : "") : ""; }).filter(Boolean).join(" | ") },
     ...(archivio.schema().campi ?? []).map(f => ({ k: "campo_" + f.id, nome: f.nome, w: 140, si: true, m: f.scelte?.length ? "scelta" : "campo", campo: f, v: r => r.e.campi?.[f.id] ?? "", titolo: colonnaCampo(f) })),
     testo("sezione", T`Sezione`, 150), testo("sottosezione", T`Sottosezione`, 150, false), testo("attribuzione", T`Attribuzione`, 140, false),
     { k: "stato", nome: T`Stato`, w: 120, si: true, m: "stato", v: r => STATI_EV[r.e.stato] ?? r.e.stato ?? "" },
@@ -77,6 +77,8 @@ function filtra() {
     viste.sort((a, b) => { const x = v.get(a), y = v.get(b); if (x === "" || y === "") return (x === "") - (y === ""); return segno * (typeof x === "number" ? x - y : collatore.compare(x, y)); });
   }
 }
+/** Porta in vista l'ultimo passaggio salvato in questa seduta. */
+export function ultima() { const i = viste.findIndex(r => r.id === archivio.ultima); if (i >= 0) vai(i, cella.c); }
 /** Rilegge i dati e ridisegna. `idee`: elenco già calcolato. */
 export function aggiorna(idee) {
   tutte = archivio.passaggi(); perIdea = new Map(idee.map(i => [i.id, i]));
@@ -107,10 +109,11 @@ export function disegna() {
   const corpo = crea("div", "dcorpo"); corpo.setAttribute("role", "rowgroup"); corpo.style.cssText = `width:${larga}px;height:${viste.length * ALTA}px`;
   const su = g.scrollTop, sx = g.scrollLeft;
   g.setAttribute("aria-rowcount", viste.length + 1); g.setAttribute("aria-colcount", col.length + 1);
-  g.replaceChildren(testa, corpo, ...viste.length ? [] : [crea("p", "hint", tutte.length ? T`Nessuna evidenza corrisponde ai filtri.` : T`Qui compaiono le evidenze di tutti i documenti, man mano che le raccogli.`)]);
+  g.replaceChildren(testa, corpo, ...viste.length ? [] : [crea("p", "hint", tutte.length ? T`Nessuna evidenza corrisponde ai filtri.` : T`Qui compaiono i passaggi di tutti i documenti, man mano che li salvi.`)]);
   g.scrollTop = su; g.scrollLeft = sx;
   righe(true); azioni(); mostraCella();
 }
+const VAI = new Set(["documento", "pagina"]); // un clic porta al passaggio
 let da = -1, a = -1;
 function righe(tutto) {
   const g = $("dgriglia"), corpo = g.querySelector(".dcorpo"); if (!corpo) return;
@@ -120,11 +123,12 @@ function righe(tutto) {
   corpo.replaceChildren(...viste.slice(x, y).map((r, i) => riga(r, x + i)));
 }
 function riga(r, n) {
-  const x = crea("div", "driga" + (scelte.has(id(r)) ? " presa" : "")), s = crea("span", "dsegno"), c = crea("input");
+  const x = crea("div", "driga" + (scelte.has(id(r)) ? " presa" : "") + (r.id === archivio.ultima ? " ultima" : "")), s = crea("span", "dsegno"), c = crea("input");
   x.setAttribute("role", "row"); x.setAttribute("aria-rowindex", n + 2); x.setAttribute("aria-selected", scelte.has(id(r))); x.dataset.n = n; x.style.top = n * ALTA + "px"; x.style.setProperty("--c", r.c.colore);
   c.type = "checkbox"; c.tabIndex = -1; c.checked = scelte.has(id(r)); c.setAttribute("aria-label", T`Scegli la riga ${n + 1}`); s.append(c); x.append(s);
   col.forEach((k, i) => {
-    const d = crea("div", "dc" + (k.k === "categoria" ? " dcat" : k.k === "citazione" ? " orig" : ""), k.v(r));
+    const d = crea("div", "dc" + (k.k === "categoria" ? " dcat" : k.k === "citazione" ? " orig" : VAI.has(k.k) ? " vai" : ""), k.v(r));
+    if (VAI.has(k.k)) d.title = T`Apri il passaggio nel documento`;
     d.setAttribute("role", "gridcell"); d.setAttribute("aria-colindex", i + 2); d.style.width = k.w + "px"; d.dataset.c = i;
     if (n === cella.r && i === cella.c) { d.classList.add("qui"); d.id = "dqui"; }
     x.append(d);
@@ -153,7 +157,7 @@ const inMano = () => scelte.size ? tutte.filter(r => scelte.has(id(r))) : viste[
 function azioni() {
   const b = $("dazioni"), n = scelte.size; b.hidden = !n; if (!n) return;
   const t = (nome, f, cls = "bordo") => { const x = crea("button", cls, nome); x.onclick = f; return x; };
-  b.replaceChildren(crea("b", "", n === 1 ? T`1 riga scelta` : T`${n} righe scelte`), t(T`Modifica un campo…`, massa), ...n > 1 ? [t(T`Unisci le loro idee`, () => q.unisci(inMano()))] : [], t(T`Copia`, copia), t(T`Elimina`, () => q.elimina(inMano())), t(T`Togli la scelta`, () => { scelte.clear(); righe(true); azioni(); }, ""));
+  b.replaceChildren(crea("b", "", n === 1 ? T`1 riga scelta` : T`${n} righe scelte`), t(T`Modifica un campo…`, massa), ...n > 1 ? [t(T`Unisci i loro appunti`, () => q.unisci(inMano()))] : [], t(T`Copia`, copia), t(T`Elimina`, () => q.elimina(inMano())), t(T`Togli la scelta`, () => { scelte.clear(); righe(true); azioni(); }, ""));
 }
 function allarga(e, c, h) {
   e.preventDefault(); e.stopPropagation();
@@ -216,7 +220,7 @@ function chiudiEditor() { const e = editor; editor = null; if (e) { e.x.onblur =
 async function salvaEditor() {
   const e = editor; if (!e) return;
   const v = e.x.value.trim(); chiudiEditor();
-  if (v !== e.prima.trim() && !(await q.esegui(T`modifica al dataset`, modifiche([e.r], e.c, v)))) { const i = viste.findIndex(r => id(r) === id(e.r)); if (i >= 0) { vai(i, col.findIndex(c => c.k === e.c.k)); modifica(); if (editor) editor.x.value = v; } } // non salvata: torna sotto le mani
+  if (v !== e.prima.trim() && !(await q.esegui(T`modifica alla tabella`, modifiche([e.r], e.c, v)))) { const i = viste.findIndex(r => id(r) === id(e.r)); if (i >= 0) { vai(i, col.findIndex(c => c.k === e.c.k)); modifica(); if (editor) editor.x.value = v; } } // non salvata: torna sotto le mani
 }
 let campiMassa = [];
 function massa() {
@@ -270,7 +274,7 @@ export function avvia(contesto) {
   g.onclick = e => {
     const x = e.target.closest(".driga"); if (!x || e.target.closest(".deditor")) return;
     const n = +x.dataset.n, d = e.target.closest(".dc");
-    if (d && !e.shiftKey && !e.ctrlKey && !e.metaKey) { g.focus({ preventScroll: true }); return vai(n, +d.dataset.c); }
+    if (d && !e.shiftKey && !e.ctrlKey && !e.metaKey) { g.focus({ preventScroll: true }); vai(n, +d.dataset.c); if (VAI.has(col[cella.c].k)) q.apri(viste[n].path, viste[n].id); return; }
     e.preventDefault();
     if (e.shiftKey) scegli(ancora, n); else { const k = id(viste[n]); scelte[scelte.has(k) ? "delete" : "add"](k); ancora = n; azioni(); }
     cella.r = n; setTimeout(() => { righe(true); mostraCella(); }); // dopo che la casella ha finito il suo clic
@@ -298,7 +302,7 @@ export function avvia(contesto) {
     e.preventDefault();
     const c = campiMassa[+$("dmcampo").value], v = $("dmvalore").firstChild.value.trim();
     if (!v && /^tag/.test(c.m)) return $("dmvalore").firstChild.focus();
-    $("dmassa").close(); await q.esegui(T`modifica al dataset`, modifiche(inMano(), c, v)); g.focus();
+    $("dmassa").close(); await q.esegui(T`modifica alla tabella`, modifiche(inMano(), c, v)); g.focus();
   };
 }
 /** Esc chiude prima le tendine. */

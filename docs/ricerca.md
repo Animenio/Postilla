@@ -1,14 +1,16 @@
-# Modalità Ricerca: dati, righe, limiti e verifiche
+# Progetti di ricerca: dati, righe, limiti e verifiche
 
-Come si usa è nel [README](../README.md#modalità-ricerca). Qui c'è ciò che serve a chi deve fidarsi dei dati e rifare i controlli.
+Come si usa è nel [README](../README.md#progetto-di-ricerca). Qui c'è ciò che serve a chi deve fidarsi dei dati e rifare i controlli.
 
 ## Dove stanno le evidenze
 
-- In un file accanto al documento, `Nome.pdf.ricerca.json`, separato dalle note di revisione (`.note.json`). Si scrive a ogni evidenza. Se il file è illeggibile Postilla lo dice e non lo sovrascrive.
+- In un file accanto al documento, `Nome.pdf.ricerca.json`, separato dalle note di revisione (`.note.json`). Nello stesso file ci sono anche le tue **Note**: sono evidenze senza progetto, con un'etichetta facoltativa. Non entrano in tabelle, esportazioni e misure di un progetto. Portarne una in un progetto ne crea una copia, che in `nota` ricorda da quale arriva. Si scrive a ogni evidenza. Se il file è illeggibile Postilla lo dice e non lo sovrascrive.
 - **Salva** (`Ctrl+S`) le mette anche nelle versioni del file `.postilla`. Le versioni e i progetti creati prima di questa funzione si aprono come sempre; tornare a una versione senza evidenze non cancella quelle raccolte dopo.
 - Nella versione web stanno nell'archivio del browser, come le note.
 
 **Idea** (`item_id`) e **passaggio** (`evidence_id`) hanno due codici distinti. Un passaggio nuovo crea la sua idea, oppure si collega a una già raccolta: due passaggi su pagine diverse possono essere 2 evidenze e 1 idea. Un'idea può unire passaggi di documenti diversi.
+
+Nel programma il testo dell'idea si chiama **appunto**: è ciò che scrivi in «Il tuo appunto». Nei file i nomi non cambiano (`idee`, `item_id`, `item_text`), così le raccolte e le esportazioni già fatte restano valide. L'appunto sull'intero documento sta nella raccolta `appunti`: entra nella copia completa di un progetto, non in quella per un altro ricercatore.
 
 ## Progetti
 
@@ -121,7 +123,7 @@ Nel CSV un testo che comincia con `=`, `+`, `-` o `@` riceve un apostrofo davant
 - **Word su un altro PC** può avere altre pagine: le evidenze restano legate alle originali e Postilla avvisa che le righe non coincidono.
 - **Parole spezzate**: un trattino che appartiene alla parola, se cade a fine riga, può sparire da `quote`; in `quote_raw` c'è sempre.
 - La versione web apre solo PDF e non aggiunge cartelle intere. I Word di una copia aperta sul web risultano mancanti, con le loro evidenze.
-- **Copia di un progetto**: Windows non la apre con un doppio clic. Si usa **Progetti → Altro → Apri la copia di un progetto**.
+- **Copia di un progetto**: Windows non la apre con un doppio clic. Si usa **Home → Apri la copia di un progetto**.
 - **Il tempo è una stima**: chi legge a lungo senza toccare nulla viene contato meno.
 - **Lo stesso progetto su due PC senza codifica indipendente**: si uniscono le copie, ma se due persone cambiano la stessa evidenza resta solo la modifica più recente.
 - **Misure**: mancano gli intervalli di confidenza e i pesi per categorie simili. Un'evidenza che nessuno ha trovato non può risultare mancante: precision e recall valgono rispetto al dataset finale, non alla verità. Se il riferimento usa le evidenze di chi si valuta, il valore è più alto, e Postilla lo segnala.

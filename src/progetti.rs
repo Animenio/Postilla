@@ -196,6 +196,7 @@ fn solo(dati: &Value, id: &str) -> Value {
         "idee": voci("idee", &|i, _| idee.iter().any(|x| x == i)), "schemi": voci("schemi", &|i, _| schemi.iter().any(|x| x == i)),
         "codifica": voci("codifica", &|i, _| i == id || i.strip_prefix(id).is_some_and(|r| r.starts_with('@'))), // «progetto@ricercatore» nella codifica indipendente
         "tempi": voci("tempi", &|_, t| t["progetto"] == id), "storia": voci("storia", &|_, t| t["progetto"] == id), "evidenze": evidenze,
+        "appunti": voci("appunti", &|_, _| id != "-"), // personali: non vanno a un altro ricercatore
     })
 }
 
@@ -500,16 +501,18 @@ mod tests {
     fn the_copy_for_another_researcher_reveals_nothing() {
         let d = tmp("per-altri");
         let (dir, fermi, out) = prepara(&d);
-        ricerca::update(&d.join("documenti/a.pdf"), m(json!({"codifica": {"pr-1@R1": {"stato": "vuoto"}, "pr-1": {}, "pr-10": {}}, "storia": {"st-1": {"progetto": "pr-1"}}}))).unwrap();
+        ricerca::update(&d.join("documenti/a.pdf"), m(json!({"codifica": {"pr-1@R1": {"stato": "vuoto"}, "pr-1": {}, "pr-10": {}}, "storia": {"st-1": {"progetto": "pr-1"}}, "appunti": {"R1": {"testo": "mio"}}}))).unwrap();
         aggiorna(&dir, "pr-1", m(json!({"ricercatore": "R1", "indipendente": true, "schema": {"nome": "S"}, "codifiche": {"cod-1": {}}, "documenti": {"pd-0": {"aperto": "x"}}}))).unwrap();
         salva_codifica(&dir, "pr-1", "cod-1", "{}").unwrap();
         let dentro = solo(&ricerca::load(&d.join("documenti/a.pdf")).unwrap(), "pr-1");
         assert_eq!((dentro["codifica"].as_object().unwrap().len(), dentro["storia"].as_object().unwrap().len()), (2, 1));
+        assert_eq!(dentro["appunti"]["R1"]["testo"], "mio", "la copia completa porta anche gli appunti");
         esporta(&dir, &fermi, "pr-1", &out, true, true).unwrap();
         let (mut z, p) = apri(&out).unwrap();
         assert_eq!((p.get("ricercatore"), p.get("codifiche"), &p["indipendente"], &p["schema"]["nome"], p["documenti"]["pd-0"].get("aperto")), (None, None, &json!(true), &json!("S"), None));
         assert!(!z.file_names().flatten().any(|n| n.starts_with("codifiche/")));
         let e: Value = serde_json::from_slice(&entra(&mut z, "evidenze/pd-0.json").unwrap()).unwrap();
         assert_eq!((&e["evidenze"], &e["idee"], &e["codifica"], &e["storia"], &e["documento"]["id"]), (&json!({}), &json!({}), &json!({}), &json!({}), &json!("do-0")));
+        assert_eq!(e["appunti"], json!({}), "gli appunti personali non vanno a un altro ricercatore");
     }
 }

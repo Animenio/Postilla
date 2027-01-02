@@ -122,11 +122,11 @@ export function lascia() {
   if (testo !== t.testo) q.toast("Modifica scartata", { button: "Recupera", run: () => { if ((accesa || t.nota) && motore?.pdf.blocchi(t.p).includes(t.b)) { aperto = t; $("riscrivi").hidden = false; document.body.classList.add("riscrive"); $("nuovotesto").value = testo; colloca(); $("nuovotesto").focus({ preventScroll: true }); } } });
 }
 
-/** Scrive un contenuto nel documento aperto e lo ricarica. */
-async function scrivi(dati, dopo) {
+/** Scrive un contenuto nel documento aperto e lo ricarica. `mio`: l'ha cambiato l'utente, non una correzione dell'AI. */
+async function scrivi(dati, mio, dopo) {
   const d = q.doc(), nuova = await invoke("write_doc", { path: d.path, impronta: d.impronta, dati: WEB ? dati : await base64(dati) });
   await dopo?.(nuova);
-  await q.riapri(d.path);
+  await q.riapri(d.path, mio ? "io" : "");
   return nuova;
 }
 /** Prima di toccare un documento per la prima volta se ne salva una versione. */
@@ -138,7 +138,7 @@ async function versiona(d) {
 /** Scrive il documento cambiato e lo aggiunge ad Annulla. `nota` è la nota che cambia insieme al testo. */
 async function metti(d, prima, dati, nota) {
   motore = null;
-  await scrivi(dati, async nuova => {
+  await scrivi(dati, !nota, async nuova => {
     tieni(d.impronta, prima); tieni(nuova, dati);
     if (nota) await q.nota(nota.id, nota.dopo);
     q.record({ k: "testo", da: d.impronta, a: nuova, ...nota });
@@ -149,8 +149,8 @@ async function metti(d, prima, dati, nota) {
 // ---------------------------------------------------------------- correzioni proposte dall'AI
 const DA_SOLO = "Usa Modifica e scrivi tu la correzione.";
 const L_ = /[\p{L}\p{N}]/u, TRATTO = /[-\u2010-\u2015\u2212]/;
-/** Come cambia la nota quando la sua correzione entra nel testo. */
-const risolta = (n, nuovo) => ({ id: n.id, prima: { stato: n.stato, testo: n.testo }, dopo: { stato: "risolta", testo: nuovo.trim() || n.testo } });
+/** Come cambia la nota quando la sua correzione entra nel testo. `originale` e `scritto` servono a mostrare che cosa è cambiato: vedi cambi.js. */
+const risolta = (n, nuovo) => ({ id: n.id, prima: { stato: n.stato, testo: n.testo, originale: n.originale ?? "", scritto: n.scritto ?? "" }, dopo: { stato: "risolta", testo: nuovo.trim() || n.testo, originale: n.originale || n.testo, scritto: nuovo.trim() } });
 /** Mette la risposta di una nota al posto del passaggio, tra `i` e `j` del paragrafo. */
 export function innesta(tutto, i, j, nota, tolto = 0) {
   const vecchio = nota.testo.trim(), tra = /^(?:«[^«»]*»|“[^“”]*”|"[^"]*")$/;
@@ -273,12 +273,12 @@ export function applica() {
  * Annulla o ripete una modifica al testo: riporta il documento da `ora` a `meta`. Restituisce "fatto", "perso" se quel
  * contenuto non è più in memoria, "cambiato" se nel frattempo il file è stato salvato da altri: riscriverlo cancellerebbe il loro lavoro.
  */
-export async function ripristina(ora, meta, dopo) {
+export async function ripristina(ora, meta, mio, dopo) {
   const b = byte.get(meta);
   if (!b) return "perso";
   if (q.doc().impronta !== ora) return "cambiato";
   motore = null;
-  await scrivi(b, dopo); // se il file è cambiato e non è ancora stato ricaricato, è write_doc a rifiutare
+  await scrivi(b, mio, dopo); // se il file è cambiato e non è ancora stato ricaricato, è write_doc a rifiutare
   if (accesa) await prepara().catch(() => {});
   return "fatto";
 }
