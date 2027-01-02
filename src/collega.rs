@@ -336,8 +336,10 @@ trust_level = "trusted"
     #[test]
     fn chatgpt_keeps_a_single_entry_and_everything_else() {
         let io = q(r"C:\nuova\postilla.exe");
-        assert_eq!(stato_di(true, CODEX, &io), "rotta", "nessuna delle due copie c'è ancora");
-        let s = nuovo(true, CODEX, Some(&io)).unwrap();
+        // Una copia è sparita solo se il suo percorso è completo, e quelli di Windows su Mac non lo sono.
+        let codex = if cfg!(windows) { CODEX.to_string() } else { CODEX.replace(r"C:\vecchia\", "/vecchia/").replace(r"D:\Scaricati\", "/Scaricati/") };
+        assert_eq!(stato_di(true, &codex, &io), "rotta", "nessuna delle due copie c'è ancora");
+        let s = nuovo(true, &codex, Some(&io)).unwrap();
         assert_eq!(stato_di(true, &s, &io), "collegata");
         assert_eq!(s.matches("postilla.exe").count(), 1, "{s}");
         assert!(!s.contains("POSTILLA_DATI") && !s.contains("Postilla-nuova") && !s.contains(".env]"), "{s}");
