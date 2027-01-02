@@ -47,7 +47,12 @@ Word files (.docx, .doc, .rtf, .odt) require Microsoft Word on the same computer
 
 Postilla is an independent project, not affiliated with Microsoft or with the AI and cloud services mentioned.
 # What's new
-First version in the Store. Postilla speaks ten languages, edits the text of PDF and Word files, and has a Research mode with projects, evidence, dataset and comparison between researchers.
+Notes and research projects are now separate. Notes have their own page; a research project starts from Home with five questions and opens in its own tab.
+
+• Connect your AI with one click, from Settings > AI.
+• After a revision, see every change in the text and go through them one by one.
+• Delete a note, an AI reply, an applied correction or your own edit, one at a time and in any order.
+• If a note makes no sense, your AI can suggest deleting it instead of changing the text.
 # Features
 - Research mode with categories, page and line of every quote
 - Research projects, dataset and ideas
@@ -68,7 +73,7 @@ qualitative coding
 independent validation
 annotate pdf
 thesis review
-word comments
+review comments
 literature review
 # Captions
 - Research

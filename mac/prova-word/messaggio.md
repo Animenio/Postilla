@@ -7,7 +7,7 @@ Da mandare a chi fa la prova insieme al file «Prova Word.applescript». Serve u
 Ciao! Mi aiuti con una prova di Postilla sul tuo Mac? Bastano circa dieci minuti. Non servono password, a parte forse quella del tuo Mac se te la chiede lui al punto 1, e i tuoi documenti non vengono letti.
 
 **1. Installa Postilla**
-Scaricala da https://github.com/Animenio/Postilla/releases/download/v1.2.3/Postilla.dmg, apri il file e trascina Postilla in Applicazioni. Quando la apri, il Mac dirà che Apple non può verificarla: premi **Fine**. Poi vai in Impostazioni di Sistema → Privacy e sicurezza, scorri in basso e premi **Apri comunque**.
+Scaricala da https://github.com/Animenio/Postilla/releases/download/v1.3.0/Postilla.dmg, apri il file e trascina Postilla in Applicazioni. Quando la apri, il Mac dirà che Apple non può verificarla: premi **Fine**. Poi vai in Impostazioni di Sistema → Privacy e sicurezza, scorri in basso e premi **Apri comunque**.
 Dimmi se ha funzionato e mandami una foto di ogni passaggio che non torna.
 
 **2. Prova Word**

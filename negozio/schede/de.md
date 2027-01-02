@@ -47,7 +47,12 @@ Word-Dateien (.docx, .doc, .rtf, .odt) erfordern Microsoft Word auf demselben Co
 
 Postilla ist ein unabhängiges Projekt und steht in keiner Verbindung zu Microsoft oder zu den genannten KI- und Cloud-Diensten.
 # What's new
-Erste Version im Store. Postilla spricht zehn Sprachen, bearbeitet den Text von PDF- und Word-Dateien und hat einen Modus Forschung mit Projekten, Belegen, Datensatz und Vergleich zwischen Forschenden.
+Notizen und Forschungsprojekte sind jetzt getrennt. Notizen haben eine eigene Seite; ein Forschungsprojekt wird auf der Startseite mit fünf Fragen angelegt und öffnet sich in einem eigenen Tab.
+
+• Verbinden Sie Ihre KI mit einem Klick unter Einstellungen > KI.
+• Nach einer Überarbeitung sehen Sie jede Änderung im Text und prüfen sie einzeln.
+• Löschen Sie eine Notiz, eine KI-Antwort, eine übernommene Korrektur oder Ihre eigene Änderung, einzeln und in beliebiger Reihenfolge.
+• Ergibt eine Notiz keinen Sinn, kann Ihre KI empfehlen, sie zu löschen, statt den Text zu ändern.
 # Features
 - Modus Forschung mit Kategorie, Seite und Zeile jedes Zitats
 - Forschungsprojekte, Datensatz und Ideen
@@ -64,10 +69,10 @@ Erste Version im Store. Postilla spricht zehn Sprachen, bearbeitet den Text von 
 - Kein Konto, keine Werbung
 # Search terms
 pdf kommentieren
-word kommentare
+anmerkungen
 korrekturlesen
 pdf bearbeiten
-pdf reader
+pdf lesen
 abschlussarbeit prüfen
 qualitative kodierung
 # Captions

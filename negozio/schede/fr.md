@@ -47,7 +47,12 @@ Les fichiers Word (.docx, .doc, .rtf, .odt) nécessitent Microsoft Word sur le m
 
 Postilla est un projet indépendant, sans lien avec Microsoft ni avec les services d'IA et de cloud mentionnés.
 # What's new
-Première version dans le Store. Postilla parle dix langues, modifie le texte des PDF et des fichiers Word et propose un mode Recherche avec projets, extraits, jeu de données et comparaison entre chercheurs.
+Les notes et les projets de recherche sont maintenant séparés. Les notes ont leur propre page ; un projet de recherche se crée depuis l'accueil en cinq questions et s'ouvre dans son onglet.
+
+• Connectez votre IA en un clic, depuis Paramètres > IA.
+• Après une révision, voyez chaque changement dans le texte et vérifiez-les un par un.
+• Supprimez une note, une réponse de l'IA, une correction appliquée ou votre propre modification, une à la fois et dans n'importe quel ordre.
+• Si une note n'a pas de sens, votre IA peut conseiller de la supprimer au lieu de changer le texte.
 # Features
 - Mode Recherche avec catégories, page et ligne de chaque citation
 - Projets de recherche, jeu de données et idées
@@ -64,10 +69,10 @@ Première version dans le Store. Postilla parle dix langues, modifie le texte de
 - Sans compte et sans publicité
 # Search terms
 annoter pdf
-commentaires word
+notes de révision
 relecture
 modifier pdf
-lecteur pdf
+lire pdf
 relire thèse
 codage qualitatif
 # Captions

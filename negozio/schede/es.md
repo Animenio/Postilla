@@ -47,7 +47,12 @@ Los archivos de Word (.docx, .doc, .rtf, .odt) requieren Microsoft Word en el mi
 
 Postilla es un proyecto independiente, sin relación con Microsoft ni con los servicios de IA y de nube mencionados.
 # What's new
-Primera versión en la tienda. Postilla habla diez idiomas, edita el texto de PDF y Word y tiene un modo Investigación con proyectos, evidencias, dataset y comparación entre investigadores.
+Los apuntes y los proyectos de investigación ahora están separados. Los apuntes tienen su propia página; un proyecto de investigación se crea desde Inicio con cinco preguntas y se abre en su propia pestaña.
+
+• Conecta tu IA con un clic, desde Configuración > IA.
+• Después de una revisión, ves cada cambio en el texto y los compruebas uno por uno.
+• Elimina una nota, una respuesta de la IA, una corrección aplicada o un cambio tuyo, de uno en uno y en cualquier orden.
+• Si una nota no tiene sentido, tu IA puede aconsejarte eliminarla en lugar de cambiar el texto.
 # Features
 - Modo Investigación con categorías, página y línea de cada cita
 - Proyectos de investigación, dataset e ideas
@@ -64,10 +69,10 @@ Primera versión en la tienda. Postilla habla diez idiomas, edita el texto de PD
 - Sin cuenta y sin publicidad
 # Search terms
 anotar pdf
-comentarios word
+notas de revisión
 revisión de textos
 editar pdf
-lector pdf
+leer pdf
 revisar tesis
 codificación cualitativa
 # Captions

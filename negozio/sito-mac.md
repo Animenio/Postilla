@@ -1,8 +1,8 @@
 # Postilla per Mac sul sito
 
-Link del pulsante, uguale in tutte le lingue. Funziona solo dopo la pubblicazione della versione 1.2.3 su GitHub, e va cambiato a ogni versione nuova per Mac:
+Link del pulsante, uguale in tutte le lingue. Funziona solo dopo la pubblicazione della versione 1.3.0 su GitHub, e va cambiato a ogni versione nuova per Mac:
 
-https://github.com/Animenio/Postilla/releases/download/v1.2.3/Postilla.dmg
+https://github.com/Animenio/Postilla/releases/download/v1.3.0/Postilla.dmg
 
 Il file non è verificato da Apple, perché serve l'iscrizione a pagamento. Il Mac quindi la prima volta la blocca: i passi qui sotto vanno messi **accanto al pulsante**, non in un'altra pagina. I nomi dei pulsanti sono quelli delle pagine di assistenza di Apple (102445), letti il 2027-01-01.
 

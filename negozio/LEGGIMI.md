@@ -28,6 +28,8 @@ I video devono avere una traccia audio stereo, anche silenziosa: senza, Microsof
 
 Bastano dieci schede: chi ha un'altra variante della stessa lingua, per esempio lo spagnolo del Messico, vede quella.
 
+**Termini di ricerca**: mai nomi di prodotti altrui, anche se sembrano parole comuni (regola 10.1.3). La 1.2.0 è stata respinta per «word comments»: nelle schede non ci sono più «word» né l'equivalente di «pdf reader».
+
 ## Quale scheda per quale Paese
 
 | Scheda | Lingue da aggiungere in Partner Center | Lingue di App Store Connect | Nome |
@@ -71,6 +73,7 @@ Per il Mac App Store valgono le schede in `appstore/`, senza i file Word: vedi [
 | Mercati | Tutti |
 | Informativa sulla privacy | https://github.com/Animenio/Postilla/blob/main/PRIVACY.en.md (per l'italiano `PRIVACY.md`) |
 | Sito web | https://postillaapp.com/en (in italiano `/it`, e così `/fr`, `/es`, `/de`, `/pt`) |
+| Licenza (Additional license terms) | https://github.com/Animenio/Postilla/blob/main/LICENSE.md (per l'italiano `LICENZA.md`), solo l'indirizzo. Se resta vuoto valgono le condizioni standard di Microsoft, non la licenza di Postilla |
 | Contatto per l'assistenza | https://github.com/Animenio/Postilla/issues |
 | L'app usa dati personali? | Sì, con l'informativa: l'app apre i file dell'utente e tiene il nome da revisore, sul PC |
 | Copia dei dati su OneDrive | No |
@@ -82,4 +85,4 @@ Postilla is a packaged Win32 app (Rust, WebView2). It needs runFullTrust to save
 
 ### Note per la certificazione (in inglese)
 
-No account is needed. To test: open any PDF, select some text, type a note and press Enter. To edit text, press "Edit", click a paragraph, change it and press Enter. For Research mode, press "Research", select a passage and choose a category. To test independent coding, open the project page, press "Settings", enter a researcher code and turn on "Independent coding"; code some passages, mark the document as completed, then use Comparison > "Freeze my coding…". A second researcher's .postilla-codifica file is added with "Import codings…". Word files require Microsoft Word on the test machine; PDFs do not. Postilla does not contain an AI: "Ask your AI" copies a message to the clipboard, or lets an AI client that the user has connected on the same PC read the request. The interface follows the Windows display language (English, Italian, Spanish, Portuguese, French, German, Simplified Chinese, Japanese, Korean) and can be changed in Settings > General.
+No account is needed. To test: open any PDF, select some text, type a note and press Enter. To edit text, press "Edit", click a paragraph, change it and press Enter. For a research project, press "Home" > "Create a research project" and answer the five questions; choose "Several people, independently" and enter a code to test independent coding. Open a document from the project tab, select a passage and choose its category, mark the document as completed, then use Comparison > "Freeze my coding…". A second researcher's .postilla-codifica file is added with "Import codings…". Word files require Microsoft Word on the test machine; PDFs do not. Postilla does not contain an AI: "Ask your AI" copies a message to the clipboard, or lets an AI client that the user has connected on the same PC read the request. The interface follows the Windows display language (English, Italian, Spanish, Portuguese, French, German, Simplified Chinese, Japanese, Korean) and can be changed in Settings > General.

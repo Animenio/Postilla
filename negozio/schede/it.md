@@ -47,7 +47,12 @@ I file Word (.docx, .doc, .rtf, .odt) richiedono Microsoft Word sullo stesso com
 
 Postilla è un progetto indipendente, non affiliato a Microsoft né ai servizi di AI e di cloud citati.
 # What's new
-Prima versione nello Store. Postilla parla dieci lingue, modifica il testo di PDF e Word e ha una modalità Ricerca con progetti, evidenze, dataset e confronto tra ricercatori.
+Note e progetti di ricerca ora sono separati. Le note hanno una pagina propria; un progetto di ricerca si crea dalla Home con cinque domande e si apre in una scheda.
+
+• Colleghi la tua AI con un clic, da Impostazioni > AI.
+• Dopo una revisione vedi ogni cambiamento nel testo e li controlli uno per uno.
+• Elimini una nota, una risposta dell'AI, una correzione applicata o una tua modifica, una alla volta e in qualsiasi ordine.
+• Se una nota non ha senso, la tua AI può consigliarti di eliminarla invece di cambiare il testo.
 # Features
 - Modalità Ricerca con categorie, pagina e riga di ogni citazione
 - Progetti di ricerca, dataset e idee
@@ -68,7 +73,7 @@ codifica qualitativa
 validazione indipendente
 annotare pdf
 revisione tesi
-commenti word
+note di revisione
 analisi documenti
 # Captions
 - Ricerca
