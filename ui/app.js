@@ -18,6 +18,7 @@ import { perDocumento } from "./margini.js";
 import { perDocumento as righeDi } from "./righe.js";
 import * as modifica from "./modifica.js";
 import * as controllo from "./controllo.js";
+import * as mie from "./mie.js";
 import { mergeRects, rettangolo } from "./cambi.js";
 import * as ricerca from "./ricerca.js";
 import * as archivio from "./archivio.js";
@@ -664,15 +665,34 @@ async function editNote(id, dopo) {
 async function removeNote(id) {
   const old = notes.find(n => n.id === id);
   if (!old || !(await write("delete_note", { id }))) return;
-  if (active === id) { active = null; paintActive(); }
+  if (scelto === id) scelto = null;
+  if (active === id) active = null;
+  paintActive(); luce();
   record({ k: "del", n: old });
-  toast("Nota eliminata", { button: "Annulla", run: () => replay(true) });
+  toast(old.originale ? T`Nota eliminata. La correzione resta nel testo` : "Nota eliminata", { button: "Annulla", run: () => replay(true) });
 }
+
+/** Il cestino sulla scheda: vale anche se la nota è aperta nel riquadro. */
+async function togliNota(id) {
+  if (draft?.id === id) closePop(); else if (!(await commit())) return;
+  await removeNote(id);
+}
+async function togliRisposta(id) {
+  if (await commit() && await editNote(id, { risposta: "" })) toast(T`Risposta eliminata`, { button: T`Annulla`, run: () => replay(true) });
+}
+/** Toglie dal testo una sola modifica: la correzione di una nota o una fatta a mano. Se è l'ultima cosa fatta è come Ctrl+Z, e il file torna identico. */
+async function rimetti(n, op, fai) {
+  if (applicando || replaying || !(await commit())) return;
+  const u = storia().u.at(-1);
+  if (u?.k === "testo" && !u.torna && u === op && u.a === doc.impronta && modifica.inMemoria(u.da)) return replay(true);
+  if (await fai(n)) toast(T`Rimesso il testo di prima`, { button: T`Annulla`, run: () => replay(true) });
+}
+const ritira = id => { const n = notes.find(n => n.id === id); return n && rimetti(n, storia().u.findLast(o => o.id === id && o.k === "testo"), modifica.ritira); };
 
 // Storia per documento: resta disponibile anche dopo aver chiuso l'app.
 const storia = () => S.storia[doc.path] ??= { u: [], r: [] };
 const COSA = { add: T`nuova nota`, del: T`nota eliminata`, mod: T`modifica alla nota`, testo: T`modifica al testo` };
-const cosaNota = op => op.k === "testo" && op.id ? T`correzione dell'AI` : COSA[op.k];
+const cosaNota = op => op.torna ? T`correzione dell'AI tolta` : op.k === "testo" && op.id ? T`correzione dell'AI` : COSA[op.k];
 function record(op) {
   const h = storia();
   h.u.push(op); h.r = [];
@@ -680,6 +700,7 @@ function record(op) {
   ricorda(); drawHist();
 }
 function drawHist() {
+  mie.aggiorna(); // senza aspettarlo
   const h = ricerca.attiva() ? ricerca.storia() : storia(), cosa = ricerca.attiva() ? ricerca.cosa : cosaNota;
   for (const [id, l, nome, tasto] of [["undo", h.u, T`Annulla`, tasti("Ctrl+Z")], ["redo", h.r, T`Ripeti`, tasti("Ctrl+Y")]]) {
     $(id).disabled = !l.length;
@@ -695,7 +716,7 @@ async function replay(back) {
   replaying = true;
   try {
     if (op.k === "testo") {
-      const esito = await modifica.ripristina(...(back ? [op.a, op.da] : [op.da, op.a]), !op.id, op.id && notes.some(n => n.id === op.id) ? () => write("patch_notes", { modifiche: [[op.id, back ? op.prima : op.dopo]] }) : undefined); // se il file è bloccato va in errore qui: il passaggio resta e si può riprovare
+      const esito = await modifica.ripristina(...(back ? [op.a, op.da] : [op.da, op.a]), !op.id || back !== !!op.torna, op.id && notes.some(n => n.id === op.id) ? () => write("patch_notes", { modifiche: [[op.id, back ? op.prima : op.dopo]] }) : undefined); // se il file è bloccato va in errore qui: il passaggio resta e si può riprovare
       from.pop();
       const versioni = { button: "Versioni", run: () => $("salvap").showPopover() };
       if (esito === "cambiato") return toast(`Il documento è cambiato fuori da Postilla: ${back ? "non annullo" : "non ripeto"} la modifica al testo, per non cancellare quei cambiamenti.`, { ...versioni, err: true });
@@ -731,6 +752,7 @@ const toggleDone = id => {
  */
 function proposta(n) {
   if (!n.risposta?.trim() || !n.testo || n.stato === "risolta" || orphans.has(n.id) || !/\.(pdf|docx)$/i.test(doc.path)) return "";
+  if (oneLine(n.risposta) === oneLine(n.testo)) return ""; // non c'è nulla da cambiare
   if (n.proposta === true) return tipoOf(n) === "domanda" ? "" : "certa";
   return n.proposta === undefined && tipoOf(n) === "correggi" && !n.autore ? "forse" : "";
 }
@@ -778,6 +800,7 @@ $("conscopia").onclick = () => { $("consiglio").close(); S.copiaNote = true; ric
 // ------------------------------------------------------------ disegno di evidenziazioni e margine
 const el = (cls, text) => { const e = document.createElement("div"); e.className = cls; if (text != null) e.textContent = text; return e; };
 const visible = () => notes.filter(n => showDone || n.stato !== "risolta");
+const CESTINO = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M3.5 4l.8 10h7.4l.8-10M6.6 7v4.5M9.4 7v4.5"/></svg>';
 const tipoOf = n => TIPI[n.tipo] ? n.tipo : "correggi";
 
 /** Il pulsante dice che cosa farà: copiare le note o applicare le correzioni pronte, e quante sono: l'elenco delle note non trovate cambia dopo il disegno. */
@@ -801,22 +824,28 @@ function render() {
     const fatti = n.stato === "risolta" && n.originale ? [controllo.confrontati(oneLine(n.originale), oneLine(n.scritto))] : controllo.diNota(n.id);
     if (n.risposta && !(n.stato === "risolta" && n.originale)) c.append(el("ris", n.risposta));
     if (fatti.length) { const f = el("fatti"); f.append(...fatti); c.append(f); }
-    if (proposta(n)) {
-      const a = document.createElement("button");
-      a.className = "applica"; a.textContent = T`Applica`; a.title = T`Mette questa proposta al posto del passaggio. Si annulla con Ctrl+Z`;
-      a.onclick = e => { e.stopPropagation(); applicaNota(n.id); };
-      c.append(a);
+    const fai = el("fai"), tasto = (cls, testo, titolo, run) => { const a = document.createElement("button"); a.className = cls; a.textContent = testo; a.title = titolo; a.onclick = e => { e.stopPropagation(); run(n.id); }; fai.append(a); };
+    if (proposta(n)) tasto("applica", T`Applica`, T`Mette questa proposta al posto del passaggio. Si annulla con Ctrl+Z`, applicaNota);
+    if (n.risposta && n.eliminare === true && n.stato !== "risolta") { // il commento non ha senso: lo dice l'AI, decide l'utente
+      c.append(el("warn", T`La tua AI consiglia di eliminare questa nota`));
+      tasto("applica", T`Elimina nota`, T`Elimina la nota (Ctrl+Canc)`, togliNota);
     }
+    if (n.risposta && n.stato !== "risolta") tasto("torna", T`Elimina risposta`, T`Toglie la risposta dell'AI e lascia la nota. Si annulla con Ctrl+Z`, togliRisposta);
+    if (n.originale && n.scritto && !orphans.has(n.id)) tasto("torna", T`Rimetti il testo di prima`, T`Toglie dal testo questa correzione e riapre la nota. Si annulla con Ctrl+Z`, ritira);
+    if (fai.childElementCount) c.append(fai);
     if (orphans.has(n.id)) c.append(el("warn", n.aree.length ? T`Testo cambiato: «${n.testo.slice(0, 60)}»` : T`Punto non trovato nelle pagine: «${n.testo.slice(0, 60)}»`));
     else if (n.autore && !n.testo) c.append(el("warn", T`Word non indica il punto di questo commento`));
     const b = document.createElement("button");
     b.className = "ok"; b.textContent = "✓"; b.title = n.stato === "risolta" ? T`Riapri (R)` : T`Segna risolta (R)`;
     b.setAttribute("aria-label", b.title);
     b.onclick = e => { e.stopPropagation(); toggleDone(n.id); };
-    c.append(b);
+    const x = document.createElement("button");
+    x.className = "cest"; x.title = T`Elimina la nota (Ctrl+Canc)`; x.setAttribute("aria-label", x.title); x.innerHTML = CESTINO;
+    x.onclick = e => { e.stopPropagation(); togliNota(n.id); };
+    c.append(b, x);
     c.onclick = async () => { mostraElenco(false); await edit(n.id); if (draft?.id === n.id) { scelto = n.id; luce(); } };
     return c;
-  }), ...controllo.schede());
+  }), ...controllo.schede(), ...mie.schede());
   if (!ricerca.attiva()) $("noteb").textContent = notes.length ? T`Elenco · ${open}` : T`Elenco`;
   $("elencov").hidden = !!notes.length;
   layout();
@@ -866,7 +895,7 @@ function layout() {
   const marks = vis.filter(n => !orphans.has(n.id) && n.id !== draft?.id).flatMap(n => drawMarks(n));
   if (draft) marks.push(...drawMarks(draft, "on"));
   $("marks").replaceChildren(...figure(), ...marks, ...controllo.segni());
-  const items = [...vis, ...controllo.altri()].map(n => {
+  const items = [...vis, ...controllo.altri(), ...mie.altri()].map(n => {
     const r = screenRects(n)[0], p = pageBox(n.pagina);
     return { c: $("cards").querySelector(`[data-id="${CSS.escape(n.id)}"]`), y: r?.y ?? p?.y ?? 0, x: r?.x ?? 0 };
   }).sort((a, b) => a.y - b.y || a.x - b.x);
@@ -892,7 +921,7 @@ let scelto = null;              // ciò che si è scelto dalla colonna, dalla fa
 let hoverId = null, diLato = false; // ciò che sta sotto il mouse; diLato: nella colonna e non nella pagina
 /** Scurisce la pagina e lascia in luce il passaggio scelto: su un foglio bianco un colore in più non basta a trovarlo. */
 function luce() {
-  const id = (diLato && hoverId) || scelto, n = id && !ricerca.attiva() && !modifica.inCorso() && (notes.find(n => n.id === id && !orphans.has(id)) ?? controllo.trova(id));
+  const id = (diLato && hoverId) || scelto, n = id && !ricerca.attiva() && !modifica.inCorso() && (notes.find(n => n.id === id && !orphans.has(id)) ?? controllo.trova(id) ?? mie.trova(id));
   const rs = n ? screenRects(n) : [], prima = $("luce").childElementCount;
   $("luce").classList.toggle("nuova", !prima);
   $("luce").replaceChildren(...!rs.length ? [] : [...viewer.getCachedPageViews()].map(v => {
@@ -1021,6 +1050,7 @@ function commit(force = false) {
       const old = notes.find(n => n.id === d.id), m = {};
       if (old && commento !== (old[campo(old)] ?? "")) m[campo(old)] = commento;
       if (old && d.tipo !== old.tipo) m.tipo = d.tipo;
+      if (old?.eliminare && Object.keys(m).length) m.eliminare = false; // riscritta: il consiglio valeva per il commento di prima
       if (Object.keys(m).length && !(await editNote(d.id, m))) return false;
       active = d.id;
     } else if (commento || force) {
@@ -1045,7 +1075,7 @@ async function startNew(part) {
 
 $("types").addEventListener("mousedown", e => e.preventDefault());
 $("types").addEventListener("click", e => { const t = e.target.dataset.t; if (t && draft) { setTipo(t); $("txt").focus(); } });
-$("pdel").onclick = () => { const id = draft?.id; closePop(); removeNote(id); };
+$("pdel").onclick = () => togliNota(draft?.id);
 /** Chiude senza salvare; il testo scritto si può ancora recuperare. */
 function lascia() {
   const d = draft, testo = $("txt").value, c = $("txt").selectionStart, path = doc.path;
@@ -1637,6 +1667,8 @@ async function numerato(path) {
 }
 controllo.avvia({ box, toast, doc: () => doc, note: () => notes, attesa: () => applicando, rett: screenRects, ridisegna: render,
   mostra: id => { scelto = id; active = controllo.trova(id).nota; rivela(screenRects(controllo.trova(id))[0]?.y); paintActive(); } });
+mie.avvia({ doc: () => doc, pdf: () => pdf, margini: () => margini, storia: () => storia().u, mostrate: () => showDone, ridisegna: render, rimetti: m => rimetti(m, m.sola && m.op, modifica.rimetti),
+  mostra: m => { mostraElenco(false); scelto = m.id; active = null; rivela(screenRects(m)[0]?.y); paintActive(); luce(); } });
 modifica.avvia({ disegnaModi, box, viewer, pageBox, toView, where, locale, toast, commit, record, stretto, doc: () => doc, tocco: () => dito,
   nota: (id, m) => write("patch_notes", { modifiche: [[id, m]] }),
   /** Dopo una modifica: stessa pagina, stesso punto, note riagganciate. */

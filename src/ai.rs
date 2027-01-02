@@ -27,6 +27,8 @@ const ISTRUZIONI: &str = "Postilla è il lettore di PDF e Word con cui l'utente 
 Leggi le note con leggi_note e scrivi la risposta a ciascuna con rispondi: compare in Postilla accanto al testo. \
 Tipi di nota: 'correggi' = scrivi solo il testo che sostituisce 'testo', senza virgolette né spiegazioni, in modo che stia bene tra 'prima' e 'dopo': l'utente lo inserisce con un clic (se non si può correggere, spiega perché con sostituisce = false); \
 'dubbio' = il passaggio non è chiaro: riscrivilo, con sostituisce = true, o spiega il problema; 'domanda' = rispondi soltanto. \
+Se il commento non ha senso o non chiede nulla, per esempio lettere a caso, non riscrivere il passaggio e non indovinare: scrivi perché in una frase, con da_eliminare = true, e Postilla propone all'utente di eliminare la nota. \
+Una nota 'correggi' senza commento è solo un'evidenziazione: non rispondere, a meno che l'utente te lo chieda in chat. \
 Non puoi modificare il documento né segnare risolta una nota: decide l'utente. \
 Se il passaggio e il suo contesto non bastano, usa leggi_contesto prima di rispondere. Non inventare dati, fonti o citazioni: se manca un'informazione, scrivilo nella risposta. \
 Se c'è 'autore' il commento è di quel revisore; 'integrazione' è l'indicazione dell'utente e vale di più. \
@@ -75,6 +77,9 @@ fn vista(n: &Note) -> Value {
         if !x.is_empty() { v[k] = x.into() }
     }
     if n.testo.is_empty() { v["avviso"] = "La nota è su un'area della pagina, per esempio una figura: il contenuto non è leggibile da qui.".into() }
+    else if n.commento.trim().is_empty() && extra("integrazione").trim().is_empty() && !["dubbio", "domanda"].contains(&&*n.tipo) {
+        v["avviso"] = "Solo evidenziato: l'utente non chiede nulla. Non rispondere, a meno che te lo chieda in chat.".into()
+    }
     if risolta(n) { v["stato"] = "risolta".into() }
     v
 }
@@ -164,13 +169,16 @@ fn rispondi(dati: &Path, a: &Value) -> Result<Value, String> {
             return Err(format!("La nota {} ha già una risposta: «{}». Sostituiscila solo se l'utente lo chiede, con sostituisci = true.", n.id, n.risposta));
         }
         // Solo un testo sostitutivo si può mettere nel documento con «Applica»: una spiegazione no.
-        let proposta = !n.testo.is_empty() && match &*n.tipo {
+        let elimina = a["da_eliminare"] == true;
+        let proposta = !elimina && !n.testo.is_empty() && match &*n.tipo {
             "domanda" => false,
             "dubbio" => a["sostituisce"] == true,
             _ => a["sostituisce"] != false,
         };
         let id = n.id.clone();
-        store::patch(&mut f.note, &id, Map::from_iter([("risposta".to_string(), json!(testo)), ("proposta".to_string(), json!(proposta))]))
+        let mut m = Map::from_iter([("risposta".to_string(), json!(testo)), ("proposta".to_string(), json!(proposta))]);
+        if elimina || n.extra.contains_key("eliminare") { m.insert("eliminare".into(), json!(elimina)); }
+        store::patch(&mut f.note, &id, m)
     })?;
     Ok(json!({ "fatto": true, "nota": a["nota"], "documento": d.nome }))
 }
@@ -233,7 +241,7 @@ fn strumenti() -> Value {
         t("leggi_contesto", "Leggi il testo intorno a una nota", "Legge circa una pagina di testo attorno al passaggio di una nota, quando il contesto nella nota non basta.",
             json!({ "documento": doc, "nota": nota }), &["nota"], true),
         t("rispondi", "Scrivi la risposta a una nota", "Scrive la risposta a una nota: compare in Postilla accanto al testo. L'utente la legge e, se è un testo sostitutivo, lo mette nel documento così com'è. Non cambia il documento e non segna risolta la nota.",
-            json!({ "documento": doc, "nota": nota, "risposta": { "type": "string", "maxLength": RISPOSTA_MAX, "description": "Per 'correggi' solo il testo sostitutivo; per 'domanda' e 'dubbio' la spiegazione, in testo semplice." }, "sostituisce": { "type": "boolean", "description": "true se 'risposta' è esattamente il testo da mettere al posto di 'testo', false se è una spiegazione. Per 'correggi' vale true se manca." }, "sostituisci": { "type": "boolean", "description": "Sostituisce una risposta già presente: solo se l'utente lo chiede." } }), &["nota", "risposta"], false),
+            json!({ "documento": doc, "nota": nota, "risposta": { "type": "string", "maxLength": RISPOSTA_MAX, "description": "Per 'correggi' solo il testo sostitutivo; per 'domanda' e 'dubbio' la spiegazione, in testo semplice." }, "sostituisce": { "type": "boolean", "description": "true se 'risposta' è esattamente il testo da mettere al posto di 'testo', false se è una spiegazione. Per 'correggi' vale true se manca." }, "da_eliminare": { "type": "boolean", "description": "true se il commento non ha senso o non chiede nulla: 'risposta' dice perché in una frase, e Postilla propone all'utente di eliminare la nota." }, "sostituisci": { "type": "boolean", "description": "Sostituisce una risposta già presente: solo se l'utente lo chiede." } }), &["nota", "risposta"], false),
         t("leggi_richiesta", "Leggi che cosa cercare", "Legge la richiesta di evidenze dell'utente: il testo da esaminare, le categorie da cercare con la loro definizione e le sue indicazioni. Se il testo è lungo arriva a parti: leggile tutte.",
             json!({ "documento": { "type": "string", "description": "Nome del documento come in documenti_aperti. Se manca, quello della richiesta più recente." }, "da": { "type": "integer", "minimum": 0, "description": "Da quale carattere, se il testo è a parti." } }), &[], true),
         t("proponi_evidenze", "Segna i passaggi trovati", "Segna nel documento i passaggi che corrispondono alle categorie richieste. L'utente li vede sul testo come proposte e decide quali accettare. Ogni citazione dev'essere copiata alla lettera dal testo e trovarsi lì una volta sola: le altre sono rifiutate con il motivo. Se per una categoria non c'è nulla, non proporre nulla. Si può chiamare più volte.",
@@ -417,6 +425,19 @@ mod tests {
         assert!(prova("correggi", "x", Value::Null) && prova("", "x", json!(true)) && prova("dubbio", "x", json!(true)));
         assert!(!prova("correggi", "x", json!(false)) && !prova("dubbio", "x", Value::Null) && !prova("domanda", "x", json!(true)));
         assert!(!prova("correggi", "", Value::Null), "una figura non ha testo da sostituire");
+    }
+
+    #[test]
+    fn a_note_without_meaning_is_proposed_for_deletion() {
+        let d = scena("eliminare");
+        let doc = d.join("a.pdf");
+        let nota = || store::load(&doc).unwrap().note[0].clone();
+        assert!(chiama(&d, "rispondi", json!({ "nota": "n1", "risposta": "«ggggg» non dice che cosa cambiare.", "sostituisce": true, "da_eliminare": true })).0);
+        assert!(nota().extra["eliminare"] == true && nota().extra["proposta"] == false, "niente «Applica»");
+        assert!(chiama(&d, "rispondi", json!({ "nota": "n1", "risposta": "y", "sostituisci": true })).0);
+        assert!(nota().extra["eliminare"] == false && nota().extra["proposta"] == true, "una risposta vera toglie il consiglio");
+        let avviso = |tipo: &str, commento: &str| vista(&Note { testo: "x".into(), tipo: tipo.into(), commento: commento.into(), ..Default::default() })["avviso"].is_string();
+        assert!(avviso("correggi", " ") && avviso("", "") && !avviso("correggi", "a") && !avviso("dubbio", ""));
     }
 
     #[test]

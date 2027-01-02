@@ -119,6 +119,12 @@ function passaggio(t, cerco, prima, dopo, certo) {
   return [i, j];
 }
 
+/** Dove sta nelle pagine un testo che si conosce per intero, con ciò che lo precede e lo segue; null se non c'è. */
+export function dove(t, cerco, prima, dopo) {
+  const r = passaggio(t, cerco, prima, dopo, true);
+  return r && r[0] >= 0 && r[0] < r[1] ? aree(t, t.parole[r[0]].da, t.parole[r[1] - 1].a) : null;
+}
+
 const segno = s => s.replace(/\s+/g, " ").trim().replace(/\b(?:\d{1,3}|[ivxl]{1,6})\b/gi, "#"); // i numeri di pagina cambiano da soli
 /**
  * I cambiamenti da `prima` a `ora`, in ordine. `nota` è la nota che li ha chiesti; null se nessuna nota copre quel punto.

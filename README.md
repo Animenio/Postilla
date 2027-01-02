@@ -61,6 +61,7 @@ Per iPhone, iPad e browser non si installa nulla: vedi [Su iPhone e iPad](#su-ip
 - `Alt+1/2/3`: Correggi, Non chiaro, Domanda (l'AI risponde senza toccare il testo).
 - `Ctrl+trascina`: nota su un'area, per figure, tabelle e scansioni.
 - `J`/`K` scorre le note, `R` risolve, `Canc` elimina, `Ctrl+Z` annulla. `F1` elenca tutto.
+- Il cestino sulla scheda elimina la nota; **Elimina risposta** toglie solo la risposta dell'AI.
 
 Nella barra scegli che cosa succede quando selezioni: **Revisione** apre una nota, **Modifica** (`E`) cambia il testo, **Note** (`N`) segna ciò che vuoi ricordare. Premi di nuovo il pulsante acceso per spegnerlo: quando sono tutti spenti leggi soltanto. **Traduci** funziona anche così.
 
@@ -140,6 +141,7 @@ Le evidenze si salvano da sole in `NomeDocumento.pdf.ricerca.json`, accanto al d
 Premi **Modifica** (`E`) e clicca un paragrafo: scrivi, cancella, aggiungi e premi `Invio`. Se trascini su alcune parole le trovi già selezionate. `Esc` lascia tutto com'era, **Svuota** toglie il paragrafo.
 
 - La modifica va **nel documento aperto**. Prima di toccarlo Postilla ne salva una versione, a cui torni dal menu ▾ di Salva; `Ctrl+Z` e `Ctrl+Y` valgono finché non chiudi il programma.
+- Ogni modifica ha una scheda a margine, «Modificato da te», con ciò che è cambiato: **Rimetti il testo di prima** toglie solo quella, anche se dopo ne hai fatte altre.
 - **PDF**: il vecchio testo viene tolto dal file, non coperto. Il paragrafo si reimpagina con lo stesso carattere; se a quel carattere manca una lettera, la parola usa quello più simile. In un PDF le righe sotto non si spostano: se il testo nuovo non ci sta, Postilla dice di quanto accorciarlo.
 - **Word** (`.docx`): cambiano solo le parole toccate e la formattazione resta. Il testo prodotto da un campo, come una citazione di Zotero, è protetto. Se il file è aperto in Word, chiudilo prima.
 - **Formule**: cambi lettere e numeri, anche dentro frazioni, radici ed esponenti. Nel riquadro di un Word la formula è su una riga, per esempio `(p+q)/n`; frazioni, radici ed esponenti nuovi si fanno da Word. In un PDF le frazioni dentro una frase si spostano con il testo, mentre in una formula su una riga a parte puoi mettere solo qualcosa che occupi più o meno lo stesso spazio.
@@ -181,6 +183,8 @@ Sul PC, se accanto al progetto c'è già un documento con lo stesso nome, si apr
 - **Collega la tua AI** (Impostazioni > AI): mostra le AI trovate sul PC (ChatGPT e Codex, Claude Code, Gemini CLI) e le collega con un clic. Poi apri una nuova chat e scrivi «Rispondi alle mie note in Postilla»: le risposte compaiono accanto al testo. Se era già collegata un'altra copia di Postilla, **Usa questa copia** la sostituisce; **Scollega** la toglie. Per le altre AI che usano server MCP c'è un messaggio da incollare; lo stesso vale nella versione del Mac App Store, che non può vedere le impostazioni delle AI.
   Vede solo i documenti aperti nelle schede e scrive solo le risposte: non cambia il documento e non segna risolte le note. In un progetto di ricerca, se glielo chiedi, propone le evidenze. Se segnali un problema di Postilla, legge ciò che hai scritto e prepara il testo.
 - **Applica**, sulla singola nota: mette la proposta al posto del passaggio nel PDF o nel `.docx` e segna risolta la nota. Se la risposta potrebbe essere una spiegazione, prima te la mostra: `Invio` conferma. `Ctrl+Z` annulla tutto insieme. Se il passaggio non si ritrova con certezza, sta su più paragrafi o viene da un campo di Word come una citazione di Zotero, Postilla si ferma senza toccare il documento.
+- **Rimetti il testo di prima**, su una nota già applicata: toglie dal testo quella correzione e riapre la nota.
+- Se il commento non ha senso (per esempio lettere a caso) l'AI non corregge nulla: ti consiglia di eliminare la nota, e decidi tu.
 - **Che cosa è cambiato**: dopo una correzione Postilla confronta tutto il testo con quello di prima. In verde c'è ciò che è cambiato dove l'avevi chiesto; in viola, con una scheda a margine, ciò che è cambiato fuori dalle tue note. Vale anche se l'AI riscrive il file da sola mentre Postilla è aperta. Con ↑ e ↓ passi da un cambiamento all'altro, con **Ho controllato** togli i segni. Si confrontano le parole, non la formattazione né le figure, e il confronto si perde chiudendo il programma.
 - **File delle note**: `NomeDocumento.docx.note.json`, accanto al documento e aggiornato a ogni nota.
   Un'AI con accesso ai file può leggerlo e aggiornare `stato` e `risposta`: l'app aperta lo mostra da sola.

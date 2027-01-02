@@ -131,7 +131,8 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 .card.on .com { -webkit-line-clamp: none }
 .card .com:empty::before { content: "Solo evidenziato"; color: var(--dim) }
 .card .ris { margin-top: 8px; padding-top: 8px; border-top: var(--b); color: var(--dim); white-space: pre-wrap }
-.card .applica { display: block; margin-top: 9px; padding: 4px 11px; border: var(--b); font-weight: 700 } .card .applica:hover { background: var(--blu); color: var(--su) }
+.card .fai { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px } .card .fai button { padding: 4px 9px; border: var(--b); font-size: 13px } .card .torna:hover { background: color-mix(in srgb, var(--c) 30%, var(--panel)) }
+.card .applica { font-weight: 700 } .card .applica:hover { background: var(--blu); color: var(--su) }
 .card .aut, .card .tipo { font-size: 12.5px; color: var(--dim); margin-bottom: 1px }
 .card .aut { font-weight: 700; color: var(--ink) }
 .card .mia { margin-top: 7px; padding-left: 9px; border-left: 4px solid var(--blu); white-space: pre-wrap }
@@ -140,6 +141,7 @@ input:not([type]):focus, textarea:focus, select:focus { outline: 3px solid var(-
 .card.risolta .com { color: var(--dim); -webkit-line-clamp: 1 }
 .card .ok { position: absolute; top: 7px; right: 7px; width: 23px; height: 23px; padding: 0; border: var(--b); color: transparent; font-size: 13px; font-weight: 700; line-height: 1 }
 .card .ok:hover { color: var(--ink) }
+.card:has(.cest) { min-height: 64px } .card .cest { position: absolute; top: 34px; right: 7px; width: 23px; height: 23px; min-width: 0; padding: 0; border: 0; display: grid; place-items: center; color: var(--dim) } .card .cest:hover { background: var(--ink); color: var(--panel) }
 .card.risolta .ok { background: var(--blu); color: var(--su) }
 .warn { font-weight: 700 }
 .warn::before, #toast.err::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; margin-right: 6px; background: var(--correggi); color: #000; border: 2px solid var(--line); font-size: 11px; font-weight: 800; line-height: 1 }
@@ -479,7 +481,7 @@ body:not(.stretto) #bar.poca:not(.corta) #modo { flex: none } /* se il menu si s
   button { min-height: 40px } .tab button, #types button { min-height: 34px }
   .ico { min-width: 40px; display: grid; place-items: center }
   input:not([type]), textarea, select, #page { font-size: 16px } /* sotto i 16px l'iPhone ingrandisce tutta la pagina */
-  .card .ok { min-height: 0; width: 30px; height: 30px; font-size: 15px } .card { padding-right: 46px }
+  .card .ok { min-height: 0; width: 30px; height: 30px; font-size: 15px } .card .cest { min-height: 0; top: 42px; width: 30px; height: 30px } .card:has(.cest) { min-height: 80px } .card { padding-right: 46px }
   :is(#pop, #codcorpo) .hint, kbd, #help { display: none }
   .tasti { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px }
   #lum { height: 32px }

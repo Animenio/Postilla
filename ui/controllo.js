@@ -10,7 +10,7 @@ let q;                  // ciò che serve dal resto dell'app: vedi avvia()
 const base = new Map(); // percorso -> { impronta, testo }: il documento com'era all'ultimo controllo
 const letti = new WeakMap(); // documento di pdf.js -> il suo testo
 let cambi = [], qui = -1, giro = 0;
-const testoDi = (pdf, margini) => { if (!letti.has(pdf)) letti.set(pdf, leggi(pdf, margini)); return letti.get(pdf); };
+export const testoDi = (pdf, margini) => { if (!letti.has(pdf)) letti.set(pdf, leggi(pdf, margini)); return letti.get(pdf); };
 
 /** Il documento a schermo sta per lasciare il posto a un altro, o a una sua versione nuova: si tiene il testo che ha. La promessa dice quando si può chiudere. */
 export function lascia(d, pdf, margini, note, chi) {
@@ -66,16 +66,17 @@ function controllato() {
   q.ridisegna(); q.box.focus({ preventScroll: true });
 }
 
-/** «prima» e «dopo» in una riga sola, con ciò che è stato tolto e ciò che è stato scritto. */
-export function confrontati(prima, dopo) {
+/** «prima» e «dopo» in una riga sola, con ciò che è stato tolto e ciò che è stato scritto. `giro`: quante lettere tenere attorno a ogni cambiamento. */
+export function confrontati(prima, dopo, giro = Infinity) {
   const e = crea("div", "diff"); let at = 0;
+  const breve = (s, su, giu) => s.length <= giro * (su && giu ? 2 : 1) ? s : `${su ? s.slice(0, giro) : ""}…${giu ? s.slice(-giro) : ""}`;
   for (const h of differenze(prima, dopo)) {
-    e.append(prima.slice(at, h.da));
+    e.append(breve(prima.slice(at, h.da), at > 0, true));
     if (h.a > h.da) e.append(crea("del", "", prima.slice(h.da, h.a)));
     if (h.testo) e.append(crea("ins", "", h.testo));
     at = h.a;
   }
-  e.append(prima.slice(at));
+  e.append(breve(prima.slice(at), true, false));
   return e;
 }
 /** I cambiamenti fatti nel passaggio di una nota da chi ha riscritto il file: quelli messi da Postilla li racconta la nota. */
