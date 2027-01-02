@@ -5,7 +5,7 @@ Notas rápidas em PDF e Word
 # Short description
 Leia, anote e corrija PDF e Word. Registe citações com página e linha, compare codificações independentes e exporte os dados para Excel, CSV ou JSON.
 # Description
-Uma limitação ou uma escolha de método? Dois investigadores podem classificar a mesma frase de forma diferente. No modo Investigação, cada um codifica separadamente e congela a sua versão. Troquem os ficheiros e confirmem as correspondências antes de medir a concordância entre as categorias.
+Uma limitação ou uma escolha de método? Dois investigadores podem classificar a mesma frase de forma diferente. Num projeto de investigação, cada um codifica separadamente e congela a sua versão. Troquem os ficheiros e confirmem as correspondências antes de medir a concordância entre as categorias.
 
 DO PDF AO DATASET
 
@@ -37,7 +37,7 @@ O QUE PODE FAZER
 
 PARA A INVESTIGAÇÃO
 
-O modo Investigação transforma cada seleção numa evidência, com categoria, página e linha. Reúna documentos em projetos, crie o seu esquema de codificação, peça à sua IA que procure lacunas e limitações, compare a codificação de vários investigadores e exporte tudo para Excel, CSV ou JSON.
+Crie um projeto na página inicial com cinco perguntas. Cada trecho que codifica torna-se uma evidência, com categoria, página e linha. Crie o seu esquema de codificação, peça à sua IA que procure lacunas e limitações, compare a codificação de vários investigadores e exporte tudo para Excel, CSV ou JSON.
 
 OS SEUS DOCUMENTOS CONTINUAM SEUS
 
@@ -54,8 +54,8 @@ Os apontamentos e os projetos de investigação estão agora separados. Os apont
 • Elimine uma nota, uma resposta da IA, uma correção aplicada ou uma alteração sua, uma de cada vez e por qualquer ordem.
 • Se uma nota não fizer sentido, a sua IA pode aconselhar a eliminá-la em vez de mudar o texto.
 # Features
-- Modo Investigação com categorias, página e linha de cada citação
-- Projetos de investigação, dataset e ideias
+- Projetos de investigação com categoria, página e linha de cada citação
+- Uma só tabela com as evidências de todos os seus documentos
 - Exportação para Excel, CSV e JSON
 - Codificação independente e concordância entre investigadores
 - Notas em PDF e Word: selecione, escreva, Enter

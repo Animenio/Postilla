@@ -5,7 +5,7 @@ Notas rápidas en PDF y Word
 # Short description
 Lee, anota y corrige PDF y Word. Guarda citas con página y línea, compara dos codificaciones independientes y exporta los datos a Excel, CSV o JSON.
 # Description
-¿Una limitación o una decisión de método? Dos investigadores pueden clasificar la misma frase de formas distintas. En el modo Investigación, cada persona codifica por separado y congela su versión. Después se intercambian los archivos y se revisan las correspondencias antes de medir el acuerdo entre categorías.
+¿Una limitación o una decisión de método? Dos investigadores pueden clasificar la misma frase de formas distintas. En un proyecto de investigación, cada persona codifica por separado y congela su versión. Después se intercambian los archivos y se revisan las correspondencias antes de medir el acuerdo entre categorías.
 
 DEL PDF AL DATASET
 
@@ -37,7 +37,7 @@ QUÉ PUEDES HACER
 
 PARA LA INVESTIGACIÓN
 
-El modo Investigación convierte cada selección en una evidencia, con categoría, página y línea. Reúne documentos en proyectos, crea tu esquema de codificación, pide a tu IA que busque lagunas y limitaciones, compara la codificación de varios investigadores y exporta todo a Excel, CSV o JSON.
+Crea un proyecto desde Inicio con cinco preguntas. Cada pasaje que codificas se convierte en una evidencia, con categoría, página y línea. Crea tu esquema de codificación, pide a tu IA que busque lagunas y limitaciones, compara la codificación de varios investigadores y exporta todo a Excel, CSV o JSON.
 
 TUS DOCUMENTOS SIGUEN SIENDO TUYOS
 
@@ -54,8 +54,8 @@ Los apuntes y los proyectos de investigación ahora están separados. Los apunte
 • Elimina una nota, una respuesta de la IA, una corrección aplicada o un cambio tuyo, de uno en uno y en cualquier orden.
 • Si una nota no tiene sentido, tu IA puede aconsejarte eliminarla en lugar de cambiar el texto.
 # Features
-- Modo Investigación con categorías, página y línea de cada cita
-- Proyectos de investigación, dataset e ideas
+- Proyectos de investigación con categoría, página y línea de cada cita
+- Una sola tabla con las evidencias de todos tus documentos
 - Exportación a Excel, CSV y JSON
 - Codificación independiente y acuerdo entre investigadores
 - Notas en PDF y Word: seleccionas, escribes, Intro

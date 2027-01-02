@@ -5,7 +5,7 @@ Notes rapides sur PDF et Word
 # Short description
 Lisez, annotez et corrigez vos PDF et Word. Classez vos citations avec la page et la ligne, comparez deux codages indépendants et exportez les données vers Excel, CSV ou JSON.
 # Description
-Une limite ou un choix de méthode ? Deux chercheurs peuvent classer la même phrase différemment. En mode Recherche, codez séparément, figez vos versions et échangez vos fichiers. Confirmez les correspondances avant de mesurer l’accord sur les catégories.
+Une limite ou un choix de méthode ? Deux chercheurs peuvent classer la même phrase différemment. Dans un projet de recherche, codez séparément, figez vos versions et échangez vos fichiers. Confirmez les correspondances avant de mesurer l’accord sur les catégories.
 
 DU PDF AU JEU DE DONNÉES
 
@@ -37,7 +37,7 @@ CE QUE VOUS POUVEZ FAIRE
 
 POUR LA RECHERCHE
 
-Le mode Recherche transforme chaque sélection en extrait, avec catégorie, page et ligne. Rassemblez des documents dans des projets, créez votre grille de codage, demandez à votre IA de chercher les lacunes et les limites, comparez le codage de plusieurs chercheurs et exportez le tout vers Excel, CSV ou JSON.
+Créez un projet depuis l'accueil en cinq questions. Chaque passage que vous codez devient un extrait, avec catégorie, page et ligne. Créez votre grille de codage, demandez à votre IA de chercher les lacunes et les limites, comparez le codage de plusieurs chercheurs et exportez le tout vers Excel, CSV ou JSON.
 
 VOS DOCUMENTS RESTENT CHEZ VOUS
 
@@ -54,8 +54,8 @@ Les notes et les projets de recherche sont maintenant séparés. Les notes ont l
 • Supprimez une note, une réponse de l'IA, une correction appliquée ou votre propre modification, une à la fois et dans n'importe quel ordre.
 • Si une note n'a pas de sens, votre IA peut conseiller de la supprimer au lieu de changer le texte.
 # Features
-- Mode Recherche avec catégories, page et ligne de chaque citation
-- Projets de recherche, jeu de données et idées
+- Projets de recherche avec catégorie, page et ligne de chaque citation
+- Un seul tableau avec les extraits de tous vos documents
 - Export vers Excel, CSV et JSON
 - Codage indépendant et accord entre chercheurs
 - Notes sur PDF et Word : sélectionnez, écrivez, Entrée

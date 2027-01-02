@@ -5,7 +5,7 @@ Quick notes on PDF and Word
 # Short description
 Read, annotate and edit PDF and Word files. Code passages, keep the page and line, compare independent readings and export the evidence to Excel, CSV or JSON.
 # Description
-A limitation or a design choice? Two researchers can select the same sentence and give it different labels. In Research mode, code independently, freeze your versions and exchange files. Confirm which passages express the same idea before you measure agreement on categories.
+A limitation or a design choice? Two researchers can select the same sentence and give it different labels. In a research project, code independently, freeze your versions and exchange files. Confirm which passages express the same idea before you measure agreement on categories.
 
 FROM PDF TO DATASET
 
@@ -37,7 +37,7 @@ WHAT YOU CAN DO
 
 FOR RESEARCH
 
-Research mode turns every selection into a piece of evidence, with category, page and line. Collect documents in projects, build your own codebook, ask your AI to look for research gaps and limitations, compare the coding of several researchers and export everything to Excel, CSV or JSON.
+Create a project from Home with five questions. Every passage you code becomes a piece of evidence, with category, page and line. Build your own codebook, ask your AI to look for research gaps and limitations, compare the coding of several researchers and export everything to Excel, CSV or JSON.
 
 YOUR DOCUMENTS STAY WITH YOU
 
@@ -54,8 +54,8 @@ Notes and research projects are now separate. Notes have their own page; a resea
 • Delete a note, an AI reply, an applied correction or your own edit, one at a time and in any order.
 • If a note makes no sense, your AI can suggest deleting it instead of changing the text.
 # Features
-- Research mode with categories, page and line of every quote
-- Research projects, dataset and ideas
+- Research projects with category, page and line of every quote
+- One table with the evidence from all your documents
 - Export to Excel, CSV and JSON
 - Independent coding and agreement between researchers
 - Notes on PDF and Word: select, write, Enter

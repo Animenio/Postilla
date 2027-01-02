@@ -5,7 +5,7 @@ Note veloci sui tuoi PDF
 # Promotional text
 Leggi, annota e correggi i PDF. Classifica i passaggi con pagina e riga, confronta due letture indipendenti ed esporta le evidenze in Excel, CSV o JSON.
 # Description
-Un limite o una scelta di metodo? Due ricercatori possono selezionare la stessa frase e assegnarle categorie diverse. In modalità Ricerca, codificate separatamente, congelate le versioni e scambiate i file. Confermate quali passaggi esprimono la stessa idea prima di misurare l’accordo sulle categorie.
+Un limite o una scelta di metodo? Due ricercatori possono selezionare la stessa frase e assegnarle categorie diverse. In un progetto di ricerca, codificate separatamente, congelate le versioni e scambiate i file. Confermate quali passaggi esprimono la stessa idea prima di misurare l’accordo sulle categorie.
 
 DAL PDF AL DATASET
 
@@ -36,7 +36,7 @@ CHE COSA PUOI FARE
 
 PER LA RICERCA
 
-La modalità Ricerca trasforma ogni selezione in un'evidenza, con categoria, pagina e riga. Raccogli i documenti in progetti, crei il tuo schema di codifica, chiedi alla tua AI di cercare gap e limitazioni, confronti la codifica di più ricercatori ed esporti tutto in Excel, CSV o JSON.
+Crei un progetto dalla Home con cinque domande. Ogni passaggio che codifichi diventa un'evidenza, con categoria, pagina e riga. Crei il tuo schema di codifica, chiedi alla tua AI di cercare gap e limitazioni, confronti la codifica di più ricercatori ed esporti tutto in Excel, CSV o JSON.
 
 I TUOI DOCUMENTI RESTANO TUOI
 

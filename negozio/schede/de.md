@@ -5,7 +5,7 @@ Schnelle Notizen in PDF & Word
 # Short description
 PDF und Word lesen, kommentieren und korrigieren. Textstellen mit Seite und Zeile erfassen, unabhängig kodieren, vergleichen und als Excel, CSV oder JSON exportieren.
 # Description
-Eine Einschränkung oder eine Methodenwahl? Zwei Forschende können denselben Satz unterschiedlich einordnen. Kodieren Sie im Modus Forschung unabhängig, frieren Sie die Versionen ein und tauschen Sie die Dateien aus. Prüfen Sie die Entsprechungen, bevor Sie die Übereinstimmung der Kategorien messen.
+Eine Einschränkung oder eine Methodenwahl? Zwei Forschende können denselben Satz unterschiedlich einordnen. Kodieren Sie in einem Forschungsprojekt unabhängig, frieren Sie die Versionen ein und tauschen Sie die Dateien aus. Prüfen Sie die Entsprechungen, bevor Sie die Übereinstimmung der Kategorien messen.
 
 VOM PDF ZUM DATENSATZ
 
@@ -37,7 +37,7 @@ DAS KÖNNEN SIE TUN
 
 FÜR DIE FORSCHUNG
 
-Der Modus Forschung macht aus jeder Markierung einen Beleg mit Kategorie, Seite und Zeile. Sammeln Sie Dokumente in Projekten, erstellen Sie Ihr eigenes Kodierschema, lassen Sie Ihre KI nach Forschungslücken und Einschränkungen suchen, vergleichen Sie die Kodierung mehrerer Forschender und exportieren Sie alles nach Excel, CSV oder JSON.
+Legen Sie auf der Startseite mit fünf Fragen ein Projekt an. Jede Textstelle, die Sie kodieren, wird ein Beleg mit Kategorie, Seite und Zeile. Erstellen Sie Ihr eigenes Kodierschema, lassen Sie Ihre KI nach Forschungslücken und Einschränkungen suchen, vergleichen Sie die Kodierung mehrerer Forschender und exportieren Sie alles nach Excel, CSV oder JSON.
 
 IHRE DOKUMENTE BLEIBEN BEI IHNEN
 
@@ -54,8 +54,8 @@ Notizen und Forschungsprojekte sind jetzt getrennt. Notizen haben eine eigene Se
 • Löschen Sie eine Notiz, eine KI-Antwort, eine übernommene Korrektur oder Ihre eigene Änderung, einzeln und in beliebiger Reihenfolge.
 • Ergibt eine Notiz keinen Sinn, kann Ihre KI empfehlen, sie zu löschen, statt den Text zu ändern.
 # Features
-- Modus Forschung mit Kategorie, Seite und Zeile jedes Zitats
-- Forschungsprojekte, Datensatz und Ideen
+- Forschungsprojekte mit Kategorie, Seite und Zeile jedes Zitats
+- Eine Tabelle mit den Belegen aus allen Dokumenten
 - Export nach Excel, CSV und JSON
 - Unabhängige Kodierung und Übereinstimmung zwischen Forschenden
 - Notizen in PDF und Word: markieren, schreiben, Eingabetaste

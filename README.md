@@ -4,7 +4,7 @@
 
 Postilla è un lettore di PDF e Word per fare revisioni veloci. Selezioni un passaggio, scrivi la nota, premi Invio e continui a leggere. Le note finiscono in un file che un'AI può leggere, per correggere il documento e risponderti nella nota stessa.
 
-![Postilla con tre note a margine: una correzione, un punto non chiaro e una domanda](docs/note.png)
+![Postilla con le note a margine: due correzioni e una domanda, ognuna accanto al suo passaggio](docs/note.png)
 
 ## Perché è nata
 

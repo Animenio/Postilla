@@ -14,7 +14,7 @@ La stessa app funziona anche fuori dallo Store: riconosce da sola l'area protett
 ## Che cosa manca
 
 1. **Iscrizione ad Apple Developer**: solo l'utente. Poi identificativo `it.postilla`, certificati e profilo.
-2. **Altre prove su un Mac** con quei permessi: modifica del testo, modalità Ricerca ed esportazioni, stampa, lingue da scaricare.
+2. **Altre prove su un Mac** con quei permessi: modifica del testo, progetti di ricerca ed esportazioni, stampa, lingue da scaricare.
 3. **Compilazione per i due processori** (`--target universal-apple-darwin`) in versione finale, poi `mac/appstore.sh` con la firma.
 4. **Crittografia**: App Store Connect chiede quale usa l'app. Postilla scarica le lingue con HTTPS usando una libreria sua (rustls), non quella di Apple: è una dichiarazione dell'utente, da verificare prima di rispondere.
 5. **Schermate**: nuove, riprese su un Mac. I testi sono pronti in `appstore/`.
@@ -57,7 +57,7 @@ Il nome «Postilla» e i tre in ideogrammi si prenotano creando l'app: solo lì 
 
 No account is needed. Postilla annotates PDF files and keeps the notes in small files next to each document. Because of the sandbox, the first time a document is opened the app explains this and shows the standard open panel on that document's folder: press "Open" to confirm. The permission is kept with an app-scoped security-scoped bookmark, so it is asked once per folder.
 
-To test: open any PDF, confirm its folder, select some text, type a note and press Return. To edit text, choose "Edit" in the mode menu, click a paragraph, change it and press Return. For Research mode, choose "Research", select a passage and choose a category.
+To test: open any PDF, confirm its folder, select some text, type a note and press Return. To edit text, choose "Edit" in the mode menu, click a paragraph, change it and press Return. For a research project, press "Home" > "Create a research project", answer the five questions, open a document from the project tab, select a passage and choose its category.
 
 Network access is used only to download translation models from Mozilla, when the user asks; the translation itself runs on the Mac. Postilla does not contain an AI and sends nothing to AI services. "Connect your AI" is optional: an AI client that the user has installed can start the app's own executable with the argument "ai" and, through stdin/stdout, read the documents open in Postilla and write replies to the notes. The app downloads no executable code.
 

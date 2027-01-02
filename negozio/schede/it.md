@@ -5,7 +5,7 @@ Note veloci su PDF e Word
 # Short description
 Leggi, annota e correggi PDF e Word. Classifica i passaggi con pagina e riga, confronta due letture indipendenti ed esporta le evidenze in Excel, CSV o JSON.
 # Description
-Un limite o una scelta di metodo? Due ricercatori possono selezionare la stessa frase e assegnarle categorie diverse. In modalità Ricerca, codificate separatamente, congelate le versioni e scambiate i file. Confermate quali passaggi esprimono la stessa idea prima di misurare l’accordo sulle categorie.
+Un limite o una scelta di metodo? Due ricercatori possono selezionare la stessa frase e assegnarle categorie diverse. In un progetto di ricerca, codificate separatamente, congelate le versioni e scambiate i file. Confermate quali passaggi esprimono la stessa idea prima di misurare l’accordo sulle categorie.
 
 DAL PDF AL DATASET
 
@@ -37,7 +37,7 @@ CHE COSA PUOI FARE
 
 PER LA RICERCA
 
-La modalità Ricerca trasforma ogni selezione in un'evidenza, con categoria, pagina e riga. Raccogli i documenti in progetti, crei il tuo schema di codifica, chiedi alla tua AI di cercare gap e limitazioni, confronti la codifica di più ricercatori ed esporti tutto in Excel, CSV o JSON.
+Crei un progetto dalla Home con cinque domande. Ogni passaggio che codifichi diventa un'evidenza, con categoria, pagina e riga. Crei il tuo schema di codifica, chiedi alla tua AI di cercare gap e limitazioni, confronti la codifica di più ricercatori ed esporti tutto in Excel, CSV o JSON.
 
 I TUOI DOCUMENTI RESTANO TUOI
 
@@ -54,8 +54,8 @@ Note e progetti di ricerca ora sono separati. Le note hanno una pagina propria; 
 • Elimini una nota, una risposta dell'AI, una correzione applicata o una tua modifica, una alla volta e in qualsiasi ordine.
 • Se una nota non ha senso, la tua AI può consigliarti di eliminarla invece di cambiare il testo.
 # Features
-- Modalità Ricerca con categorie, pagina e riga di ogni citazione
-- Progetti di ricerca, dataset e idee
+- Progetti di ricerca con categoria, pagina e riga di ogni citazione
+- Una sola tabella con le evidenze di tutti i documenti
 - Esportazione in Excel, CSV e JSON
 - Codifica indipendente e accordo tra ricercatori
 - Note su PDF e Word: selezioni, scrivi, Invio
